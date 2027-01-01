@@ -75,6 +75,7 @@ public final class Painel extends Activity {
         }
         Boolean antes;
         void mostrar(String a,String b,boolean ativo){
+            detalhe.setTextColor(ativo?0xffd6e6ff:Visual.CINZA);
             valor.setText(a); valor.setTextSize(a.length()>15?17:22); detalhe.setText(b);
             raiz.setContentDescription(a.equals(nome)?nome+". "+b:nome+": "+a+". "+b);
             // Trocar o fundo a cada ciclo apagaria o efeito do toque.

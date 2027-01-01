@@ -41,12 +41,12 @@ public final class Testar extends Activity implements SensorEventListener {
         mostrador=new Mostrador(this); p.addView(mostrador,new LinearLayout.LayoutParams(-1,0,1)); mostrador.setMinimumHeight(v.dp(200));
         recado=v.texto(p,CONVITE,17,Visual.CLARO,false); recado.getLayoutParams().width=-1; recado.setGravity(Gravity.CENTER); recado.setPadding(0,v.dp(4),0,v.dp(6));
         LinearLayout f=v.caixa(false); f.setPadding(0,v.dp(4),0,0); p.addView(f);
-        carta(f,0,R.drawable.i_vibrar_fraco,Fala.t("Vibrar fraco","Light rumble"),x -> vibrar(x,70)); carta(f,12,R.drawable.i_vibrar,Fala.t("Vibrar forte","Strong rumble"),x -> vibrar(x,255));
+        carta(f,0,R.drawable.i_vibrar_fraco,Fala.t("Vibrar fraco","Light rumble"),x -> vibrar(x,70)); carta(f,12,R.drawable.i_vibrar_forte,Fala.t("Vibrar forte","Strong rumble"),x -> vibrar(x,255));
         // Modos do DualSense: 1 resiste a partir de um ponto, 2 trava e solta como uma arma, 6 pulsa.
         gatilhos=new View[]{carta(f,34,ICONES[0],NOMES[0],x -> pedir(0,1,0,255)),carta(f,12,ICONES[1],NOMES[1],x -> pedir(1,2,0x40,0xa0,255)),carta(f,12,ICONES[2],NOMES[2],x -> pedir(2,6,12,200,40))};
         registerReceiver(resposta,new IntentFilter(PEDIDO),Context.RECEIVER_NOT_EXPORTED);
     }
-    private static final int[] ICONES={R.drawable.i_gatilho,R.drawable.i_alvo,R.drawable.i_atividade};
+    private static final int[] ICONES={R.drawable.i_gatilho,R.drawable.i_alvo,R.drawable.i_pulsa};
     private final String[] NOMES={Fala.t("Gatilho duro","Stiff trigger"),Fala.t("Gatilho de arma","Gun trigger"),Fala.t("Gatilho pulsando","Pulsing trigger")};
     /** Desenho a esquerda e nome ao lado. O espaco maior separa vibracao de gatilho. */
     private View carta(LinearLayout fila,int antes,int icone,String nome,View.OnClickListener o){
@@ -59,6 +59,7 @@ public final class Testar extends Activity implements SensorEventListener {
     /** Acesa em azul enquanto o teste dela roda. */
     private void pintar(View c,boolean acesa,int icone,String nome){
         c.setBackground(v.tocavel(acesa?Visual.CARTAO_ATIVO:Visual.CARTAO,20)); c.setContentDescription(nome);
+        ((ImageView)((ViewGroup)c).getChildAt(0)).setColorFilter(acesa?Visual.CLARO:0xff8fc7ff);
         ((ImageView)((ViewGroup)c).getChildAt(0)).setImageResource(icone); ((TextView)((ViewGroup)c).getChildAt(1)).setText(nome);
     }
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e){
@@ -76,7 +77,7 @@ public final class Testar extends Activity implements SensorEventListener {
         for(InputDevice d:controles()){
             int[] ids=d.getVibratorManager().getVibratorIds(); if(ids.length==0)continue;
             for(int id:ids)d.getVibratorManager().getVibrator(id).vibrate(VibrationEffect.createOneShot(900,forca));
-            int icone=forca>200?R.drawable.i_vibrar:R.drawable.i_vibrar_fraco; String nome=carta.getContentDescription().toString();
+            int icone=forca>200?R.drawable.i_vibrar_forte:R.drawable.i_vibrar_fraco; String nome=carta.getContentDescription().toString();
             mostrador.vibrar(forca); pintar(carta,true,icone,nome); tela.postDelayed(() -> pintar(carta,false,icone,nome),900);
             recado.setText(forca>200?Fala.t("Vibração forte, dos dois lados.","Strong rumble, both sides."):Fala.t("Vibração fraca. Se não sentir, tente a forte.","Light rumble. If you cannot feel it, try the strong one.")); return;
         }

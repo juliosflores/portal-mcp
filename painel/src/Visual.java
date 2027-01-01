@@ -10,7 +10,7 @@ import android.widget.*;
 /** Cores, caixas e textos usados nas duas telas. O contorno claro mostra o foco para quem navega pelo controle. */
 final class Visual {
     // Branco, preto fosco e o azul da luz do controle, como o proprio Portal.
-    static final int FUNDO=0xff05070c, CARTAO=0xd9141923, CARTAO_ATIVO=0xe60b3d86, AZUL=0xff4da3ff, AMBAR=0xffffc36d,
+    static final int FUNDO=0xff05070c, CARTAO=0xd9141923, CARTAO_ATIVO=0xf00f4cae, AZUL=0xff4da3ff, AMBAR=0xffffc36d,
         CLARO=0xffffffff, CINZA=0xffb4bfd0, BORDA=0x26ffffff;
     final Activity tela;
     Visual(Activity a){tela=a;}
@@ -34,10 +34,10 @@ final class Visual {
     Drawable cartao(){return relevo(CARTAO,BORDA,1,22,false);}
     Drawable tocavel(int cor,float raio){
         StateListDrawable s=new StateListDrawable();
-        int borda=cor==CARTAO_ATIVO?0x804da3ff:BORDA;
+        boolean ativo=cor==CARTAO_ATIVO; int borda=ativo?0xff6fc0ff:BORDA;
         s.addState(new int[]{android.R.attr.state_pressed},relevo(cor,AZUL,2,raio,true));
         s.addState(new int[]{android.R.attr.state_focused},relevo(cor,CLARO,3,raio,false));
-        s.addState(new int[]{},relevo(cor,borda,1,raio,false));
+        s.addState(new int[]{},relevo(cor,borda,ativo?1.6f:1,raio,false));
         return new RippleDrawable(ColorStateList.valueOf(0x554da3ff),s,null);
     }
     private static android.animation.Animator escala(float n,int ms){
