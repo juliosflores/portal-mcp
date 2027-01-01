@@ -270,3 +270,19 @@ def bluetooth(texto: str) -> tuple[bool, list[str], str | None]:
     nomes = [n.strip() or "aparelho sem nome" for n in re.findall(aparelho, texto, re.M)]
     codec = re.search(r"mCodecConfig:\s*\{codecName:([^,}]+)", texto)
     return ligado, nomes, codec[1].strip() if codec else None
+
+
+def pasta(texto: str) -> list[str]:
+    """Nome, tamanho e data de cada item do ls. O que nao der para entender sai como veio, para nao esconder arquivo."""
+    itens = []
+    for linha in texto.splitlines():
+        if not linha.strip() or re.fullmatch(r"total \d+", linha.strip()):
+            continue
+        m = re.match(r"([-dl])\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+(\d{4}-\d\d-\d\d \d\d:\d\d) (.+)$", linha)
+        if not m:
+            itens.append(linha)
+            continue
+        n = int(m[2])
+        tamanho = "pasta" if m[1] == "d" else f"{n / 1e6:.1f} MB" if n >= 1e6 else f"{n / 1e3:.0f} KB" if n >= 1000 else f"{n} B"
+        itens.append(f"{m[4]}{'/' if m[1] == 'd' else ''}  ({tamanho}, {m[3]})")
+    return itens

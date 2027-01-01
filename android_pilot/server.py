@@ -17,6 +17,7 @@ from typing import Literal, ParamSpec, TypeVar, get_args
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Image
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
 from PIL import Image as PILImage
 
 from . import __version__
@@ -38,6 +39,10 @@ SCREENSHOT_JPEG_QUALITY = 80
 LONG_PRESS_MS = 700
 SWIPE_MS = 300
 _SWIPE_SPAN = 0.6  # fraction of the region the finger travels
+
+READS = ToolAnnotations(read_only_hint=True)
+# A tap or a key can delete or buy something inside an app, so input is never announced as harmless.
+ACTS = ToolAnnotations(read_only_hint=False, destructive_hint=True)
 
 INSTRUCTIONS = f"""\
 Drive an Android device. When available, set app_esperado to the exact package name
@@ -64,10 +69,11 @@ def create_server(
     *,
     name: str = "android-pilot",
     version: str = __version__,
+    instructions: str = INSTRUCTIONS,
     preparar_gesto: Callable[[], AbstractContextManager[str]] | None = None,
     alvo: Callable[[str | None, bool], AbstractContextManager[None]] | None = None,
 ) -> MCPServer:
-    mcp = MCPServer(name, version=version, instructions=INSTRUCTIONS)
+    mcp = MCPServer(name, version=version, instructions=instructions)
     issued = EMPTY
     serializar = threading.RLock()
 
@@ -100,9 +106,17 @@ def create_server(
         return "".join(c for c in unicodedata.normalize("NFD", valor.casefold()) if not unicodedata.combining(c))
 
     def done(message: str, then_snapshot: bool) -> str:
-        return f"{message}\n\n{observe()}" if then_snapshot else message
+        nonlocal issued
+        if not then_snapshot:
+            return message
+        try:
+            return f"{message}\n\n{observe()}"
+        except (DeviceError, ValueError) as erro:
+            # The input was sent. Reporting an error here would invite the model to send it again.
+            issued = EMPTY
+            return f"{message}\n\nA ação foi enviada, mas não consegui ler a tela ({erro}) Não repita; use snapshot ou screenshot."
 
-    def tool(name: str | None = None):
+    def tool(annotations: ToolAnnotations, name: str | None = None):
         def register(fn: Callable[P, R]) -> Callable[P, R]:
             # The SDK hides the message of any exception other than ToolError
             # from the model, so re-raise the failures we expect as ToolError.
@@ -118,12 +132,12 @@ def create_server(
                     raise ToolError(str(e)) from e
 
             # Every result is plain text; structured output would send it twice.
-            mcp.tool(name=name, structured_output=False)(wrapper)
+            mcp.tool(name=name, annotations=annotations, structured_output=False)(wrapper)
             return wrapper
 
         return register
 
-    @tool()
+    @tool(READS)
     def snapshot(include_offscreen: bool = False, buscar: str | None = None, aguardar_segundos: int = 0) -> str:
         """Read the current screen as text and issue fresh refs.
 
@@ -163,18 +177,27 @@ def create_server(
                 )
             time.sleep(min(0.4, restante))
 
-    @tool()
-    def screenshot() -> Image:
-        """Look at the screen as an image. Prefer snapshot; use this for visual content it can't describe."""
+    @tool(READS)
+    def screenshot(regiao: list[int] | None = None) -> Image | list[str | Image]:
+        """Look at the screen as an image. Prefer snapshot; use this for visual content it can't describe.
+
+        regiao: [x1, y1, x2, y2] in pixels of the full screenshot, to zoom into small text at full resolution.
+        """
         with PILImage.open(BytesIO(device.screenshot())) as image:
             size = (int(image.width * SCREENSHOT_SCALE), int(image.height * SCREENSHOT_SCALE))
+            if regiao is not None:
+                if len(regiao) != 4 or not (0 <= regiao[0] < regiao[2] <= size[0] and 0 <= regiao[1] < regiao[3] <= size[1]):
+                    raise ValueError(f"regiao: use [x1, y1, x2, y2] dentro de {size[0]}x{size[1]}.")
+                image = image.crop(tuple(round(n / SCREENSHOT_SCALE) for n in regiao))
+                size = image.size
             out = BytesIO()
             # screencap PNGs carry an alpha channel, which JPEG can't store.
             resized = image.convert("RGB").resize(size, PILImage.Resampling.LANCZOS)
             resized.save(out, "JPEG", quality=SCREENSHOT_JPEG_QUALITY, optimize=True)
-        return Image(data=out.getvalue(), format="jpeg")
+        foto = Image(data=out.getvalue(), format="jpeg")
+        return foto if regiao is None else ["Recorte. Para tocar, use as coordenadas da foto inteira.", foto]
 
-    @tool()
+    @tool(ACTS)
     def tap(
         ref: str | None = None,
         x: int | None = None,
@@ -219,7 +242,7 @@ def create_server(
             raise ValueError("pass a ref from snapshot, or both x and y")
         return done(f"{'Long-pressed' if hold else 'Tapped'} {target}", then_snapshot)
 
-    @tool()
+    @tool(ACTS)
     def swipe(
         direction: Direction, ref: str | None = None, then_snapshot: bool = False, app_esperado: str | None = None
     ) -> str:
@@ -237,7 +260,7 @@ def create_server(
             device.swipe(*start, *end, SWIPE_MS)
         return done(f"Swiped {direction}{target}", then_snapshot)
 
-    @tool(name="type")
+    @tool(ACTS, name="type")
     def type_text(
         text: str,
         ref: str | None = None,
@@ -274,7 +297,7 @@ def create_server(
             device.key("ENTER")
         return done("Typed" + (" and submitted" if submit else ""), then_snapshot)
 
-    @tool()
+    @tool(ACTS)
     def key(key: Key, then_snapshot: bool = False, app_esperado: str | None = None) -> str:
         """Press a system or keyboard key: BACK and HOME to navigate, APP_SWITCH for recent apps."""
         device.key(key)

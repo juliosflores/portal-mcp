@@ -1,6 +1,7 @@
 """O Portal de verdade: acha so o Portal do dono, passa tudo pela trava e sabe usar o Q-HEN."""
 
 import contextlib
+import difflib
 import glob
 import hashlib
 import os
@@ -338,6 +339,8 @@ class Portal(AdbDevice):
                 except DeviceError:
                     sumiu = True
                 if not sumiu:
+                    if "timed out" in str(erro):
+                        raise DeviceError(f"{erro}. Se era uma ação, ela pode ter acontecido: confira a tela antes de repetir.") from erro
                     raise
                 self.serial = None
                 raise DeviceError(f"o Portal saiu da conexao no meio ({erro}). Confira a tela antes de repetir.") from erro
@@ -357,7 +360,10 @@ class Portal(AdbDevice):
         # Não sobrescreve arquivos em /sdcard, inclusive durante snapshots.
         xml = self.shell(guarda.LER_TELA)
         if not xml.strip():
-            raise DeviceError("Android não retornou a tela.")
+            raise DeviceError(
+                "Android não retornou a tela. Vídeo ou animação em movimento costuma causar isso. Use screenshot para ver; "
+                "para ler o texto, pause antes."
+            )
         return xml
 
     def type_text(self, text: str) -> None:
@@ -489,8 +495,13 @@ class Portal(AdbDevice):
         achados = [p for p in sorted(entre) if procura and procura in NOMES.get(p, p).lower()]
         if len(achados) == 1:
             return achados[0]
+        if achados:
+            raise ValueError(f"{app!r} serve para mais de um app: {', '.join(achados)}")
+        # So sugere: escolher pelo parecido poderia abrir ou tirar o app errado.
+        nomes = {NOMES.get(p, p.rsplit(".", 1)[-1]).lower(): p for p in sorted(entre)}
+        perto = [nomes[n] for n in difflib.get_close_matches(procura, nomes, 5)]
         raise ValueError(
-            f"{app!r} serve para mais de um app: {', '.join(achados)}" if achados else f"nao achei o app {app!r}"
+            f"nao achei o app {app!r}. " + (f"Parecidos: {', '.join(perto)}. " if perto else "") + "Use apps para ver os pacotes."
         )
 
     def abrir(self, pacote: str) -> bool:

@@ -33,6 +33,7 @@ CANAL = {
 DESCOBRIR = f"pm list packages {PAINEL}"
 TREINO = f"{PAINEL}/.Treino"
 COPIAR = f"content call --uri content://{PAINEL} --method texto --arg "
+BOTOES = ("A", "B", "X", "Y", "L1", "L2", "R1", "R2", "START", "SELECT", "THUMBL", "THUMBR", "UP", "DOWN", "LEFT", "RIGHT")
 BOTAO = r"KEYCODE_(?:BUTTON_(?:A|B|X|Y|L1|L2|R1|R2|START|SELECT|THUMBL|THUMBR)|DPAD_(?:UP|DOWN|LEFT|RIGHT))"
 JOGO = "input gamepad "
 RAPIDO = {tipo: f"dumpsys activity provider {PAINEL}/.Canal portal {tipo}" for tipo in CANAL}
@@ -154,7 +155,7 @@ def controle(botoes: list[str], ms: int) -> str:
     nomes = [b.strip().upper() for b in botoes]
     teclas = ["KEYCODE_" + ("DPAD_" if b in ("UP", "DOWN", "LEFT", "RIGHT") else "BUTTON_") + b for b in nomes]
     if not 1 <= len(teclas) <= 4 or not all(re.fullmatch(BOTAO, t) for t in teclas):
-        raise Bloqueado("Botões inválidos. Use de 1 a 4 nomes de botões do controle.")
+        raise Bloqueado(f"Botões inválidos. Use de 1 a 4 destes: {', '.join(BOTOES)}. No Portal, A é X, B é círculo, X é quadrado e Y é triângulo.")
     modo = "keyevent --duration" if len(teclas) == 1 else "keycombination -t"
     cmd = f"{JOGO}{modo} {ms} {' '.join(teclas)}"
     _shell(cmd)

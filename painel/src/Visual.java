@@ -49,12 +49,21 @@ final class Visual {
         a.addState(new int[]{android.R.attr.state_focused},escala(1.03f,120));
         a.addState(new int[]{},escala(1,140)); return a;
     }
+    /** O ImageSpan do Android aumenta a linha e empurra o texto para baixo; este so ocupa largura. */
+    private static final class Icone extends android.text.style.ReplacementSpan {
+        private final Drawable d; Icone(Drawable d){this.d=d;}
+        @Override public int getSize(android.graphics.Paint p,CharSequence s,int a,int b,android.graphics.Paint.FontMetricsInt fm){if(fm!=null)p.getFontMetricsInt(fm); return d.getBounds().width();}
+        @Override public void draw(android.graphics.Canvas c,CharSequence s,int a,int b,float x,int topo,int y,int fundo,android.graphics.Paint p){
+            android.graphics.Paint.FontMetrics m=p.getFontMetrics();
+            c.save(); c.translate(x,y+(m.ascent+m.descent)/2-d.getBounds().height()/2f); d.draw(c); c.restore();
+        }
+    }
     /** Icone e texto juntos no meio do botao. Chamar sempre no lugar de setText. */
     void rotulo(Button b,int icone,String s){
         if(s.contentEquals(b.getContentDescription()==null?"":b.getContentDescription())&&Integer.valueOf(b.getCurrentTextColor()).equals(b.getTag()))return;
         Drawable d=tela.getDrawable(icone).mutate(); d.setTint(b.getCurrentTextColor()); d.setBounds(0,0,dp(22),dp(22));
         android.text.SpannableString t=new android.text.SpannableString("i  "+s);
-        t.setSpan(new android.text.style.ImageSpan(d,android.text.style.ImageSpan.ALIGN_CENTER),0,1,0);
+        t.setSpan(new Icone(d),0,1,0);
         b.setText(t); b.setContentDescription(s); b.setTag(b.getCurrentTextColor());
     }
     /** Botao de canto, do tamanho do texto. */

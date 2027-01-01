@@ -3,14 +3,16 @@
 import functools
 import re
 import time
-from typing import Literal
+from typing import Annotated, Literal, NotRequired
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
+from pydantic import ConfigDict, Field
+from typing_extensions import TypedDict
 
 from android_pilot.device import DeviceError
-from android_pilot.server import create_server
+from android_pilot.server import INSTRUCTIONS, create_server
 
 from . import __version__, guarda, leitura
 from .portal import (
@@ -25,12 +27,43 @@ from .portal import (
 
 LE = ToolAnnotations(read_only_hint=True)
 MEXE = ToolAnnotations(read_only_hint=False, destructive_hint=False)
+FIXA = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True)
 SERIO = ToolAnnotations(read_only_hint=False, destructive_hint=True)
+
+# O enum so orienta: a trava continua conferindo e aceita minusculas.
+Botao = Annotated[str, Field(json_schema_extra={"enum": list(guarda.BOTOES)})]
+Porcento = Annotated[int, Field(ge=0, le=100)]
+
+
+class Passo(TypedDict):
+    __pydantic_config__ = ConfigDict(extra="forbid")
+    botoes: list[Botao]
+    ms: NotRequired[int]
+    espera: NotRequired[int]
+
+
+# Quem usa so o MCP nao recebe a skill: o essencial vai aqui. O Claude Code corta em 4096 caracteres.
+INSTRUCOES = (
+    """\
+Operates the owner's PlayStation Portal running Android (Q-HEN), over Wi-Fi or USB. Use it when they ask about "the Portal":
+see the screen, open apps, play, move files, check battery, Wi-Fi or stream quality.
+
+- Start with estado. Before a game or a stream, pronto_para_jogar. If the image stutters, testar_rede(demorado=true).
+- The owner may be watching something. Tell them before taking the screen (abrir_app, treino, gravar_tela, tap).
+- In a game always pass app_esperado with the exact package (see apps). A=cross, B=circle, X=square, Y=triangle.
+- Controls and light dead: USB Hub is in USB-C. usb_hub("DualSense") brings them back; the cable then drops, so connect by Wi-Fi first.
+- instalar_apk, desinstalar_app, reiniciar and ligar_depuracao_wifi need the owner's yes in chat, and they also answer a
+  window on the PC. If they refuse or it times out, stop: do not retry and do not look for another way.
+- Connection lost: reconectar. Never type passwords.
+
+"""
+    + INSTRUCTIONS
+)
 
 
 def criar(portal: Portal) -> MCPServer:
     mcp = create_server(
-        portal, name="portal-mcp", version=__version__, preparar_gesto=portal.preparar_gesto, alvo=portal.alvo
+        portal, name="portal-mcp", version=__version__, instructions=INSTRUCOES, preparar_gesto=portal.preparar_gesto, alvo=portal.alvo
     )
 
     def ferramenta(tipo: ToolAnnotations):
@@ -149,7 +182,7 @@ def criar(portal: Portal) -> MCPServer:
         return f"App: {NOMES.get(frente, frente)}\n" + leitura.relatorio_video(amostras, frente)
 
     @ferramenta(LE)
-    def quadros(segundos: int = 3, janela: bool = False) -> str:
+    def quadros(segundos: Annotated[int, Field(ge=1, le=10)] = 3, janela: bool = False) -> str:
         """Mede a cadência de apresentação por 1 a 10 s, sem capturas ou alteração das estatísticas.
         Prefere uma SurfaceView única. janela=True mede a interface inteira, inclusive animações."""
         if not 1 <= segundos <= 10:
@@ -195,7 +228,7 @@ def criar(portal: Portal) -> MCPServer:
             return f"{nome} aberto e na frente"
         return f"Mandei abrir {nome}, mas quem esta na frente e {portal.na_frente()}. Veja a tela."
 
-    @ferramenta(MEXE)
+    @ferramenta(SERIO)
     def fechar_app(app: str) -> str:
         """Portal: fecha um app de vez. O que nao foi salvo nele se perde."""
         pacote = portal.resolver(app, set(portal.menu()))
@@ -209,7 +242,10 @@ def criar(portal: Portal) -> MCPServer:
         saida = portal._adb("install", "-r", arquivo_no_pc).decode(errors="replace")
         if "Success" not in saida:
             raise DeviceError(f"o Android recusou: {saida.strip()}")
-        novos = portal.instalados() - antes
+        try:
+            novos = portal.instalados() - antes
+        except DeviceError:
+            return "Instalado, mas nao consegui conferir a lista de apps. Nao repita."
         return f"Instalado: {', '.join(sorted(novos)) or 'atualizacao de um app que ja existia'}"
 
     @ferramenta(SERIO)
@@ -220,14 +256,25 @@ def criar(portal: Portal) -> MCPServer:
             raise ValueError("o Portal Launcher e a tela inicial do Portal; nao tiro por aqui")
         nome = NOMES.get(pacote, pacote)
         portal._adb("uninstall", pacote)
-        if pacote in portal.instalados():
+        try:
+            continua = pacote in portal.instalados()
+        except DeviceError:
+            return f"O Android aceitou tirar {nome}, mas nao consegui conferir. Nao repita; veja com apps."
+        if continua:
             raise DeviceError(f"{nome} continua instalado")
         return f"{nome} desinstalado"
 
     @ferramenta(LE)
-    def ver_pasta(pasta: str = "/sdcard/Download") -> str:
-        """Portal: lista uma pasta de /sdcard."""
-        return portal.listar(pasta)
+    def ver_pasta(
+        pasta: str = "/sdcard/Download", buscar: str = "", limite: Annotated[int, Field(ge=1, le=500)] = 100
+    ) -> str:
+        """Portal: lista uma pasta de /sdcard, com tamanho e data. buscar filtra pelo nome."""
+        itens = leitura.pasta(portal.listar(pasta))
+        achados = [i for i in itens if buscar.casefold() in i.casefold()]
+        if not achados:
+            return "Nada com esse nome" if itens else "Pasta vazia"
+        corte = f"\nMostrando {limite} de {len(achados)}. Use buscar para filtrar." if len(achados) > limite else ""
+        return "\n".join(achados[:limite]) + corte
 
     @ferramenta(MEXE)
     def enviar_arquivo(arquivo_no_pc: str, pasta: str = "/sdcard/Download") -> str:
@@ -239,7 +286,7 @@ def criar(portal: Portal) -> MCPServer:
         """Portal: copia um arquivo ou pasta de /sdcard para o PC (padrao: pasta 'recebidos' do projeto)."""
         return f"Salvo em {portal.buscar(caminho, pasta_no_pc)}"
 
-    @ferramenta(MEXE)
+    @ferramenta(FIXA)
     def usb_hub(modo: Literal["DualSense", "USB-C"], aceito_perder_o_cabo: bool = False) -> str:
         """Portal: troca o botao 'USB Hub' do Q-HEN.
 
@@ -265,7 +312,7 @@ def criar(portal: Portal) -> MCPServer:
             raise DeviceError(f"toquei uma vez no USB Hub e ele nao mudou para {modo}; veja a tela antes de repetir")
         return f"USB Hub em {modo}. " + ("Controles e luz parados." if usb_c else "Controles e luz de volta.")
 
-    @ferramenta(MEXE)
+    @ferramenta(FIXA)
     def desempenho(ligado: bool) -> str:
         """Portal: modo Desempenho do Q-HEN (CPU e GPU no maximo). Esquenta e gasta mais bateria; reiniciar desliga."""
         if not portal.alternar(TILE_DESEMPENHO, PROP_DESEMPENHO, ligado):
@@ -282,7 +329,7 @@ def criar(portal: Portal) -> MCPServer:
             raise ValueError("porta so vale com via='tailscale'")
         return f"Conectado por {portal.usar(via, porta)}"
 
-    @ferramenta(MEXE)
+    @ferramenta(FIXA)
     def tailscale(ligado: bool) -> str:
         """Portal: liga ou desliga o Tailscale que ja esta instalado e com a conta aberta. Se o app estiver parado, aparece na tela e volta."""
         if not ligado and portal.conexao() == "Tailscale":
@@ -294,7 +341,7 @@ def criar(portal: Portal) -> MCPServer:
         anotado = portal.guardar_tailscale()
         return "Tailscale ligado" + ("; endereco anotado para reconectar de fora" if anotado else "; nao consegui anotar a porta")
 
-    @ferramenta(MEXE)
+    @ferramenta(FIXA)
     def tempo_de_tela(minutos: Literal[1, 2, 5, 10, 15, 30, 60]) -> str:
         """Portal: quanto tempo sem uso ate a tela apagar (e pedir a senha, se houver). Nao mexe na senha.
 
@@ -308,8 +355,8 @@ def criar(portal: Portal) -> MCPServer:
         era = f"{int(antes) // 60000} min" if antes.isdigit() else "desconhecido"
         return f"A tela apaga depois de {minutos} min sem uso (antes: {era})"
 
-    @ferramenta(MEXE)
-    def brilho(porcento: int) -> str:
+    @ferramenta(FIXA)
+    def brilho(porcento: Annotated[int, Field(ge=2, le=100)]) -> str:
         """Portal: brilho da tela de 2 a 100%. Abaixar economiza bateria."""
         if not 2 <= porcento <= 100:
             raise ValueError("use de 2 a 100")
@@ -321,7 +368,7 @@ def criar(portal: Portal) -> MCPServer:
         return f"Brilho em {porcento}%"
 
     @ferramenta(MEXE)
-    def volume(porcento: int | None = None) -> str:
+    def volume(porcento: Porcento | None = None) -> str:
         """Portal: le o volume de videos e jogos, ou tenta mudar (0 a 100%). Em alguns Q-HEN so os botoes fisicos mudam."""
         atual, maximo = leitura.volume(portal.shell(guarda.VOLUME + "--get"))
         if porcento is None:
@@ -462,7 +509,7 @@ def criar(portal: Portal) -> MCPServer:
         return "\n".join(f"{NOMES.get(a, a)}: {t}, {len(h)}x, ultimo em {h[-1]}" for (a, t), h in conta.items())
 
     @ferramenta(MEXE)
-    def gravar_tela(segundos: int = 8) -> str:
+    def gravar_tela(segundos: Annotated[int, Field(ge=2, le=30)] = 8) -> str:
         """Portal: grava a tela por 2 a 30 s e guarda o MP4 no PC, sem som. Para ver engasgo ou movimento, que a foto nao mostra.
 
         Video protegido (streaming pago) sai preto. Mostra tudo que estiver na tela: avise o dono antes.
@@ -482,7 +529,7 @@ def criar(portal: Portal) -> MCPServer:
         return "\n".join(linhas)
 
     @ferramenta(MEXE)
-    def sequencia(passos: list[dict], app_esperado: str) -> str:
+    def sequencia(passos: list[Passo], app_esperado: str) -> str:
         """Jogo: 2 a 6 botoes em ordem num so envio, sem demora entre eles (menus, combos). Ate 4 s no total.
 
         passos: [{"botoes": ["DOWN"], "ms": 80, "espera": 120}, {"botoes": ["A"]}]. ms e espera sao opcionais.
@@ -517,7 +564,7 @@ def criar(portal: Portal) -> MCPServer:
         return "Reiniciando. Em 1 a 2 minutos peca ao dono para tocar em USB Hub ate USB-C, ou ligar a Depuracao por Wi-Fi."
 
     @ferramenta(MEXE)
-    def controle(botoes: list[str], duracao_ms: int = 120, app_esperado: str | None = None) -> str:
+    def controle(botoes: list[Botao], duracao_ms: Annotated[int, Field(ge=20, le=2000)] = 120, app_esperado: str | None = None) -> str:
         """Segura 1 a 4 botões simultâneos por 20 a 2000 ms. Ex.: ["L1","A"], ["UP","RIGHT"].
         A, B, X, Y, L1, L2, R1, R2, START, SELECT, THUMBL, THUMBR, UP, DOWN, LEFT, RIGHT.
         app_esperado: nome exato do pacote Android. Informe sempre em jogos: app baixado dispensa a leitura da tela e fica
@@ -531,7 +578,11 @@ def criar(portal: Portal) -> MCPServer:
 
     @ferramenta(MEXE)
     def analogico(
-        x: int, y: int, duracao_ms: int = 250, botoes: list[str] | None = None, app_esperado: str | None = None
+        x: Annotated[int, Field(ge=-100, le=100)],
+        y: Annotated[int, Field(ge=-100, le=100)],
+        duracao_ms: Annotated[int, Field(ge=40, le=1500)] = 250,
+        botoes: list[Botao] | None = None,
+        app_esperado: str | None = None,
     ) -> str:
         """Move o analógico esquerdo experimental por 40 a 1500 ms e volta ao centro.
         Eixos de -100 a 100. Direita = X positivo, cima = Y negativo. (0,0) centraliza.
