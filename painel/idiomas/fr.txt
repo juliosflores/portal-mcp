@@ -274,3 +274,4 @@ Back=>Retour
 At home=>À la maison
 Pausing Tailscale…=>Mise en pause de Tailscale…
 Tailscale did not pause. Opening anyway.=>Tailscale ne s’est pas mis en pause. Ouverture quand même.
+Consoles=>Consoles

@@ -16,6 +16,11 @@ import android.widget.*;
 public final class Fora extends Activity {
     /** O nosso Chiaki, de outro repositorio (AGPL): gatilho duro e pacote que cabe no Tailscale. */
     static final String CHIAKI="org.portalmcp.chiaki";
+    /** Na versao com o jogo dentro, esta tela existe no proprio app. Ela cuida do Tailscale e abre o PS5. */
+    static Intent jogoDentro(Context c){
+        Intent i=new Intent().setClassName(c.getPackageName(),"com.metallic.chiaki.jogar.JogarActivity");
+        return i.resolveActivityInfo(c.getPackageManager(),0)==null?null:i;
+    }
     private static final int PASSOS=6, MANUAL=3;
     private final Handler relogio=new Handler(Looper.getMainLooper());
     private final ImageView[] marcas=new ImageView[PASSOS]; private final TextView[] nomes=new TextView[PASSOS], detalhes=new TextView[PASSOS];
@@ -51,6 +56,7 @@ public final class Fora extends Activity {
     /** O Chiaki Portal, se estiver instalado; senao, o app de jogo a distancia que aparecer no menu. Devolve pacote, quebra de linha e nome. */
     static String acharJogo(Context c){
         PackageManager pm=c.getPackageManager();
+        if(jogoDentro(c)!=null)return c.getPackageName()+"\nPortal MCP";
         if(pm.getLaunchIntentForPackage(CHIAKI)!=null)return CHIAKI+"\nChiaki Portal";
         for(ResolveInfo r:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
             String nome=String.valueOf(r.loadLabel(pm)), limpo=nome.toLowerCase(java.util.Locale.ROOT);
@@ -79,6 +85,7 @@ public final class Fora extends Activity {
     private boolean marcado(int n){return prefs.getBoolean("passo"+n,false);}
     private void tocar(int n){
         if(n>=MANUAL){prefs.edit().putBoolean("passo"+n,!marcado(n)).apply(); conferir(); return;}
+        if(n==1&&jogoDentro(this)!=null){startActivity(jogoDentro(this)); return;}
         String app=n==1?(jogo.isEmpty()?"":jogo.substring(0,jogo.indexOf('\n'))):Painel.VPN;
         Intent i=n==0?new Intent(Settings.ACTION_WIFI_SETTINGS):app.isEmpty()?null:getPackageManager().getLaunchIntentForPackage(app);
         if(i==null)return;

@@ -498,6 +498,18 @@ def test_pc_nao_toca_no_painel_nem_na_calibracao(tela):
         guarda.foco(f"  mCurrentFocus=Window{{1a u0 {guarda.PAINEL}/{guarda.PAINEL}.{tela}}}")
 
 
+@pytest.mark.parametrize("tela", ["main.MainActivity", "jogar.JogarActivity", "stream.StreamActivity"])
+def test_pc_toca_no_jogo_que_mora_no_painel(tela):
+    janela = f"  mCurrentFocus=Window{{1a u0 {guarda.PAINEL}/com.metallic.chiaki.{tela}}}"
+    assert guarda.foco(janela)[1] == guarda.PAINEL
+
+
+@pytest.mark.parametrize("tela", ["com.metallic.chiakix.Falso", "org.portalmcp.painel.com.metallic.chiaki.X"])
+def test_nome_parecido_com_o_do_jogo_nao_passa(tela):
+    with pytest.raises(guarda.Bloqueado):
+        guarda.foco(f"  mCurrentFocus=Window{{1a u0 {guarda.PAINEL}/{tela}}}")
+
+
 def test_xml_invalido_da_erro_claro(adb):
     adb.tela = "<hierarchy>"
     erro, msg = usar(Portal(), "snapshot")

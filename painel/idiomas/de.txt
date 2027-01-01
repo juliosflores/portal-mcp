@@ -274,3 +274,4 @@ Back=>Zurück
 At home=>Zu Hause
 Pausing Tailscale…=>Tailscale wird pausiert…
 Tailscale did not pause. Opening anyway.=>Tailscale wurde nicht pausiert. Wird trotzdem geöffnet.
+Consoles=>Konsolen

@@ -274,3 +274,4 @@ Back=>Quay lại
 At home=>Ở nhà
 Pausing Tailscale…=>Đang tạm dừng Tailscale…
 Tailscale did not pause. Opening anyway.=>Tailscale chưa tạm dừng. Vẫn mở.
+Consoles=>Máy chơi game

@@ -274,3 +274,4 @@ Back=>뒤로
 At home=>집에서
 Pausing Tailscale…=>Tailscale 일시 중지 중…
 Tailscale did not pause. Opening anyway.=>Tailscale이 일시 중지되지 않았습니다. 그대로 엽니다.
+Consoles=>콘솔

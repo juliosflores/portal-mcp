@@ -32,6 +32,8 @@ CANAL = {
 }
 DESCOBRIR = f"pm list packages {PAINEL}"
 TREINO = f"{PAINEL}/.Treino"
+# Na versao com o jogo dentro, as telas do Chiaki moram no mesmo app. O painel continua so do dono.
+JOGO_NO_PAINEL = f"{PAINEL}/com.metallic.chiaki."
 COPIAR = f"content call --uri content://{PAINEL} --method texto --arg "
 BOTOES = ("A", "B", "X", "Y", "L1", "L2", "R1", "R2", "START", "SELECT", "THUMBL", "THUMBR", "UP", "DOWN", "LEFT", "RIGHT")
 BOTAO = r"KEYCODE_(?:BUTTON_(?:A|B|X|Y|L1|L2|R1|R2|START|SELECT|THUMBL|THUMBR)|DPAD_(?:UP|DOWN|LEFT|RIGHT))"
@@ -513,7 +515,8 @@ def foco(janelas: str) -> tuple[str, str]:
         tela = _tela_do_menu(janelas, tela.strip())
     if not (m := re.fullmatch(r"Window\{\S+ u\d+ (" + _PACOTE + r")/[^}]+\}\s*", tela)):
         raise Bloqueado("Entrada bloqueada: janela desconhecida. Confira a tela ou use HOME.")
-    if m[1] == PAINEL and tela.split(" ", 2)[-1].strip() not in {TREINO + "}", f"{PAINEL}/{PAINEL}.Treino}}"}:
+    nome = tela.split(" ", 2)[-1].strip()
+    if m[1] == PAINEL and nome not in {TREINO + "}", f"{PAINEL}/{PAINEL}.Treino}}"} and not nome.startswith(JOGO_NO_PAINEL):
         raise Bloqueado("O painel só aceita controle local.")
     _verificar(tela)
     return ativos[0], m[1]

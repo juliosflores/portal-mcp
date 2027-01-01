@@ -274,3 +274,4 @@ Back=>Назад
 At home=>Дома
 Pausing Tailscale…=>Приостановка Tailscale…
 Tailscale did not pause. Opening anyway.=>Tailscale не приостановлен. Всё равно открываю.
+Consoles=>Консоли

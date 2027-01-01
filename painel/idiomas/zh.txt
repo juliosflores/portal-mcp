@@ -274,3 +274,4 @@ Back=>返回
 At home=>在家
 Pausing Tailscale…=>正在暂停 Tailscale…
 Tailscale did not pause. Opening anyway.=>Tailscale 未能暂停，仍然打开。
+Consoles=>主机
