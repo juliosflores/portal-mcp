@@ -115,6 +115,8 @@ _LEITURA = {
     ROTEADOR,
     BLUETOOTH,
     *SOM,
+    # So a versao do Q-HEN e aproveitada, no relatorio de teste.
+    "dumpsys package com.qhen",
 }
 _ACAO = {
     *TEMPO_TELA.values(),
@@ -157,6 +159,11 @@ def caminho_portal(caminho: str) -> str:
     if limpo != "/sdcard" and not limpo.startswith("/sdcard/"):
         raise Bloqueado("no Portal so mexo em arquivos dentro de /sdcard")
     return limpo
+
+
+def tamanhos(caminho: str) -> str:
+    """Quanto cada subpasta ocupa. So le, um nivel, dentro de /sdcard."""
+    return f"du -k -d 1 -- {shlex.quote(caminho_portal(caminho))}"
 
 
 def criar_pasta(caminho: str) -> str:
@@ -366,6 +373,8 @@ def _shell(comando: str) -> None:
     if len(partes) == 4 and partes[0] == "ls" and partes[1] in ("-lLd", "-lAL") and partes[2] == "--":
         if caminho_portal(partes[3]) == partes[3] and comando == " ".join(partes[:3]) + " " + shlex.quote(partes[3]):
             return
+    if len(partes) == 6 and partes[:5] == ["du", "-k", "-d", "1", "--"] and comando == tamanhos(partes[5]):
+        return
     if len(partes) == 3 and partes[:2] == ["mkdir", "--"] and comando == criar_pasta(partes[2]):
         return
     if len(partes) == 5 and partes[:3] == ["mv", "-n", "--"] and comando == mover(*partes[3:]):

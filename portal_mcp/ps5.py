@@ -36,6 +36,15 @@ def meus_enderecos() -> list[str]:
 
 def procurar(segundos: float = 3) -> list[str]:
     """A situacao de cada PS5 que respondeu."""
+    return list(_perguntar(segundos).values())
+
+
+def endereco(segundos: float = 3) -> str | None:
+    """IP do primeiro PS5 que respondeu, para o teste de rede. Nao vai para a conversa."""
+    return next(iter(_perguntar(segundos)), None)
+
+
+def _perguntar(segundos: float) -> dict[str, str]:
     saidas, achados = [], {}
     try:
         for ip in meus_enderecos():
@@ -60,4 +69,4 @@ def procurar(segundos: float = 3) -> list[str]:
     finally:
         for s in saidas:
             s.close()
-    return list(achados.values())
+    return achados

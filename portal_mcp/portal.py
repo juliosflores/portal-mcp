@@ -63,6 +63,8 @@ def _prazo(args: tuple[str, ...]) -> float:
     """Gravar a tela leva o tempo do video mais o envio, que pelo Tailscale pode ser lento."""
     if args[0] == "shell" and args[1].startswith("ping -c 150 "):
         return 60
+    if args[0] == "shell" and args[1].startswith("du "):
+        return 60
     gravando = next((s for s, c in guarda.GRAVAR.items() if args == ("exec-out", c)), 0)
     return gravando + 90 if gravando else _LENTOS.get(args[0], 15)
 
@@ -570,6 +572,9 @@ class Portal(AdbDevice):
 
     def listar(self, pasta: str) -> str:
         return self.shell(f"ls -lAL -- {shlex.quote(guarda.caminho_portal(pasta))}")
+
+    def tamanhos(self, pasta: str) -> str:
+        return self.shell(guarda.tamanhos(pasta))
 
     def criar_pasta(self, caminho: str) -> str:
         comando, certo = guarda.criar_pasta(caminho), guarda.caminho_portal(caminho)

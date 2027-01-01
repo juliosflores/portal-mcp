@@ -105,13 +105,17 @@ Funciona sem PC e sem IA. Ele não tem permissão de internet, então o app não
 
 ## O que o MCP faz
 
-Ele roda no seu PC e dá ao Claude Code **43 ferramentas** para o Portal, por cabo, Wi-Fi ou Tailscale. É só falar:
+Ele roda no seu PC e dá ao Claude Code **44 ferramentas** para o Portal, por cabo, Wi-Fi ou Tailscale. É só falar:
 
 | Você diz | O que acontece |
 |---|---|
 | "Meu Portal está pronto para jogar?" | Confere controles, bateria, calor, Wi-Fi, espaço e rede. Diz se o problema parece ser a rede ou o aparelho |
 | "A imagem trava de vez em quando" | Mede a rede por 30 segundos, conta os engasgos e sugere outra faixa ou canal |
 | "Por que aquele app fechou?" | Lista os últimos fechamentos e o motivo: memória, travamento, erro ou fechado por você |
+| "Dá para jogar fora de casa?" | Confere o app de Remote Play e o Tailscale, e lista o que só você confere no PS5 e em casa |
+| "O carregador ou o cabo está ruim?" | Acompanha a carga por até 60 segundos e conta quantas vezes caiu enquanto você mexe no cabo |
+| "O que está enchendo o espaço?" | Lista quanto cada subpasta ocupa, da maior para a menor |
+| "Faz um relatório de teste" | Escreve um relatório sem dado pessoal, pronto para colar numa issue do GitHub |
 | "Meu PS5 está ligado?" | Pergunta na rede de casa e diz ligado, em repouso ou sem resposta. Não acorda o PS5 |
 | "Abre este link do YouTube no Portal" | Abre aquele vídeo. Vale também para títulos do Crunchyroll e da Netflix |
 | "Abre o YouTube" | Abre o app e confere se ele está na tela |
@@ -124,12 +128,12 @@ Ele roda no seu PC e dá ao Claude Code **43 ferramentas** para o Portal, por ca
 | "Volta os controles do Portal" | Põe o USB Hub em DualSense |
 
 <details>
-<summary><b>As 43 ferramentas</b></summary>
+<summary><b>As 44 ferramentas</b></summary>
 
 | Assunto | Ferramentas |
 |---|---|
 | Situação | `estado`, `diagnostico`, `pronto_para_jogar`, `bluetooth` |
-| Problemas | `testar_rede`, `ps5_na_rede`, `erros_recentes`, `por_que_fechou` |
+| Problemas | `testar_rede`, `testar_cabo`, `ps5_na_rede`, `erros_recentes`, `por_que_fechou` |
 | Vídeo | `video`, `quadros`, `midia` |
 | Tela | `snapshot`, `screenshot`, `gravar_tela`, `tap`, `swipe`, `arrastar`, `type`, `key` |
 | Jogos | `controle`, `analogico`, `sequencia`, `treino` |
@@ -306,6 +310,11 @@ No PowerShell 7.4 ou mais novo, rode `./painel/montar.ps1 CAMINHO`. O caminho é
 `android_pilot/` base adaptada · `portal_mcp/` parte do Portal · `painel/` app · `apk-teste/` app de treino de vídeo · `extras/` driver Turnip · `testes/` testes
 
 </details>
+
+## Ajudar a testar e melhorar
+
+- **Testar:** com o Claude Code, peça "um relatório de teste do Portal MCP" (`diagnostico(relatorio=true)`). Ele só lê, e é montado para deixar de fora número de série, IP, nome do Wi-Fi, contas e nomes de arquivo. Leia e cole numa [issue](https://github.com/juliosflores/portal-mcp/issues/new/choose).
+- **Mexer no código:** o [CONTRIBUTING.md](CONTRIBUTING.md#em-português) explica o ambiente, como testar sem um Portal e como criar uma ferramenta.
 
 ## Feito com ajuda de IA
 

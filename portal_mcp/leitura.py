@@ -44,6 +44,53 @@ def bateria(texto: str) -> dict:
     }
 
 
+def carga(texto: str) -> dict:
+    """O que o carregamento mostra agora: de onde vem a energia, nivel, calor, tensao e o maximo que o carregador oferece."""
+    campo = dict(re.findall(r"^\s*([A-Za-z ]+): (\S+)\s*$", texto, re.M))
+    if "level" not in campo:
+        raise ValueError("o Portal nao informou a bateria")
+    numero = {k: int(v) for k, v in campo.items() if v.isdigit()}
+    nomes = {"AC powered": "tomada", "USB powered": "USB", "Wireless powered": "sem fio", "Dock powered": "base"}
+    return {
+        "fonte": next((n for k, n in nomes.items() if campo.get(k) == "true"), None),
+        "nivel": numero["level"],
+        "temperatura": numero["temperature"] / 10 if "temperature" in numero else None,
+        "tensao_v": numero["voltage"] / 1000 if numero.get("voltage") else None,
+        "maximo_w": numero.get("Max charging current", 0) * numero.get("Max charging voltage", 0) / 1e12 or None,
+    }
+
+
+def relatorio_carga(leituras: list[dict]) -> str:
+    primeira, ultima = leituras[0], leituras[-1]
+    ligadas = [x for x in leituras if x["fonte"]]
+    quedas = sum(bool(a["fonte"]) and not b["fonte"] for a, b in zip(leituras[:-1], leituras[1:], strict=True))
+    if not ligadas:
+        linhas = ["Carregador desligado durante todo o teste."]
+    else:
+        linhas = [f"Carregando por {ligadas[-1]['fonte']}. " + (f"O carregador caiu {quedas}x." if quedas else "O carregador nao caiu.")]
+    linhas.append(f"Bateria: {primeira['nivel']}% no inicio, {ultima['nivel']}% no fim.")
+    if calor := [x["temperatura"] for x in leituras if x["temperatura"] is not None]:
+        linhas.append(f"Temperatura da bateria: ate {max(calor)} C.")
+    if tensao := [x["tensao_v"] for x in leituras if x["tensao_v"]]:
+        linhas.append(f"Tensao: {min(tensao):.2f} a {max(tensao):.2f} V.")
+    if maximo := [x["maximo_w"] for x in ligadas if x["maximo_w"]]:
+        linhas.append(f"Maximo que o Android diz que o carregador oferece: {min(maximo):.1f} a {max(maximo):.1f} W.")
+    linhas.append(f"{len(leituras)} leituras, uma por segundo: queda mais curta que isso pode passar.")
+    return "\n".join(linhas)
+
+
+def tamanhos(texto: str, pasta: str) -> list[str]:
+    """Saida do du: subpastas da maior para a menor; o total da pasta vem primeiro."""
+    achados = [(int(m[1]), m[2]) for m in re.finditer(r"^(\d+)\t(.+)$", texto, re.M)]
+
+    def mostrar(kb: int) -> str:
+        return f"{kb / 1048576:.1f} GB" if kb >= 1048576 else f"{kb / 1024:.1f} MB" if kb >= 1024 else f"{kb} KB"
+
+    total = [f"Total: {mostrar(kb)} (arquivos soltos entram aqui)" for kb, caminho in achados if caminho == pasta]
+    resto = sorted((a for a in achados if a[1] != pasta), reverse=True)
+    return total + [f"{caminho.rsplit('/', 1)[-1]}/  {mostrar(kb)}" for kb, caminho in resto]
+
+
 def temperaturas(texto: str) -> dict[str, float]:
     """A mais quente de cada grupo, de preferencia a leitura atual (e nao a guardada)."""
     atual = texto.partition("Current temperatures from HAL:")[2] or texto
