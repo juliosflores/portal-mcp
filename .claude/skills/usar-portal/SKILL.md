@@ -4,7 +4,7 @@ description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela,
 ---
 
 1. `estado`. Nao apareceu: pedir cabo + "USB Hub" ate "USB-C", ou "Depuracao por Wi-Fi" ligada.
-2. Se ha video tocando ou app aberto, avisar o dono antes de tomar a tela. Antes de `jogar`, `tela_de_teste`, idioma ou instalar: tirar a foto, OLHAR e so entao agir; "Portal MCP" na frente pode ser o jogo do PS5 (01/01/2027: derrubou a partida dele).
+2. Se ha video tocando ou app aberto, avisar o dono antes de tomar a tela. Antes de `jogar`, `tela_de_teste`, idioma ou instalar: tirar a foto, OLHAR e so entao agir; "Portal MCP" na frente pode ser o jogo do PS5 (ja derrubou uma partida).
 3. `snapshot` para ler a tela e tocar por `ref`; `screenshot` so quando o texto nao basta.
 4. Qualidade do video: `video` com `segundos: 25`, porque o streaming comeca baixo e sobe.
 5. Controles ou luz parados = USB Hub em USB-C. Com Wi-Fi: `reconectar(via="wifi")`, depois `usb_hub("DualSense")`.
@@ -31,17 +31,20 @@ description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela,
 23. Ping ate o PS5 sem saber o IP: `testar_rede(ip="ps5", demorado=true)`.
 24. Antes de mudar, `brilho()` e `tempo_de_tela()` sem valor so leem; anotar e devolver depois. Modo Jogar do app = brilho 100 e tela 30 min;
     Economizar = brilho 30 e 1 min. Filme: `modo_filme(ligar=true)` guarda e devolve os ajustes sozinho.
-25. Jogar no PS5 (versao do app com o jogo): avisar o dono; `pronto_para_jogar`; `jogar("consoles")` ou `jogar("jogar")`. Ajustes do jogo:
+25. Jogar no PS5 (so com o Chiaki Portal, o app com o jogo dentro: github.com/juliosflores/chiaki-portal): avisar o dono; `pronto_para_jogar`; `jogar("consoles")` ou `jogar("jogar")`. Ajustes do jogo:
     `jogar("ajustes")`, `snapshot` e `tap`. Com a imagem em movimento o `snapshot` falha: usar `screenshot` e `controle`, sempre com
     `app_esperado="org.portalmcp.painel"`. Menu do jogo: `controle(["THUMBL","THUMBR","L1","R1"])`.
 26. "Pausa daqui a meia hora": `hora_de_dormir(30)`. "Quanto gastou a bateria?": `historico_bateria`. Aviso de 80%, idioma e apps que abrem
-    sozinhos: `ajuste_app`. Som, toque, vibracao, fora de casa, cabo: `tela_de_teste` abre, o dono testa. Precisam do app novo.
+    sozinhos: `ajuste_app`. Som, toque, vibracao, fora de casa, cabo: `tela_de_teste` abre, o dono testa. Precisam do app 1.1.0+.
     Calibrar e liberar a pausa: so o dono, na tela.
 27. Depois, devolver o Portal no app em que estava. Ideia de ferramenta nova: skill `melhorar-portal`.
 
 Nunca: root, fastboot, gravar sistema, atualizar pela Sony, adb direto para contornar a trava.
 
-Dicas do MCP 1.0:
+Resposta "esta versao do app ainda nao faz isso": o app do Portal e antigo; oferecer a atualizacao e esperar o sim. Quem tem o Chiaki Portal nao
+instala o APK do Portal MCP: e o mesmo app, sem o jogo.
+
+Dicas do MCP 1.0+:
 - Resposta com "Nao repita": a acao foi enviada e so a leitura falhou. Conferir com `screenshot`, sem mandar de novo.
 - Letra pequena na foto: `screenshot(regiao=[x1,y1,x2,y2])`. Para tocar, usar as coordenadas da foto inteira.
 - Pasta cheia: `ver_pasta(pasta, buscar="nome")`.

@@ -1,6 +1,6 @@
 # Mudancas
 
-## 1.1.0 (ainda não publicada)
+## 1.1.0-beta1 (versão de teste)
 - MCP: `tela_de_teste` também abre as abas Início, Jogar e Controle do painel. Atividade continua só com o dono.
 - App: "Antes de jogar" com nome em cima e valor grande embaixo, sempre em uma linha.
 - App: o Tailscale não abre mais por cima do jogo quando o dono sai do painel logo depois de tocar nele.
@@ -12,14 +12,13 @@
 - App: botão grande Jogar logo no Início, já em foco. O modo de brilho, que também se chamava Jogar, virou Modo jogo.
 - App: botão Em casa, na aba Jogar. Pausa o Tailscale e abre o Remote Play direto pelo Wi-Fi. Se o Chiaki Portal estiver instalado, é ele
   que abre. Ainda não visto no Portal.
-- App: numa versão particular, com o jogo dentro do mesmo app, os botões viram Jogar e Consoles. O app público segue sem o jogo e sem internet.
-- MCP: nessa versão o PC toca nas telas do jogo. As do painel continuam só do dono.
+- App: no Chiaki Portal (github.com/juliosflores/chiaki-portal), com o jogo dentro do mesmo app, os botões viram Jogar e Consoles. O app público segue sem o jogo e sem internet.
+- MCP: no Chiaki Portal o PC toca nas telas do jogo. As do painel continuam só do dono.
 - MCP: `modo_filme`, `hora_de_dormir`, `historico_bateria`, `ajuste_app` e `tela_de_teste` usam as funções do app. Precisam do app novo. Calibrar,
   liberar a pausa e o histórico de pedidos continuam só do dono. Ainda não testado no Portal.
-- MCP: `jogar` abre os consoles, os ajustes ou o jogo, nessa mesma versão particular.
+- MCP: `jogar` abre os consoles, os ajustes ou o jogo, só no Chiaki Portal.
 
-## Não publicado
-Só o servidor (PC); o app e o APK não mudaram. Testado apenas com adb de mentira, **não num Portal**.
+Também nesta versão, só no servidor (PC). Testado apenas com adb de mentira, **não num Portal**.
 - `diagnostico(relatorio=true)`: relatório de teste em inglês para colar numa issue, sem dado pessoal.
 - `testar_cabo`: nova ferramenta, conta quedas do carregador.
 - `pronto_para_jogar(fora_de_casa=true)`: app de Remote Play, Tailscale e o que o dono confere no PS5 e em casa.

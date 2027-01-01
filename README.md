@@ -8,6 +8,8 @@ An app that tests and tunes a PlayStation Portal **already running Android (Q-HE
 
 **[⬇ Download](https://github.com/juliosflores/portal-mcp/releases/latest)** · [Português](README.pt-BR.md) · [Changelog](CHANGELOG.md) · [Ideas and bugs](https://github.com/juliosflores/portal-mcp/issues/new/choose)
 
+> **Want to help test?** [1.1.0 beta 1](https://github.com/juliosflores/portal-mcp/releases/tag/v1.1.0-beta1) is out. The download above stays on 1.0.0, the stable version. This page describes both: what is new in the beta is marked **(1.1 beta)**.
+
 It does not install Android, unlock anything or touch system partitions. Personal project, no warranty. Not affiliated with Sony or with the author of Q-HEN.
 
 <sub>The pictures on this page are drawings made from the app's own art and text, with sample numbers. They are not photos or screenshots.</sub>
@@ -45,9 +47,11 @@ It works without a PC and without AI. It has no internet permission, so the app 
 <img src="docs/imagens/play.jpg" width="100%" alt="Drawing of the Play tab: a checklist with controls, battery, temperature, Wi-Fi, storage and screen time, next to brightness, volume and the test shortcuts.">
 
 - One checklist before a game: controls, battery and time left, heat, Wi-Fi, free storage and screen timeout. Most items open the place where you fix them.
-- Play and Save power modes set brightness and screen timeout in one tap.
+- **Play button (1.1 beta):** large, on the Home tab. It opens the Remote Play app you have installed.
+- **At home (1.1 beta):** pauses Tailscale and opens Remote Play straight over Wi-Fi.
+- Play and Save power modes set brightness and screen timeout in one tap. In the 1.1 beta, the Play mode is called Game mode.
 - Shortcuts to your installed apps on the Home tab.
-- **Play away from home:** six steps that show where you got stuck. The app checks internet, the Remote Play app and Tailscale. You tick what is done on the PS5 and at home.
+- **Play away from home:** six steps that show where you got stuck. The app checks internet, the Remote Play app and Tailscale. You tick what is done on the PS5 and at home. In the 1.1 beta it also asks what stays on at home (Android TV, old phone, Apple TV, PC, or only a jailbroken PS5) and shows the steps for it.
 
 ### Movie
 
@@ -125,6 +129,9 @@ It runs on your PC and gives Claude Code **50 tools** for the Portal, by cable, 
 | "Back up my PPSSPP saves" | Copies the save folder to the PC with date and time |
 | "Record the screen for 10 seconds" | Saves an MP4 on the PC, without sound |
 | "Set the brightness to 40%" | Changes it and checks the result |
+| "Turn on Movie mode" **(1.1 beta)** | Lowers the brightness and puts your settings back when you turn it off |
+| "Pause this in half an hour" **(1.1 beta)** | Sets the sleep timer in the app |
+| "How much battery did it lose today?" **(1.1 beta)** | Reads the last 24 hours from the app |
 | "Give me the controls back" | Switches USB Hub to DualSense |
 
 <details>
@@ -145,6 +152,8 @@ It runs on your PC and gives Claude Code **50 tools** for the Portal, by cable, 
 
 \* Opens a dialog on your PC and waits for you.
 
+**Only in the 1.1 beta:** `testar_cabo`, `modo_filme`, `hora_de_dormir`, `historico_bateria`, `ajuste_app`, `tela_de_teste` and `jogar`. All but `testar_cabo` also need the 1.1 app on the Portal. `jogar` only works with [Chiaki Portal](https://github.com/juliosflores/chiaki-portal), the version of this app with PS5 Remote Play inside.
+
 </details>
 
 Tool names and replies are in Portuguese for now. Claude answers in your language.
@@ -163,6 +172,10 @@ claude mcp add -s user portal -- "$PWD/.venv/Scripts/python.exe" "$PWD/iniciar.p
 Then start a new Claude Code session.
 
 </details>
+
+## Related: Chiaki Portal
+
+[Chiaki Portal](https://github.com/juliosflores/chiaki-portal) is this app with PS5 Remote Play inside. It is a separate project because its code has another license (AGPL) and needs internet. Both use the same app name on Android, so you keep only one of them: if you have Chiaki Portal, do not install this APK.
 
 ## Extra: swapping ✕ and ○
 
@@ -212,6 +225,7 @@ Everything was tried on **one** Portal, with Q-HEN and Android 15.
 
 **Not checked yet**
 
+- **1.1.0 beta 1:** the published app was built and passed the automatic tests, but that exact file was not installed on a Portal. The new Home screen with the large Play button was seen there in Chiaki Portal, which uses the same screens. The At home button, the new Play away from home steps and the new tools that control the app still need a check.
 - Whether a restart undoes the calibration, or restores your settings if Movie mode was on.
 - Battery savings in Movie mode.
 - The redesigned screens of 1.0.0 as a whole. Some text may be cut off.

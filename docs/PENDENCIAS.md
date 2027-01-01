@@ -1,7 +1,8 @@
 # Pendencias
 
-- [ ] Chiaki Portal (`..\portal-chiaki`, repositorio privado, AGPL): instalar com o sim do dono, parear e testar gatilho, Tailscale e som.
-      Botao Em casa: ver se cabe no topo da aba Jogar e se o Tailscale pausa. Ramo `chiaki-portal`, APK 1.1.0-teste1.
+- [ ] 1.1.0-beta1: instalar o APK publicado num Portal sem o Chiaki Portal; ver Em casa, Fora de casa, e as ferramentas que comandam o app.
+- [ ] Chiaki Portal (github.com/juliosflores/chiaki-portal, AGPL): pendencias la.
+      Botao Em casa: ver se cabe no topo da aba Jogar e se o Tailscale pausa.
 - [x] APK 0.6.0 instalado; tela inicial e teste do controle conferidos no Portal.
 - [ ] No APK 0.6.0, ver as abas Jogar e Atividade (o MCP nao toca na tela principal) e tocar com a mao: L1/R1, foco, modos,
       brilho, hora de dormir, Tailscale e botao nos ajustes rapidos.

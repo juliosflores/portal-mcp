@@ -8,6 +8,8 @@ Um app que testa e ajusta um PlayStation Portal que **já roda Android (Q-HEN)**
 
 **[⬇ Baixar](https://github.com/juliosflores/portal-mcp/releases/latest)** · [English](README.md) · [Mudanças](CHANGELOG.md) · [Ideias e problemas](https://github.com/juliosflores/portal-mcp/issues/new/choose)
 
+> **Quer ajudar a testar?** Saiu a [1.1.0 beta 1](https://github.com/juliosflores/portal-mcp/releases/tag/v1.1.0-beta1). O botão de baixar acima continua na 1.0.0, a versão estável. Esta página fala das duas: o que é novo na beta está marcado com **(1.1 beta)**.
+
 Ele não instala Android, não desbloqueia nada e não mexe nas partições do sistema. Projeto pessoal, sem garantia. Sem ligação com a Sony nem com o autor do Q-HEN.
 
 <sub>As imagens desta página são desenhos feitos com a arte e os textos do app em inglês, com números de exemplo. Não são fotos nem capturas de tela.</sub>
@@ -45,9 +47,11 @@ Funciona sem PC e sem IA. Ele não tem permissão de internet, então o app não
 <img src="docs/imagens/play.jpg" width="100%" alt="Desenho da aba Jogar: lista com controles, bateria, temperatura, Wi-Fi, espaço e tempo de tela, ao lado de brilho, volume e atalhos dos testes.">
 
 - Uma checagem só antes do jogo: controles, bateria e quanto ela ainda dura, calor, Wi-Fi, espaço e tempo de tela. Quase todo item abre o lugar onde se resolve.
-- Os modos Jogar e Economizar ajustam brilho e tempo de tela com um toque.
+- **Botão Jogar (1.1 beta):** grande, na aba Início. Abre o app de Remote Play que você tem instalado.
+- **Em casa (1.1 beta):** pausa o Tailscale e abre o Remote Play direto pelo Wi-Fi.
+- Os modos Jogar e Economizar ajustam brilho e tempo de tela com um toque. Na 1.1 beta, o modo Jogar se chama Modo jogo.
 - Atalhos para os seus apps na aba Início.
-- **Jogar fora de casa:** seis passos que mostram onde parou. O app confere a internet, o app de Remote Play e o Tailscale. O que fica no PS5 e em casa você marca.
+- **Jogar fora de casa:** seis passos que mostram onde parou. O app confere a internet, o app de Remote Play e o Tailscale. O que fica no PS5 e em casa você marca. Na 1.1 beta ele também pergunta o que fica ligado em casa (TV com Android, celular velho, Apple TV, PC ou só o PS5 desbloqueado) e mostra os passos.
 
 ### Filme
 
@@ -125,6 +129,9 @@ Ele roda no seu PC e dá ao Claude Code **50 ferramentas** para o Portal, por ca
 | "Faz uma cópia dos meus saves do PPSSPP" | Copia a pasta de saves para o PC com dia e hora |
 | "Grava a tela por 10 segundos" | Salva um MP4 no PC, sem som |
 | "Põe o brilho em 40%" | Muda e confere o resultado |
+| "Liga o modo Filme" **(1.1 beta)** | Baixa o brilho e devolve os seus ajustes quando você desliga |
+| "Pausa daqui a meia hora" **(1.1 beta)** | Marca a hora de dormir no app |
+| "Quanto gastou de bateria hoje?" **(1.1 beta)** | Lê as últimas 24 horas no app |
 | "Volta os controles do Portal" | Põe o USB Hub em DualSense |
 
 <details>
@@ -145,9 +152,15 @@ Ele roda no seu PC e dá ao Claude Code **50 ferramentas** para o Portal, por ca
 
 \* Abre uma janela no PC e espera você responder.
 
+**Só na 1.1 beta:** `testar_cabo`, `modo_filme`, `hora_de_dormir`, `historico_bateria`, `ajuste_app`, `tela_de_teste` e `jogar`. Menos o `testar_cabo`, todas precisam também do app 1.1 no Portal. `jogar` só funciona com o [Chiaki Portal](https://github.com/juliosflores/chiaki-portal), a versão deste app com o Remote Play do PS5 dentro.
+
 </details>
 
 **Sem o Claude:** o `Monitor.cmd` abre uma janela no Windows com situação, temperatura, teste de rede e erros recentes.
+
+## Relacionado: Chiaki Portal
+
+O [Chiaki Portal](https://github.com/juliosflores/chiaki-portal) é este app com o Remote Play do PS5 dentro. É um projeto separado porque o código dele tem outra licença (AGPL) e precisa de internet. Os dois usam o mesmo nome de app no Android, então fica só um: se você tem o Chiaki Portal, não instale este APK.
 
 ## Extra: trocar ✕ e ○
 
@@ -197,6 +210,7 @@ Tudo foi usado em **um** Portal, com Q-HEN e Android 15.
 
 **Ainda não conferido**
 
+- **1.1.0 beta 1:** o app publicado foi montado e passou nos testes automáticos, mas esse arquivo exato não foi instalado num Portal. O Início novo, com o botão Jogar grande, foi visto no Chiaki Portal, que usa as mesmas telas. Falta conferir o botão Em casa, os passos novos de Jogar fora de casa e as ferramentas novas que comandam o app.
 - Se reiniciar desfaz a calibração, ou devolve os ajustes quando o modo Filme estava ligado.
 - A economia de bateria do modo Filme.
 - As telas redesenhadas da 1.0.0 no conjunto. Pode haver texto cortado.

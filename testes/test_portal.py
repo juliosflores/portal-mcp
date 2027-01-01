@@ -7,7 +7,7 @@ import pytest
 from mcp import Client
 
 from android_pilot.device import DeviceError
-from portal_mcp import guarda
+from portal_mcp import __version__, guarda
 from portal_mcp import portal as modulo
 from portal_mcp.portal import Portal
 from portal_mcp.servidor import criar
@@ -525,7 +525,7 @@ class TestNovidades:
 
     def test_diagnostico(self, adb):
         erro, texto = usar(Portal(), "diagnostico")
-        assert not erro and "1.0.0" in texto and "ausente" in texto and "abcd1234" not in texto
+        assert not erro and f"Portal MCP {__version__}" in texto and "ausente" in texto and "abcd1234" not in texto
 
     def test_diagnostico_mostra_so_o_modelo_do_controle(self, adb):
         antigo = adb.responde
