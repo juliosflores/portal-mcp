@@ -30,9 +30,9 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Melhorias do MCP por pesquisa | 8 da primeira rodada e 7 da segunda feitas; ver "Do MCP" |
 | Driver Turnip no projeto, para o pessoal baixar | feito: `extras/turnip`; falta testar num jogo |
 | Procurar pedidos em fóruns de vários países | feito em parte, ver abaixo |
-| Página do GitHub mais bonita, com tudo o que o app faz | feita; sobe junto com a 1.0 |
-| Versão 1.0 no GitHub, com instalador em destaque | montada, não publicada. Falta ver no Portal: Som, Bateria carregando, Fora de casa |
-| Post no GBAtemp para as pessoas conhecerem e mandarem ideias | visto como o pessoal posta (uma imagem, lista curta, link, dizer que usou IA); texto pronto, o dono mandou a IA postar pelo Chrome dele; espera a 1.0 no ar |
+| Página do GitHub mais bonita, com tudo o que o app faz | feita, no ar com a 1.0 |
+| Versão 1.0 no GitHub, com instalador em destaque | feito: no ar em 01/01/2027, mesmo APK que o dono instalou |
+| Post no GBAtemp para as pessoas conhecerem e mandarem ideias | feito em 01/01/2027: [tópico](https://gbatemp.net/threads/release-portal-mcp-1-0-0-test-and-tune-a-playstation-portal-running-android-q-hen.688294/), esperando a aprovação do moderador. Falta olhar as respostas |
 | Olhar todas as telas e melhorar os ícones do que é novo | em andamento |
 | Contador de downloads na página | feito |
 | Menu suspenso de app comum era recusado (Chiaki) | visto: o toque abriu a tela Settings do Chiaki |

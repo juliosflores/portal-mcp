@@ -21,7 +21,6 @@
 - [ ] Conferir se reiniciar o Portal desfaz a calibracao.
 - [ ] Instalador: cadastro de um Portal novo pelo cabo, e um PC que nunca teve Python (aqui o uv achou o do Windows).
       Pasta limpa sem uv e download do ADB foram testados em 01/01/2027.
-- [ ] Antes de publicar: trocar `APK_SHA256` em `instalar.py` pelo do APK final.
 - [ ] Ver se o grafico da bateria continua depois de reiniciar o Portal.
 - [ ] Volume: pelo adb fica preso. Ver com o dono se os botoes fisicos e a barra do app mudam.
 - [ ] `sequencia` num jogo de verdade (na tela de treino ja foi).
