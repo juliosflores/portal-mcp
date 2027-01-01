@@ -1,6 +1,7 @@
 # Mudancas
 
 ## 1.1.0 (ainda não publicada)
+- App: "Antes de jogar" com nome em cima e valor grande embaixo, sempre em uma linha.
 - App: botão Em casa, na aba Jogar. Pausa o Tailscale e abre o Remote Play direto pelo Wi-Fi. Se o Chiaki Portal estiver instalado, é ele
   que abre. Ainda não visto no Portal.
 - App: numa versão particular, com o jogo dentro do mesmo app, os botões viram Jogar e Consoles. O app público segue sem o jogo e sem internet.

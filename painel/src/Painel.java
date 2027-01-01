@@ -33,7 +33,7 @@ public final class Painel extends Activity {
     private final TextView[] abas=new TextView[4];
     private final Bloco[] modos=new Bloco[3];
     private final ImageView[] marcas=new ImageView[6], assuntos=new ImageView[6];
-    private final TextView[] itens=new TextView[6];
+    private final TextView[] itens=new TextView[6]; private final View[] quadros=new View[6];
     private int aba; private Console desenho;
     private TextView hora, chamada, motivo, estado, explica, resumo;
     private Button pausar, prazo, detalhes;
@@ -230,17 +230,21 @@ public final class Painel extends Activity {
         v.pequeno(cima,R.drawable.i_sair_casa,Fala.t("Fora de casa","Away from home"),x -> abrir(new Intent(this,Fora.class)));
         // Dois por fila, iguais aos da direita: o desenho diz o assunto e o canto diz se esta certo.
         int[] desenhos={R.drawable.i_controle,R.drawable.i_bateria,R.drawable.i_calor,R.drawable.i_wifi,R.drawable.i_espaco,R.drawable.i_lua};
+        String[] nomes={Fala.t("Controles","Controls"),Fala.t("Bateria","Battery"),Fala.t("Temperatura","Temperature"),"Wi-Fi",Fala.t("Espaço livre","Free space"),Fala.t("Tela apaga em","Screen turns off in")};
         LinearLayout fila=null;
         for(int i=0;i<6;i++){
             if(i%2==0){fila=v.caixa(false); LinearLayout.LayoutParams f=new LinearLayout.LayoutParams(-1,0,1); f.topMargin=v.dp(10); c.addView(fila,f);}
             LinearLayout q=v.caixa(true); LinearLayout.LayoutParams vao=new LinearLayout.LayoutParams(0,-1,1); if(i%2==1)vao.leftMargin=v.dp(10); fila.addView(q,vao);
             q.setPadding(v.dp(14),v.dp(12),v.dp(14),v.dp(10)); q.setMinimumHeight(v.dp(88));
             LinearLayout topo=v.caixa(false); topo.setGravity(Gravity.CENTER_VERTICAL); q.addView(topo);
-            assuntos[i]=v.icone(topo,desenhos[i],Visual.AZUL,36); assuntos[i].setPadding(v.dp(7),v.dp(7),v.dp(7),v.dp(7));
-            topo.addView(new View(this),new LinearLayout.LayoutParams(0,1,1)); marcas[i]=v.icone(topo,R.drawable.i_certo,Visual.AZUL,22);
-            itens[i]=v.texto(q,"",16,Visual.CLARO,false); itens[i].setGravity(Gravity.CENTER_VERTICAL); itens[i].setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
-            // O aviso de problema e comprido: a letra encolhe em vez de ser cortada.
-            itens[i].setAutoSizeTextTypeUniformWithConfiguration(12,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            // Nome em cima, valor grande embaixo, cada um em uma linha so. A frase inteira fica na aba Inicio e para o leitor de tela.
+            assuntos[i]=v.icone(topo,desenhos[i],Visual.AZUL,24);
+            TextView nome=v.texto(topo,nomes[i],15,Visual.CINZA,false); nome.setPadding(v.dp(10),0,v.dp(6),0);
+            nome.setSingleLine(); nome.setEllipsize(android.text.TextUtils.TruncateAt.END); nome.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+            marcas[i]=v.icone(topo,R.drawable.i_certo,Visual.AZUL,20);
+            itens[i]=v.texto(q,"",24,Visual.CLARO,false); itens[i].setGravity(Gravity.CENTER_VERTICAL); itens[i].setMaxLines(1);
+            itens[i].setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
+            itens[i].setAutoSizeTextTypeUniformWithConfiguration(14,24,1,android.util.TypedValue.COMPLEX_UNIT_SP); quadros[i]=q;
             // Cada item abre o lugar onde se resolve. Temperatura nao tem tela propria.
             Intent onde=i==0?new Intent(this,Treino.class):i==1?new Intent(Intent.ACTION_POWER_USAGE_SUMMARY):i==3?new Intent(Settings.ACTION_WIFI_SETTINGS):i==4?new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS):i==5?new Intent(Settings.ACTION_DISPLAY_SETTINGS):null;
             q.setBackground(v.tocavel(0x14ffffff,16));
@@ -600,11 +604,13 @@ public final class Painel extends Activity {
         ruim[3]=lerWifi(); bom[3]=radar?Fala.t("Wi-Fi bom. Se engasgar, use o canal 36 a 48 ou 149 no roteador","Wi-Fi is good. If it stutters, set the router to channel 36-48 or 149"):Fala.t("Wi-Fi bom para streaming","Wi-Fi is good for streaming");
         ruim[4]=livre<1_000_000_000L?Fala.t("Pouco espaço: ","Low storage: ")+gb(livre)+Fala.t(" livres"," free"):null; bom[4]=gb(livre)+Fala.t(" livres"," free");
         ruim[5]=min<5?Fala.t("A tela apaga em ","Screen turns off in ")+duracao(min):null; bom[5]=Fala.t("A tela apaga só depois de ","Screen stays on for ")+duracao(min);
+        String[] curto={ruim[0]!=null?Fala.t("Parados","Off"):naoSei?Fala.t("A testar","Not tested"):usou?Fala.t("Respondendo","Responding"):Fala.t("Ligados","On"),
+            nivel+"%",calor+"\u00a0°C",ruim[3]!=null?Fala.t("Atenção","Check it"):Fala.t("Bom","Good"),gb(livre).replace(' ','\u00a0'),duracao(min)};
         for(int n=0;n<6;n++){
             boolean mal=ruim[n]!=null, duvida=n==0&&naoSei;
-            itens[n].setText(mal?ruim[n]:bom[n]); marcas[n].setImageResource(mal||duvida?R.drawable.i_alerta:R.drawable.i_certo);
+            itens[n].setText(curto[n]); itens[n].setTextColor(mal?Visual.AMBAR:Visual.CLARO); quadros[n].setContentDescription(mal?ruim[n]:bom[n]); marcas[n].setImageResource(mal||duvida?R.drawable.i_alerta:R.drawable.i_certo);
             int cor=mal?Visual.AMBAR:duvida?Visual.CINZA:Visual.AZUL;
-            marcas[n].setColorFilter(cor); assuntos[n].setColorFilter(cor); assuntos[n].setBackground(v.forma(cor&0xffffff|0x26000000,0,0,18));
+            marcas[n].setColorFilter(cor); assuntos[n].setColorFilter(cor);
             if(mal){faltas++; if(primeira.isEmpty())primeira=ruim[n];}
         }
         chamada.setText(faltas==0?Fala.t("Pronto para jogar","Ready to play"):faltas==1?Fala.t("Falta 1 coisa","1 thing to fix"):Fala.t("Faltam ","")+faltas+Fala.t(" coisas"," things to fix"));
