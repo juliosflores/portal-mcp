@@ -76,7 +76,7 @@ public final class Painel extends Activity {
         Boolean antes;
         void mostrar(String a,String b,boolean ativo){
             valor.setText(a); valor.setTextSize(a.length()>15?17:22); detalhe.setText(b);
-            raiz.setContentDescription(nome+": "+a+". "+b);
+            raiz.setContentDescription(a.equals(nome)?nome+". "+b:nome+": "+a+". "+b);
             // Trocar o fundo a cada ciclo apagaria o efeito do toque.
             if(antes==null||antes!=ativo)raiz.setBackground(v.tocavel(ativo?Visual.CARTAO_ATIVO:Visual.CARTAO,22));
             antes=ativo;
@@ -203,15 +203,15 @@ public final class Painel extends Activity {
         LinearLayout d=v.caixa(true); l.addView(d,new LinearLayout.LayoutParams(0,-1,1));
         controles(d);
         LinearLayout t=linha(d), u=linha(d), w=linha(d);
-        tela=new Bloco(t,R.drawable.i_lua,Fala.t("Tela apaga em","Screen turns off in"),x -> mudarTela());
+        tela=new Bloco(t,R.drawable.i_lua,Fala.t("Tela apaga em","Screen turns off in"),x -> mudarTela()); tela.deitar();
         atalhoTeste(t,R.drawable.i_controle,Fala.t("Controle","Controls"),Fala.t("Botões e analógicos","Buttons and sticks"),Treino.class);
         atalhoTeste(u,R.drawable.i_vibrar,Fala.t("Vibração","Rumble"),Fala.t("Gatilhos e movimento","Triggers and motion"),Testar.class);
         atalhoTeste(u,R.drawable.i_tela,Fala.t("Toque na tela","Touchscreen"),Fala.t("Acha áreas mortas","Finds dead areas"),Toque.class);
         atalhoTeste(w,R.drawable.i_volume,Fala.t("Som","Sound"),Fala.t("Atraso e os dois lados","Delay and both sides"),Som.class);
-        new Bloco(w,R.drawable.i_bateria,Fala.t("Bateria","Battery"),x -> abrir(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY))).mostrar(Fala.t("Gasto","Usage"),Fala.t("Por app, no Android","By app, in Android"),false);
+        Bloco b=new Bloco(w,R.drawable.i_bateria,Fala.t("Bateria","Battery"),x -> abrir(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY))); b.deitar(); b.mostrar(b.nome,Fala.t("Gasto por app","Usage by app"),false);
     }
     private LinearLayout linha(LinearLayout pai){LinearLayout l=v.caixa(false); pai.addView(l,new LinearLayout.LayoutParams(-1,0,1)); return l;}
-    private void atalhoTeste(LinearLayout l,int icone,String nome,String detalhe,Class<?> c){new Bloco(l,icone,nome,x -> abrir(new Intent(this,c))).mostrar(Fala.t("Testar","Test"),detalhe,false);}
+    private void atalhoTeste(LinearLayout l,int icone,String nome,String detalhe,Class<?> c){Bloco b=new Bloco(l,icone,nome,x -> abrir(new Intent(this,c))); b.deitar(); b.mostrar(nome,detalhe,false);}
     /** O nome vem da saida de som, que o Android mostra sem pedir permissao. */
     private void lerFone(){
         android.bluetooth.BluetoothAdapter b=getSystemService(android.bluetooth.BluetoothManager.class).getAdapter();
@@ -290,8 +290,9 @@ public final class Painel extends Activity {
         TextView valor=new TextView(this); SeekBar s=barra(c,R.drawable.i_brilho,Fala.t("Brilho","Brightness"),valor,100);
         s.setMin(10); s.setProgress(Filme.brilho(this)); valor.setText(Filme.brilho(this)+"%");
         s.setOnSeekBarChangeListener(new Mover(){void mudar(int n){Filme.escolher(Painel.this,n); valor.setText(n+"%");}});
-        opcao(c,R.drawable.i_folha,economia()?Fala.t("Economia do Android: ligada","Android Battery Saver: on"):Fala.t("Economia do Android: desligada. Toque para abrir","Android Battery Saver: off. Tap to open"))
-            .setOnClickListener(x -> abrir(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)));
+        Button eco=opcao(c,R.drawable.i_folha,textoEconomia()); eco.setOnClickListener(x -> abrir(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)));
+        // O dono liga na tela do Android e volta para esta janela.
+        c.getViewTreeObserver().addOnWindowFocusChangeListener(foco -> {if(foco)v.rotulo(eco,R.drawable.i_folha,textoEconomia());});
         opcao(c,R.drawable.i_bluetooth,Fala.t("Sem fone sem fio? Desligar o Bluetooth","No wireless headphones? Turn off Bluetooth")).setOnClickListener(x -> abrir(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
         if(vpnLigada()){
             Button q=opcao(c,R.drawable.i_rede,Fala.t("Pausar o Tailscale. O PC perde a conexão por ele","Pause Tailscale. The PC loses that connection"));
@@ -312,6 +313,7 @@ public final class Painel extends Activity {
         ScrollView r=new ScrollView(this); r.addView(c); j.setContentView(r); j.setOnCancelListener(x -> Filme.desligar(this));
         j.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); j.show(); j.getWindow().setLayout(v.dp(600),-2); sim.requestFocus();
     }
+    private String textoEconomia(){return economia()?Fala.t("Economia do Android: ligada","Android Battery Saver: on"):Fala.t("Economia do Android: desligada. Toque para abrir","Android Battery Saver: off. Tap to open");}
     private Button opcao(LinearLayout pai,int icone,String texto){Button b=v.botao(pai,0x1affffff,Visual.CLARO,48); v.rotulo(b,icone,texto); return b;}
     private void mudarCarga(){
         SharedPreferences p=getSharedPreferences("bateria",0); boolean novo=!p.getBoolean("aviso80",false);
@@ -467,7 +469,7 @@ public final class Painel extends Activity {
         v.rotulo(prazo,R.drawable.i_lua,pausa?Fala.t("Liberar só por 1 hora","Allow for 1 hour only"):ate>0?Fala.t("Tirar o limite de tempo","Remove the time limit"):Fala.t("Pausar sozinho em 1 hora","Pause automatically in 1 hour"));
         hora.setText(hora(System.currentTimeMillis()));
         listarPedidos();
-        int min=minutosTela(); tela.mostrar(duracao(min),Fala.t("Toque para mudar","Tap to change"),min>=30);
+        int min=minutosTela(); tela.mostrar(tela.nome,duracao(min),min>=30);
         if(!vpnMudando){boolean on=vpnLigada(); vpn.mostrar(on?Fala.t("Ligado","On"):Fala.t("Desligado","Off"),on?Fala.t("Funciona fora de casa","Works away from home"):Fala.t("Segure para abrir o app","Hold to open the app"),on);}
         lerFone();
         long d=Dormir.quando(this,prefs);

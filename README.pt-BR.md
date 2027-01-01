@@ -55,9 +55,17 @@ Os botões **Diagnóstico**, **Quadros** e **Vídeo** leem informações do apar
 
 ## Painel opcional para o Portal
 
+O app funciona sozinho, sem PC e sem IA:
+
+- Teste do controle no desenho do Portal, com calibração **provisória** dos analógicos.
+- Teste de vibração, gatilhos, movimento, toque na tela e som (atraso do fone e os dois lados). Toque e som ainda não foram conferidos num Portal.
+- Checagem antes de jogar: controles, bateria, calor, Wi-Fi com canal, espaço e tempo de tela.
+- Modo Filme: baixa o brilho, abre o Crunchyroll e devolve os ajustes depois. A economia real ainda não foi medida.
+- Aviso de 80% de carga, hora de dormir, botão do Tailscale e gráfico da bateria de 24 horas.
+
 Instale o APK Portal MCP no Android 13 ou posterior e abra uma nova sessão do Claude. O servidor detecta o painel ao iniciar o uso. O app mostra a categoria e a hora do último pedido, sem gravar o texto digitado ou capturas. A indicação “Permitido” descreve a permissão local e não garante conexão contínua nem sucesso do comando.
 
-Toque em **Pausar acesso** para bloquear novos comandos e leituras desta versão. Para voltar, toque em **Retomar acesso** no próprio Portal. A pausa persiste ao fechar o app. Ela não cancela uma ação em curso, não impede a descoberta do aparelho e não controla outros clientes ADB ou sessões antigas. Sem o APK, o servidor funciona sozinho.
+Toque em **Pausar acesso** para bloquear novos comandos e leituras desta versão. Para voltar, toque em **Liberar acesso** no próprio Portal. A pausa persiste ao fechar o app. Ela não cancela uma ação em curso, não impede a descoberta do aparelho e não controla outros clientes ADB ou sessões antigas. Sem o APK, o servidor funciona sozinho.
 
 Para compilar localmente, use PowerShell 7.4+, execute `./painel/montar.ps1 CAMINHO` e aponte para uma pasta com `jdk/<versão>/bin`, `bt/<versão>/` e `pl/<versão>/android.jar`. Usamos JDK 21, Build Tools 36 e API 35. Guarde a chave de teste gerada em `painel/saida` fora do Git. Para atualizar o APK, use a mesma chave.
 
