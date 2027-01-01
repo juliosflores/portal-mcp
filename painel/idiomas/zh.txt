@@ -215,7 +215,9 @@ Calibrate=>校准
 Press a button=>按任意键
 It lights up on the drawing=>它会在图示上亮起
 Move a stick to begin=>推动摇杆开始
-Text test: type or paste something=>文本测试：输入或粘贴内容
+Tap here and type to test the keyboard=>点按此处输入文字，测试键盘
+Clear=>清除
+Characters: =>字符数： 
 \nCenter  ·  =>\n中心  ·  
 Released: left =>松开时：左 
 %, right =>%，右 
@@ -224,3 +226,4 @@ The Portal restarted after calibration. Rotate both sticks to check if you need 
 Previous   =>上一个   
  buttons responded=> 个按键有响应
 All =>全部 
+Back=>返回

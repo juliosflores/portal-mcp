@@ -36,11 +36,11 @@ public final class Som extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b); v=new Visual(this); LinearLayout p=v.pagina();
         LinearLayout topo=v.caixa(false); topo.setGravity(Gravity.CENTER_VERTICAL); p.addView(topo);
+        v.voltar(topo);
         v.icone(topo,R.drawable.i_volume,Visual.CLARO,30);
         v.texto(topo,Fala.t("Testar o som","Test the sound"),26,Visual.CLARO,false).setPadding(v.dp(12),0,0,0);
         topo.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
         v.pequeno(topo,R.drawable.i_bluetooth,Fala.t("Conectar fone","Connect headphones"),x -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
-        v.pequeno(topo,R.drawable.i_sair,Fala.t("Sair","Exit"),x -> finish());
         luz=new Luz(); luz.setMinimumHeight(v.dp(150)); p.addView(luz,new LinearLayout.LayoutParams(-1,0,1));
         numero=meio(p,26,Visual.CLARO);
         meio(p,16,Visual.CINZA).setText(Fala.t("Mova a barra até o clique e o clarão baterem juntos. Fone sem fio costuma atrasar; para jogar, com fio é melhor.","Move the slider until the click and the flash happen together. Wireless headphones usually lag; for games, wired is better."));

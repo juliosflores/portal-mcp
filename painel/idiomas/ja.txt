@@ -215,7 +215,9 @@ Calibrate=>補正
 Press a button=>ボタンを押してください
 It lights up on the drawing=>図の中で光ります
 Move a stick to begin=>スティックを動かして開始
-Text test: type or paste something=>テキストのテスト: 入力または貼り付け
+Tap here and type to test the keyboard=>ここをタップして入力し、キーボードをテスト
+Clear=>消去
+Characters: =>文字数: 
 \nCenter  ·  =>\n中心  ·  
 Released: left =>指を離した状態: 左 
 %, right =>%、右 
@@ -224,3 +226,4 @@ The Portal restarted after calibration. Rotate both sticks to check if you need 
 Previous   =>前回   
  buttons responded=> 個のボタンが反応しました
 All =>全 
+Back=>戻る

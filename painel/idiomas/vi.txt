@@ -215,7 +215,9 @@ Calibrate=>Hiệu chỉnh
 Press a button=>Nhấn một nút
 It lights up on the drawing=>Nút sẽ sáng lên trên hình vẽ
 Move a stick to begin=>Di chuyển cần analog để bắt đầu
-Text test: type or paste something=>Thử văn bản: nhập hoặc dán nội dung
+Tap here and type to test the keyboard=>Chạm vào đây và gõ để thử bàn phím
+Clear=>Xóa
+Characters: =>Ký tự: 
 \nCenter  ·  =>\nTâm  ·  
 Released: left =>Khi thả: trái 
 %, right =>%, phải 
@@ -224,3 +226,4 @@ The Portal restarted after calibration. Rotate both sticks to check if you need 
 Previous   =>Trước đó   
  buttons responded=> nút đã phản hồi
 All =>Cả 
+Back=>Quay lại

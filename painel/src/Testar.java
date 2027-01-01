@@ -34,10 +34,10 @@ public final class Testar extends Activity implements SensorEventListener {
     @Override public void onCreate(Bundle b){
         super.onCreate(b); v=new Visual(this); LinearLayout p=v.pagina();
         LinearLayout topo=v.caixa(false); topo.setGravity(Gravity.CENTER_VERTICAL); p.addView(topo);
+        v.voltar(topo);
         v.icone(topo,R.drawable.i_controle,Visual.CLARO,30);
         v.texto(topo,Fala.t("Testar vibração, gatilhos e movimento","Test rumble, triggers and motion"),26,Visual.CLARO,false).setPadding(v.dp(12),0,0,0);
         topo.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
-        v.pequeno(topo,R.drawable.i_sair,Fala.t("Sair","Exit"),x -> finish());
         mostrador=new Mostrador(this); p.addView(mostrador,new LinearLayout.LayoutParams(-1,0,1)); mostrador.setMinimumHeight(v.dp(200));
         recado=v.texto(p,CONVITE,17,Visual.CLARO,false); recado.getLayoutParams().width=-1; recado.setGravity(Gravity.CENTER); recado.setPadding(0,v.dp(4),0,v.dp(6));
         LinearLayout a=fila(p), g=fila(p);

@@ -59,16 +59,28 @@ final class Visual {
         }
     }
     /** Icone e texto juntos no meio do botao. Chamar sempre no lugar de setText. */
-    void rotulo(Button b,int icone,String s){
+    void rotulo(Button b,int icone,String s){rotulo(b,icone,s,b.getCurrentTextColor());}
+    private void rotulo(Button b,int icone,String s,int tinta){
         if(s.contentEquals(b.getContentDescription()==null?"":b.getContentDescription())&&Integer.valueOf(b.getCurrentTextColor()).equals(b.getTag()))return;
-        Drawable d=tela.getDrawable(icone).mutate(); d.setTint(b.getCurrentTextColor()); d.setBounds(0,0,dp(22),dp(22));
+        Drawable d=tela.getDrawable(icone).mutate(); d.setTint(tinta); d.setBounds(0,0,dp(22),dp(22));
         android.text.SpannableString t=new android.text.SpannableString("i  "+s);
         t.setSpan(new Icone(d),0,1,0);
         b.setText(t); b.setContentDescription(s); b.setTag(b.getCurrentTextColor());
     }
     /** Botao de canto, do tamanho do texto. */
     Button pequeno(ViewGroup pai,int icone,String s,View.OnClickListener o){
-        Button b=botao(pai,0x1affffff,CLARO,42); b.getLayoutParams().width=-2; b.setPadding(dp(16),0,dp(20),0); rotulo(b,icone,s); b.setOnClickListener(o); return b;
+        Button b=botao(pai,0x332f7fe6,CLARO,44); b.setBackground(tocavel(0x332f7fe6,22)); b.getLayoutParams().width=-2;
+        b.setPadding(dp(18),0,dp(22),0); rotulo(b,icone,s,0xff8fc7ff); b.setOnClickListener(o); return b;
+    }
+    /** Botao redondo so com o desenho. */
+    ImageButton redondo(ViewGroup pai,int icone,String nome,View.OnClickListener o){
+        ImageButton b=new ImageButton(tela); b.setImageResource(icone); b.setColorFilter(CLARO); b.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        b.setBackground(tocavel(0x1fffffff,22)); b.setPadding(dp(11),dp(11),dp(11),dp(11)); b.setContentDescription(nome); b.setStateListAnimator(movimento());
+        b.setOnClickListener(o); pai.addView(b,new LinearLayout.LayoutParams(dp(44),dp(44))); return b;
+    }
+    /** Seta no canto esquerdo, antes do titulo. */
+    void voltar(ViewGroup pai){
+        ((LinearLayout.LayoutParams)redondo(pai,R.drawable.i_voltar,Fala.t("Voltar","Back"),x -> tela.finish()).getLayoutParams()).rightMargin=dp(16);
     }
     /** Quem esta em foco cresce um pouco, como nos menus de console. */
     void destaque(View alvo){
@@ -119,6 +131,8 @@ final class Visual {
         w.setStatusBarColor(0); w.setNavigationBarColor(0); w.setNavigationBarContrastEnforced(false);
         tudo.setOnApplyWindowInsetsListener((v,i) -> {
             android.graphics.Insets m=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            int teclado=Math.max(0,i.getInsets(WindowInsets.Type.ime()).bottom-m.bottom);
+            if(teclado!=rolagem.getPaddingBottom()){rolagem.setPadding(0,0,0,teclado); if(teclado>0)rolagem.post(() -> rolagem.smoothScrollTo(0,corpo.getHeight()));}
             corpo.setPadding(dp(28)+m.left,dp(10)+m.top,dp(28)+m.right,dp(10)+m.bottom);
             return WindowInsets.CONSUMED;
         });

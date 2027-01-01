@@ -25,7 +25,7 @@
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
-    <activity android:name=".Treino" android:exported="true" android:screenOrientation="sensorLandscape" android:windowSoftInputMode="stateAlwaysHidden"/>
+    <activity android:name=".Treino" android:exported="true" android:screenOrientation="sensorLandscape" android:windowSoftInputMode="stateAlwaysHidden|adjustResize"/>
     <!-- Fechada: o PC nao abre nem toca. Ao soltar o controle o Android avisa "navigation"; sem configChanges a tela recomecaria. -->
     <activity android:name=".Calibrar" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"/>
     <activity android:name=".Testar" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"/>

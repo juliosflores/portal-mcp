@@ -215,7 +215,9 @@ Calibrate=>보정
 Press a button=>버튼을 누르세요
 It lights up on the drawing=>그림에서 불이 들어옵니다
 Move a stick to begin=>스틱을 움직여 시작하세요
-Text test: type or paste something=>텍스트 테스트: 입력하거나 붙여넣으세요
+Tap here and type to test the keyboard=>여기를 눌러 입력하며 키보드를 테스트하세요
+Clear=>지우기
+Characters: =>글자 수: 
 \nCenter  ·  =>\n중앙  ·  
 Released: left =>손을 뗀 상태: 왼쪽 
 %, right =>%, 오른쪽 
@@ -224,3 +226,4 @@ The Portal restarted after calibration. Rotate both sticks to check if you need 
 Previous   =>이전   
  buttons responded=> 개 버튼이 반응함
 All =>전체 
+Back=>뒤로

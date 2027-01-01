@@ -215,7 +215,9 @@ Calibrate=>Calibrer
 Press a button=>Appuyez sur une touche
 It lights up on the drawing=>Elle s'allume sur le dessin
 Move a stick to begin=>Bougez un joystick pour commencer
-Text test: type or paste something=>Test de texte : saisissez ou collez quelque chose
+Tap here and type to test the keyboard=>Touchez ici et écrivez pour tester le clavier
+Clear=>Effacer
+Characters: =>Caractères : 
 \nCenter  ·  =>\nCentre  ·  
 Released: left =>Au repos : gauche 
 %, right =>%, droite 
@@ -224,3 +226,4 @@ The Portal restarted after calibration. Rotate both sticks to check if you need 
 Previous   =>Précédent   
  buttons responded=> touches ont répondu
 All =>Les 
+Back=>Retour

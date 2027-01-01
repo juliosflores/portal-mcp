@@ -27,6 +27,7 @@ public final class Treino extends Activity {
         LinearLayout topo = v.caixa(false);
         topo.setGravity(Gravity.CENTER_VERTICAL);
         corpo.addView(topo);
+        v.voltar(topo);
         v.icone(topo, R.drawable.i_controle, Visual.CLARO, 30);
         TextView titulo = v.texto(topo, Fala.t("Controle","Controls"), 26, Visual.CLARO, false);
         titulo.setPadding(dp(12), 0, 0, 0);
@@ -36,7 +37,6 @@ public final class Treino extends Activity {
 
         v.pequeno(topo, R.drawable.i_vibrar, Fala.t("Vibração e gatilhos","Rumble and triggers"), x -> startActivity(new android.content.Intent(this, Testar.class)));
         v.pequeno(topo, R.drawable.i_alvo, Fala.t("Calibrar","Calibrate"), x -> startActivity(new android.content.Intent(this, Calibrar.class)));
-        v.pequeno(topo, R.drawable.i_sair, Fala.t("Sair","Exit"), x -> finish());
 
         // O texto fica no vidro do Portal desenhado.
         FrameLayout palco = new FrameLayout(this);
@@ -67,18 +67,40 @@ public final class Treino extends Activity {
         giro = centro(corpo, GIRE, 15, Visual.CLARO);
         giro.getLayoutParams().width = -1;
         console.setOnClickListener(x -> { console.recomecar(); giro.setText(convite()); });
+        LinearLayout linha = v.caixa(false);
+        linha.setGravity(Gravity.CENTER_VERTICAL);
+        linha.setBackground(v.cartao());
+        linha.setPadding(dp(18), dp(4), dp(6), dp(4));
+        v.icone(linha, R.drawable.i_teclado, 0xff8fc7ff, 24);
         EditText campo = new EditText(this);
         campo.setSingleLine(true);
-        campo.setHint(Fala.t("Teste de texto: digite ou cole uma frase","Text test: type or paste something"));
+        campo.setHint(Fala.t("Toque aqui e escreva para testar o teclado","Tap here and type to test the keyboard"));
         campo.setHintTextColor(0xff7f8a9c);
         campo.setTextColor(Visual.CLARO);
         campo.setTextSize(16);
-        campo.setBackground(v.cartao());
-        campo.setPadding(dp(18), dp(10), dp(18), dp(10));
+        campo.setBackground(null);
+        campo.setPadding(dp(14), dp(10), dp(14), dp(10));
+        campo.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         campo.setShowSoftInputOnFocus(false);
         campo.setSaveEnabled(false);
         campo.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        corpo.addView(campo, new LinearLayout.LayoutParams(-1, -2));
+        // A tela abre com o campo em foco para o PC escrever; o teclado so aparece quando o dono toca.
+        campo.setOnClickListener(x -> getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(campo, 0));
+        linha.addView(campo, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView conta = v.texto(linha, "", 15, Visual.CINZA, false);
+        conta.setPadding(0, 0, dp(12), 0);
+        View limpar = v.redondo(linha, R.drawable.i_limpar, Fala.t("Limpar","Clear"), x -> campo.setText(""));
+        limpar.setVisibility(View.INVISIBLE);
+        campo.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable s) {
+                int n = Character.codePointCount(s, 0, s.length()); // emoji conta como um
+                conta.setText(n == 0 ? "" : Fala.t("Caracteres: ","Characters: ") + n);
+                limpar.setVisibility(n == 0 ? View.INVISIBLE : View.VISIBLE);
+            }
+        });
+        corpo.addView(linha, new LinearLayout.LayoutParams(-1, -2));
         campo.requestFocus();
         giro.setText(convite());
     }

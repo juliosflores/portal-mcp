@@ -215,7 +215,9 @@ Calibrate=>Калибровка
 Press a button=>Нажмите кнопку
 It lights up on the drawing=>Она подсветится на рисунке
 Move a stick to begin=>Сдвиньте стик, чтобы начать
-Text test: type or paste something=>Проверка текста: введите или вставьте что-нибудь
+Tap here and type to test the keyboard=>Нажмите здесь и печатайте, чтобы проверить клавиатуру
+Clear=>Очистить
+Characters: =>Символов: 
 \nCenter  ·  =>\nЦентр  ·  
 Released: left =>Отпущены: левый 
 %, right =>%, правый 
@@ -224,3 +226,4 @@ The Portal restarted after calibration. Rotate both sticks to check if you need 
 Previous   =>Предыдущее   
  buttons responded=> кнопок сработали
 All =>Все 
+Back=>Назад

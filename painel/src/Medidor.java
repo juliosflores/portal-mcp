@@ -146,16 +146,31 @@ class Console extends View {
         halo(c,X,Y,1.4f*u,Visual.AZUL,f); onda(c,k,X,Y,1.4f*u,Visual.AZUL);
         q.set(X-.8f*u,Y-1.7f*u,X+.8f*u,Y+1.7f*u); t.setStyle(Paint.Style.FILL); t.setColor(cor(0x1f8bff,f)); c.drawRoundRect(q,.8f*u,.8f*u,t);
     }
-    private void gatilho(Canvas c,int s,float sobe,int k,String nome){
-        float f=forca(k), y0=cy-(sobe-.7f*f)*u;
+    private static final float[][] L1={{40.6f,-19},{40.6f,-23},{40.6f,-24.5f,41.5f,-25.1f,43,-25.1f},{50.5f,-25.5f,57.4f,-23.6f,60.6f,-14.6f},{60.9f,-13.6f,60,-12.6f,59,-13},{54,-19,48,-19.6f,40.6f,-19}},
+        L2={{41.8f,-23.5f},{41.8f,-28},{41.8f,-29.6f,42.8f,-30.3f,44.4f,-30.3f},{51.4f,-30.3f,56.4f,-28.2f,59.5f,-22},{60.1f,-20.7f,59.3f,-19.6f,58,-19.9f},{52,-22.6f,47,-23.5f,41.8f,-23.5f}},
+        PEGA={{36,-20.5f},{47,-21.5f},{54,-22,58.5f,-18.5f,60,-11},{60,0},{36,0}};
+    private final Path tras=new Path();
+    /** Os mesmos numeros de arte/portal.html. */
+    private void forma(Path d,int s,float[][] f){
+        d.rewind();
+        for(float[] o:f)if(d.isEmpty())d.moveTo(cx+s*o[0]*u,cy+o[1]*u); else if(o.length==2)d.lineTo(cx+s*o[0]*u,cy+o[1]*u);
+            else d.cubicTo(cx+s*o[0]*u,cy+o[1]*u,cx+s*o[2]*u,cy+o[3]*u,cx+s*o[4]*u,cy+o[5]*u);
+        d.close();
+    }
+    /** O L1 acende inteiro. O L2 enche de baixo para cima conforme o aperto e troca o nome pela porcentagem. */
+    private void gatilho(Canvas c,int s,boolean alto,int k,String nome,float curso){
+        float f=forca(k), topo=alto?-30.3f:-25.3f, base=alto?-22.5f:-20.6f, Y=cy+(alto?-27.4f:-22.8f)*u;
         if(f>0){
-            p.rewind(); p.moveTo(cx+s*42.6f*u,y0-20.4f*u); p.lineTo(cx+s*42.4f*u,y0-23.2f*u); p.cubicTo(cx+s*42.6f*u,y0-24.8f*u,cx+s*43.6f*u,y0-25.3f*u,cx+s*45.2f*u,y0-25.4f*u);
-            p.cubicTo(cx+s*51.5f*u,y0-25.8f*u,cx+s*56*u,y0-23.6f*u,cx+s*58.6f*u,y0-18.6f*u); p.cubicTo(cx+s*54*u,y0-20.6f*u,cx+s*48*u,y0-21*u,cx+s*42.6f*u,y0-20.4f*u); p.close();
-            t.setStyle(Paint.Style.FILL); t.setColor(cor(0x1f8bff,.25f+.75f*f)); c.drawPath(p,t);
+            c.save(); forma(tras,s,alto?L1:PEGA); c.clipOutPath(tras); // so a parte que aparece: o resto fica atras
+            forma(p,s,alto?L2:L1);
+            for(int n=4;n>0;n--){t.setStyle(Paint.Style.STROKE); t.setStrokeWidth(n*.7f*u); t.setColor(cor(Visual.AZUL,.14f*f)); c.drawPath(p,t);}
+            if(alto)c.clipRect(0,cy+(base+(topo-base)*f)*u,getWidth(),getHeight());
+            t.setStyle(Paint.Style.FILL); t.setColor(cor(0x1f8bff,alto?.95f:f)); c.drawPath(p,t);
+            c.restore();
         }
-        onda(c,k,cx+s*49*u,y0-22.5f*u,2*u,Visual.AZUL);
-        t.setStyle(Paint.Style.FILL); t.setColor(Color.WHITE); t.setTextAlign(Paint.Align.CENTER); t.setTextSize(1.9f*u); t.setTypeface(Typeface.DEFAULT_BOLD);
-        c.drawText(nome,cx+s*47.5f*u,y0-22.5f*u,t);
+        onda(c,k,cx+s*48.5f*u,Y,2*u,Visual.AZUL);
+        t.setStyle(Paint.Style.FILL); t.setColor(f>.45f?Color.WHITE:0xff3c475b); t.setTextAlign(Paint.Align.CENTER); t.setTextSize(2.3f*u); t.setTypeface(Typeface.DEFAULT_BOLD);
+        c.drawText(curso>.02f?Math.round(Math.min(1,curso)*100)+"%":nome,cx+s*48.5f*u,Y+.8f*u,t);
     }
     /** O que aparece na telinha: um mostrador para cada analogico, com a leitura crua e o contorno do giro. */
     void vidro(Canvas c){
@@ -216,7 +231,7 @@ class Console extends View {
         if(luz>.04f)for(int s=-1;s<=1;s+=2)for(int n=4;n>0;n--){ // a luz do controle responde junto
             float X=cx+s*40.3f*u; q.set(X-n*.55f*u,cy-(13.5f+n*.3f)*u,X+n*.55f*u,cy-(.5f-n*.3f)*u); t.setColor(cor(n==1?0xffffff:0x4da3ff,(n==1?.9f:.28f)*luz)); c.drawRoundRect(q,n*.55f*u,n*.55f*u,t);
         }
-        gatilho(c,-1,3.2f,android.view.KeyEvent.KEYCODE_BUTTON_L2,"L2"); gatilho(c,1,3.2f,android.view.KeyEvent.KEYCODE_BUTTON_R2,"R2"); gatilho(c,-1,0,android.view.KeyEvent.KEYCODE_BUTTON_L1,"L1"); gatilho(c,1,0,android.view.KeyEvent.KEYCODE_BUTTON_R1,"R1");
+        gatilho(c,-1,true,android.view.KeyEvent.KEYCODE_BUTTON_L2,"L2",l2); gatilho(c,1,true,android.view.KeyEvent.KEYCODE_BUTTON_R2,"R2",r2); gatilho(c,-1,false,android.view.KeyEvent.KEYCODE_BUTTON_L1,"L1",0); gatilho(c,1,false,android.view.KeyEvent.KEYCODE_BUTTON_R1,"R1",0);
         vidro(c);
         seta(c,0,android.view.KeyEvent.KEYCODE_DPAD_UP); seta(c,90,android.view.KeyEvent.KEYCODE_DPAD_RIGHT); seta(c,180,android.view.KeyEvent.KEYCODE_DPAD_DOWN); seta(c,270,android.view.KeyEvent.KEYCODE_DPAD_LEFT);
         acao(c,51,-3.4f,android.view.KeyEvent.KEYCODE_BUTTON_A,0,0xff3f86ff); acao(c,55.6f,-8,android.view.KeyEvent.KEYCODE_BUTTON_B,1,0xffff5468); acao(c,46.4f,-8,android.view.KeyEvent.KEYCODE_BUTTON_X,2,0xffe070c8); acao(c,51,-12.6f,android.view.KeyEvent.KEYCODE_BUTTON_Y,3,0xff22b98a);
@@ -225,7 +240,7 @@ class Console extends View {
         testado(c,-51,-14.9f,android.view.KeyEvent.KEYCODE_DPAD_UP); testado(c,-51,-1.1f,android.view.KeyEvent.KEYCODE_DPAD_DOWN); testado(c,-57.9f,-8,android.view.KeyEvent.KEYCODE_DPAD_LEFT); testado(c,-44.1f,-8,android.view.KeyEvent.KEYCODE_DPAD_RIGHT);
         testado(c,52.7f,-1.7f,android.view.KeyEvent.KEYCODE_BUTTON_A); testado(c,57.3f,-6.3f,android.view.KeyEvent.KEYCODE_BUTTON_B); testado(c,48.1f,-6.3f,android.view.KeyEvent.KEYCODE_BUTTON_X); testado(c,52.7f,-10.9f,android.view.KeyEvent.KEYCODE_BUTTON_Y);
         testado(c,-45.7f,-16.6f,android.view.KeyEvent.KEYCODE_BUTTON_SELECT); testado(c,45.7f,-16.6f,android.view.KeyEvent.KEYCODE_BUTTON_START); testado(c,-51.5f,5.6f,android.view.KeyEvent.KEYCODE_BUTTON_THUMBL); testado(c,51.5f,5.6f,android.view.KeyEvent.KEYCODE_BUTTON_THUMBR);
-        testado(c,-50.3f,-23.2f,android.view.KeyEvent.KEYCODE_BUTTON_L1); testado(c,50.3f,-23.2f,android.view.KeyEvent.KEYCODE_BUTTON_R1); testado(c,-50.3f,-26.4f,android.view.KeyEvent.KEYCODE_BUTTON_L2); testado(c,50.3f,-26.4f,android.view.KeyEvent.KEYCODE_BUTTON_R2);
+        testado(c,-53.4f,-21.9f,android.view.KeyEvent.KEYCODE_BUTTON_L1); testado(c,53.4f,-21.9f,android.view.KeyEvent.KEYCODE_BUTTON_R1); testado(c,-52.6f,-26.4f,android.view.KeyEvent.KEYCODE_BUTTON_L2); testado(c,52.6f,-26.4f,android.view.KeyEvent.KEYCODE_BUTTON_R2);
         if(mexe)postInvalidateOnAnimation();
     }
     /** Onde cabe texto por cima do vidro desenhado, em pixels: esquerda, topo, direita, base. */
