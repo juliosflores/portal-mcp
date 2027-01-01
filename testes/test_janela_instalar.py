@@ -147,7 +147,7 @@ def test_nada_cortado_com_a_tela_ampliada(monkeypatch, tmp_path, escala, portugu
         raiz.update_idletasks()
         pedido = sum(c.winfo_reqheight() + 2 * raiz.winfo_pixels("4p") for c in w.corpo.winfo_children())
         assert pedido <= raiz.winfo_pixels(w.corpo["height"]), tela.__name__
-        assert w.botoes.winfo_reqwidth() <= raiz.winfo_pixels("480p"), tela.__name__
+        assert w.botoes.winfo_reqwidth() <= raiz.winfo_pixels(f"{j.LARGO}p"), tela.__name__
     linha = tkinter.font.Font(root=raiz, font=w.estado["font"]).metrics("linespace")
     for texto in instalar.faltas().values():
         w.estado.config(text=texto, height=0)
@@ -159,3 +159,11 @@ def test_programas_chamados_pela_janela_nao_abrem_console():
     codigo = "import ctypes; print(bool(ctypes.windll.kernel32.GetConsoleWindow()))"
     with j._SemJanelaPreta([sys.executable, "-c", codigo], stdout=subprocess.PIPE, text=True) as p:
         assert p.communicate()[0].strip() == "False"
+
+
+def test_enter_vale_para_cada_botao(janela):
+    """Sem mandar tecla de verdade: ela iria para a janela que estiver na frente no PC."""
+    janela.tela("x")
+    for b in (janela.botao("principal", print), janela.botao("outro", print, False)):
+        assert "<Key-Return>" in b.bind()
+    assert "<Key-Return>" in janela.raiz.bind()

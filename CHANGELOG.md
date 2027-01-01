@@ -20,6 +20,8 @@
 - MCP: `midia` pausa e pula sem ler a tela; `arrastar` leva o dedo de um ponto a outro; `enviar_arquivo` aceita pasta inteira e
   confere o espaço; `buscar_arquivo` guarda cópias com data. Ainda não testados no Portal.
 - MCP: `estado` mostra a saúde da bateria e `pronto_para_jogar` diz se o problema parece ser a rede ou o aparelho.
+- Instalador com visual novo: o Portal desenhado mostra a etapa, com cabo quando precisa, quatro passos no topo e instruções em cartões.
+  Corrigidos 12 defeitos, como a janela preta que piscava e mensagens que não diziam o que fazer. Não testado com cabo nem em PC sem Python.
 - Driver Turnip do autor do Q-HEN em `extras/turnip`, com o passo a passo para o PPSSPP.
 - O teste do controle guarda um giro por dia e, depois de uma semana, mostra como os analógicos estavam.
 - Botão de idioma no topo: dez idiomas ou o mesmo do Portal. Testado no Portal em inglês e português.
