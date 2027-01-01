@@ -74,11 +74,12 @@ public final class Testar extends Activity implements SensorEventListener {
         return l;
     }
     private void vibrar(View carta,int forca){
+        if(ocupado)return; // com o gatilho em teste o controle esta preso conosco e o Android nao o mostra
         for(InputDevice d:controles()){
             int[] ids=d.getVibratorManager().getVibratorIds(); if(ids.length==0)continue;
             for(int id:ids)d.getVibratorManager().getVibrator(id).vibrate(VibrationEffect.createOneShot(900,forca));
             int icone=forca>200?R.drawable.i_vibrar_forte:R.drawable.i_vibrar_fraco; String nome=carta.getContentDescription().toString();
-            mostrador.vibrar(forca); pintar(carta,true,icone,nome); tela.postDelayed(() -> pintar(carta,false,icone,nome),900);
+            mostrador.vibrar(forca); pintar(carta,true,icone,nome); tela.removeCallbacksAndMessages(carta); tela.postDelayed(() -> pintar(carta,false,icone,nome),carta,900);
             recado.setText(forca>200?Fala.t("Vibração forte, dos dois lados.","Strong rumble, both sides."):Fala.t("Vibração fraca. Se não sentir, tente a forte.","Light rumble. If you cannot feel it, try the strong one.")); return;
         }
         recado.setText(Fala.t("O Android não mostrou a vibração. Deixe o USB Hub em DualSense.","Android did not expose vibration. Set USB Hub to DualSense."));

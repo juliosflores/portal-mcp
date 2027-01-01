@@ -12,7 +12,7 @@ import java.util.*;
 public final class Carga extends Activity {
     private static final int PONTOS=90;
     private final Handler relogio=new Handler(Looper.getMainLooper()); private final ArrayDeque<Float> watts=new ArrayDeque<>();
-    private Visual v; private TextView agora,sentido,quedas,resto; private Linha linha; private int caiu; private boolean fonte; private double soma; private int contas;
+    private Visual v; private TextView agora,sentido,quedas,resto; private Linha linha; private int caiu; private boolean fonte,entra; private double soma; private int contas;
     private final Runnable ciclo=new Runnable(){public void run(){medir(); relogio.postDelayed(this,1000);}};
     private final BroadcastReceiver cabo=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){
         if(Intent.ACTION_POWER_DISCONNECTED.equals(i.getAction()))caiu++;
@@ -20,7 +20,7 @@ public final class Carga extends Activity {
     }};
 
     @Override public void onCreate(Bundle b){
-        super.onCreate(b); v=new Visual(this); LinearLayout p=v.pagina();
+        super.onCreate(b); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); v=new Visual(this); LinearLayout p=v.pagina();
         LinearLayout topo=v.caixa(false); topo.setGravity(Gravity.CENTER_VERTICAL); p.addView(topo);
         v.voltar(topo); v.icone(topo,R.drawable.i_bateria,Visual.CLARO,30);
         v.texto(topo,Fala.t("Bateria e cabo","Battery and cable"),26,Visual.CLARO,false).setPadding(v.dp(12),0,0,0);
@@ -44,15 +44,19 @@ public final class Carga extends Activity {
     private void zerar(){caiu=contas=0; soma=0; watts.clear(); medir();}
     private void medir(){
         Intent i=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED)); if(i==null)return;
-        boolean ligado=i.getIntExtra("plugged",0)!=0;
-        if(ligado!=fonte){fonte=ligado; watts.clear(); soma=0; contas=0;} // entrar e sair nao se misturam na media
         int corrente=getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
-        boolean sabe=corrente!=0&&corrente!=Integer.MIN_VALUE;
+        boolean sabe=corrente!=Integer.MIN_VALUE, parada=corrente==0;
+        fonte=i.getIntExtra("plugged",0)!=0;
+        // O Android manda positivo ao entrar, mas ha aparelho ao contrario. Fora da tomada so pode estar saindo: isso ensina o sinal.
+        SharedPreferences p=getSharedPreferences("bateria",0);
+        if(!fonte&&sabe&&!parada&&p.getInt("sinalSaida",0)!=Integer.signum(corrente))p.edit().putInt("sinalSaida",Integer.signum(corrente)).apply();
+        int saida=p.getInt("sinalSaida",-1); boolean agoraEntra=fonte&&sabe&&Integer.signum(corrente)!=saida;
+        if(agoraEntra!=entra){entra=agoraEntra; watts.clear(); soma=0; contas=0;} // entrar e sair nao se misturam na media
         if(sabe){
             float w=(float)(Math.abs((double)corrente)/1e6*i.getIntExtra("voltage",0)/1000); watts.add(w); if(watts.size()>PONTOS)watts.remove(); soma+=w; contas++;
             agora.setText(String.format(Locale.getDefault(),"%.1f W",w));
         }else agora.setText("?");
-        sentido.setText(!sabe?Fala.t("O Android não informa a corrente.","Android does not report the current."):fonte?Fala.t("Entra na bateria","Going into the battery"):Fala.t("Sai da bateria","Leaving the battery"));
+        sentido.setText(!sabe?Fala.t("O Android não informa a corrente.","Android does not report the current."):parada?Fala.t("Bateria parada","Battery is idle"):entra?Fala.t("Entra na bateria","Going into the battery"):fonte?Fala.t("Sai da bateria, mesmo ligado: o carregador é fraco","Leaving the battery even while plugged in: weak charger"):Fala.t("Sai da bateria","Leaving the battery"));
         quedas.setText(caiu==0?Fala.t("O carregador não caiu","The charger has not dropped"):Fala.t("Quedas do carregador: ","Charger drops: ")+caiu); quedas.setTextColor(caiu==0?Visual.CLARO:Visual.AMBAR);
         int ciclos=i.getIntExtra("android.os.extra.CYCLE_COUNT",-1);
         resto.setText((contas==0?"":Fala.t("Média: ","Average: ")+String.format(Locale.getDefault(),"%.1f W",soma/contas)+"\n")
@@ -76,7 +80,7 @@ public final class Carga extends Activity {
             if(watts.size()<2)return;
             p.reset(); int n=PONTOS-watts.size(); boolean novo=true; float x=0;
             for(float w:watts){x=e+larg*(n++)/(PONTOS-1f); float y=topo+(h-topo)*(1-w/max); if(novo)p.moveTo(x,y); else p.lineTo(x,y); novo=false;}
-            t.setStyle(Paint.Style.STROKE); t.setStrokeWidth(v.dp(3)); t.setStrokeJoin(Paint.Join.ROUND); t.setColor(fonte?0xff35d39a:Visual.AZUL); c.drawPath(p,t);
+            t.setStyle(Paint.Style.STROKE); t.setStrokeWidth(v.dp(3)); t.setStrokeJoin(Paint.Join.ROUND); t.setColor(entra?0xff35d39a:Visual.AZUL); c.drawPath(p,t);
         }
     }
 }

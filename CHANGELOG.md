@@ -24,7 +24,7 @@
 - O teste do controle guarda um giro por dia e, depois de uma semana, mostra como os analógicos estavam.
 - Botão de idioma no topo: dez idiomas ou o mesmo do Portal. Ainda não visto no Portal.
 - Tela Bateria e cabo: watts entrando ou saindo agora, média, gráfico e quantas vezes o carregador caiu. Ainda não vista no Portal.
-- Opção, desligada de fábrica, para nenhum app abrir sozinho quando o Portal acorda. Ainda não testada no Portal.
+- Opção, desligada de fábrica, para segurar apps que abrem sozinhos quando o Portal acorda. Ainda não testada no Portal.
 - Vibração e gatilhos: a tela agora usa o desenho do Portal. Ele treme com a vibração, os gatilhos enchem e a telinha vira um nível.
 - Aba escolhida em azul, brilho embaixo do desenho do Portal, desenho de toque no lugar do relógio e itens de "Antes de jogar" com espaço entre eles.
 - Seta de voltar no canto esquerdo das telas de teste e botões do topo arredondados, com o desenho em azul.

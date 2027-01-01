@@ -52,7 +52,7 @@ public final class Painel extends Activity {
 
     /** Um quadro da grade: icone, titulo, valor grande e detalhe. */
     private final class Bloco {
-        final LinearLayout raiz; final ImageView icone; final TextView valor, detalhe; final String nome;
+        final LinearLayout raiz; final ImageView icone; final TextView titulo, valor, detalhe; final String nome;
         Bloco(LinearLayout pai,int id,String nome,View.OnClickListener acao){
             this.nome=nome;
             raiz=v.caixa(true); raiz.setPadding(v.dp(18),v.dp(10),v.dp(14),v.dp(10)); raiz.setMinimumHeight(v.dp(88));
@@ -60,7 +60,7 @@ public final class Painel extends Activity {
             v.destaque(raiz); raiz.setOnClickListener(acao);
             LinearLayout topo=v.caixa(false); topo.setGravity(Gravity.CENTER_VERTICAL); raiz.addView(topo);
             icone=v.icone(topo,id,Visual.CLARO,28);
-            TextView t=v.texto(topo,nome,15,Visual.CINZA,false); t.setPadding(v.dp(10),0,0,0);
+            titulo=v.texto(topo,nome,15,Visual.CINZA,false); titulo.setPadding(v.dp(10),0,0,0);
             valor=v.texto(raiz,"",22,Visual.CLARO,false); valor.setMaxLines(1); valor.setEllipsize(TextUtils.TruncateAt.END);
             valor.setPadding(0,v.dp(4),0,0);
             detalhe=v.texto(raiz,"",14,Visual.CINZA,false); detalhe.setMaxLines(2); detalhe.setEllipsize(TextUtils.TruncateAt.END);
@@ -75,7 +75,7 @@ public final class Painel extends Activity {
         }
         Boolean antes;
         void mostrar(String a,String b,boolean ativo){
-            detalhe.setTextColor(ativo?0xffd6e6ff:Visual.CINZA);
+            detalhe.setTextColor(ativo?0xffd6e6ff:Visual.CINZA); titulo.setTextColor(ativo?0xffd6e6ff:Visual.CINZA);
             valor.setText(a); valor.setTextSize(a.length()>15?17:22); detalhe.setText(b);
             raiz.setContentDescription(a.equals(nome)?nome+". "+b:nome+": "+a+". "+b);
             // Trocar o fundo a cada ciclo apagaria o efeito do toque.
@@ -152,7 +152,9 @@ public final class Painel extends Activity {
         }
         tecla(t,"R1");
         t.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
-        ((LinearLayout.LayoutParams)v.pequeno(t,R.drawable.i_idioma,nomeIdioma(),x -> ajustes()).getLayoutParams()).rightMargin=v.dp(18);
+        // Com a letra do sistema grande o nome empurraria o relogio para fora.
+        View lingua=getResources().getConfiguration().fontScale>1.05f?v.redondo(t,R.drawable.i_idioma,Fala.t("Idioma","Language"),x -> ajustes()):v.pequeno(t,R.drawable.i_idioma,nomeIdioma(),x -> ajustes());
+        ((LinearLayout.LayoutParams)lingua.getLayoutParams()).rightMargin=v.dp(18);
         hora=v.texto(t,"",22,Visual.CLARO,false);
     }
     private static final String[][] IDIOMAS={{"pt-BR","Português"},{"en","English"},{"es","Español"},{"fr","Français"},{"de","Deutsch"},{"ja","日本語"},{"ko","한국어"},{"zh","中文"},{"vi","Tiếng Việt"},{"ru","Русский"}};
@@ -179,13 +181,13 @@ public final class Painel extends Activity {
         s.setOnClickListener(x -> {
             boolean novo=!barrando(aviso);
             getPackageManager().setComponentEnabledSetting(aviso,novo?PackageManager.COMPONENT_ENABLED_STATE_ENABLED:PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP);
-            v.rotulo(s,R.drawable.i_lua,textoAcordar(aviso)); if(novo)v.aviso(Fala.t("Se o Android perguntar, escolha Portal MCP e Sempre.","If Android asks, choose Portal MCP and Always."));
+            v.rotulo(s,R.drawable.i_lua,textoAcordar(aviso)); if(novo)v.aviso(Fala.t("Se o Android perguntar, escolha Portal MCP e Sempre. Se outro app ainda abrir, limpe o padrão dele em Configurações.","If Android asks, choose Portal MCP and Always. If another app still opens, clear its defaults in Settings."));
         });
         ScrollView r=new ScrollView(this); r.addView(c); j.setContentView(r);
         j.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); j.show(); j.getWindow().setLayout(v.dp(760),-2); (atual==null?portal:atual).requestFocus();
     }
     private boolean barrando(ComponentName n){return getPackageManager().getComponentEnabledSetting(n)==PackageManager.COMPONENT_ENABLED_STATE_ENABLED;}
-    private String textoAcordar(ComponentName n){return barrando(n)?Fala.t("Nenhum app abre sozinho ao acordar: ligado","No app opens by itself on wake: on"):Fala.t("Nenhum app abre sozinho ao acordar: desligado","No app opens by itself on wake: off");}
+    private String textoAcordar(ComponentName n){return barrando(n)?Fala.t("Segurar apps que abrem sozinhos ao acordar: ligado","Hold back apps that open on wake: on"):Fala.t("Segurar apps que abrem sozinhos ao acordar: desligado","Hold back apps that open on wake: off");}
     private void tecla(LinearLayout t,String s){
         TextView k=v.texto(t,s,12,Visual.CINZA,true); k.setBackground(v.forma(0,0x66ffffff,1,6)); k.setPadding(v.dp(7),v.dp(2),v.dp(7),v.dp(2));
         ((LinearLayout.LayoutParams)k.getLayoutParams()).setMargins(v.dp(6),0,v.dp(6),0);
