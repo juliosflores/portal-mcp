@@ -138,5 +138,7 @@ final class Visual {
         });
         return corpo;
     }
-    void aviso(String s){Toast.makeText(tela,s,Toast.LENGTH_LONG).show();}
+    private Toast ultimo;
+    /** O aviso novo tira o anterior: em fila, ele falaria do modo que ja foi trocado. */
+    void aviso(String s){if(ultimo!=null)ultimo.cancel(); ultimo=Toast.makeText(tela,s,Toast.LENGTH_LONG); ultimo.show();}
 }

@@ -108,7 +108,6 @@ No wireless headphones? Turn off Bluetooth=>Sem fone sem fio? Desligar o Bluetoo
 Pause Tailscale. The PC loses that connection=>Pausar o Tailscale. O PC perde a conexão por ele   [Painel]
 Q-HEN Performance is on and uses more power. Turn it off in Quick Settings.=>O Desempenho do Q-HEN está ligado e gasta mais. Desligue nos ajustes rápidos.   [Painel]
 Cancel=>Cancelar   [Painel]
-Start and open Crunchyroll=>Ligar e abrir o Crunchyroll   [Painel]
 Turn on=>Ligar   [Painel]
 Android rejected the change.=>O Android recusou a mudança.   [Painel]
 Android Battery Saver: on=>Economia do Android: ligada   [Painel]

@@ -107,7 +107,6 @@ No wireless headphones? Turn off Bluetooth=>Kein kabelloser Kopfhörer? Bluetoot
 Pause Tailscale. The PC loses that connection=>Tailscale pausieren. Der PC verliert diese Verbindung
 Q-HEN Performance is on and uses more power. Turn it off in Quick Settings.=>Der Leistungsmodus von Q-HEN ist an und verbraucht mehr. Schalte ihn in den Schnelleinstellungen aus.
 Cancel=>Abbrechen
-Start and open Crunchyroll=>Starten und Crunchyroll öffnen
 Turn on=>Einschalten
 Android rejected the change.=>Android hat die Änderung abgelehnt.
 Android Battery Saver: on=>Android-Energiesparmodus: an

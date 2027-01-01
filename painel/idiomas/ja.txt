@@ -107,7 +107,6 @@ No wireless headphones? Turn off Bluetooth=>ワイヤレスヘッドホンを使
 Pause Tailscale. The PC loses that connection=>Tailscaleを一時停止。PCはこの接続を失います
 Q-HEN Performance is on and uses more power. Turn it off in Quick Settings.=>Q-HENのPerformanceがオンで、電力を多く使います。クイック設定でオフにしてください。
 Cancel=>キャンセル
-Start and open Crunchyroll=>オンにしてCrunchyrollを開く
 Turn on=>オンにする
 Android rejected the change.=>Androidが変更を拒否しました。
 Android Battery Saver: on=>Androidのバッテリーセーバー: オン

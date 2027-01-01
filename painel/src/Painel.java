@@ -299,16 +299,15 @@ public final class Painel extends Activity {
             q.setOnClickListener(x -> {q.setEnabled(false); q.setAlpha(.4f); Filme.pausouVpn(this,true); mudarVpn();});
         }
         if(forca.equals("1"))v.texto(c,Fala.t("O Desempenho do Q-HEN está ligado e gasta mais. Desligue nos ajustes rápidos.","Q-HEN Performance is on and uses more power. Turn it off in Quick Settings."),14,Visual.AMBAR,false).setPadding(0,v.dp(10),0,0);
-        boolean tem=getPackageManager().getLaunchIntentForPackage(Filme.CRUNCHYROLL)!=null;
         LinearLayout f=v.caixa(false); f.setPadding(0,v.dp(18),0,0); c.addView(f);
         Button nao=v.botao(f,0x1affffff,Visual.CLARO,50), sim=v.botao(f,Visual.CLARO,Visual.FUNDO,50);
         ((LinearLayout.LayoutParams)nao.getLayoutParams()).width=v.dp(150); LinearLayout.LayoutParams q=(LinearLayout.LayoutParams)sim.getLayoutParams(); q.width=0; q.weight=1;
         nao.setText(Fala.t("Cancelar","Cancel")); nao.setOnClickListener(x -> j.cancel());
-        v.rotulo(sim,R.drawable.i_jogar,tem?Fala.t("Ligar e abrir o Crunchyroll","Start and open Crunchyroll"):Fala.t("Ligar","Turn on"));
+        v.rotulo(sim,R.drawable.i_filme,Fala.t("Ligar","Turn on"));
         sim.setOnClickListener(x -> {
             j.dismiss();
             if(!Filme.ligar(this,(Integer)MODOS[1][2])){v.aviso(Fala.t("O Android recusou a mudança.","Android rejected the change.")); return;}
-            atualizar(); if(tem)abrir(getPackageManager().getLaunchIntentForPackage(Filme.CRUNCHYROLL));
+            v.aviso(Fala.t("Modo ","")+MODOS[1][0]+Fala.t(" ligado"," mode on")); atualizar();
         });
         ScrollView r=new ScrollView(this); r.addView(c); j.setContentView(r); j.setOnCancelListener(x -> Filme.desligar(this));
         j.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); j.show(); j.getWindow().setLayout(v.dp(600),-2); sim.requestFocus();

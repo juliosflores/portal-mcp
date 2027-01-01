@@ -107,7 +107,6 @@ No wireless headphones? Turn off Bluetooth=>Không dùng tai nghe không dây? T
 Pause Tailscale. The PC loses that connection=>Tạm dừng Tailscale. PC sẽ mất kết nối đó
 Q-HEN Performance is on and uses more power. Turn it off in Quick Settings.=>Chế độ Hiệu năng của Q-HEN đang bật và tốn pin hơn. Hãy tắt trong Cài đặt nhanh.
 Cancel=>Hủy
-Start and open Crunchyroll=>Bật và mở Crunchyroll
 Turn on=>Bật
 Android rejected the change.=>Android đã từ chối thay đổi.
 Android Battery Saver: on=>Tiết kiệm pin Android: bật

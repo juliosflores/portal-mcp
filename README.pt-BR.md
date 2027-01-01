@@ -60,7 +60,7 @@ O app funciona sozinho, sem PC e sem IA:
 - Teste do controle no desenho do Portal, com calibração **provisória** dos analógicos.
 - Teste de vibração, gatilhos, movimento, toque na tela e som (atraso do fone e os dois lados). Toque e som ainda não foram conferidos num Portal.
 - Checagem antes de jogar: controles, bateria, calor, Wi-Fi com canal, espaço e tempo de tela.
-- Modo Filme: baixa o brilho, abre o Crunchyroll e devolve os ajustes depois. A economia real ainda não foi medida.
+- Modo Filme: baixa o brilho e devolve os ajustes depois. A economia real ainda não foi medida.
 - Aviso de 80% de carga, hora de dormir, botão do Tailscale e gráfico da bateria de 24 horas.
 
 Instale o APK Portal MCP no Android 13 ou posterior e abra uma nova sessão do Claude. O servidor detecta o painel ao iniciar o uso. O app mostra a categoria e a hora do último pedido, sem gravar o texto digitado ou capturas. A indicação “Permitido” descreve a permissão local e não garante conexão contínua nem sucesso do comando.

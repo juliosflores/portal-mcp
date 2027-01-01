@@ -5,7 +5,6 @@ import android.provider.Settings;
 
 /** Modo filme: guarda os ajustes antes de mexer e devolve todos ao desligar, mesmo que o Portal reinicie no meio. */
 public final class Filme extends BroadcastReceiver {
-    static final String CRUNCHYROLL="com.crunchyroll.crunchyroid";
     private static final String VPN="com.tailscale.ipn";
     private static final String[] CHAVES={Settings.System.SCREEN_BRIGHTNESS_MODE,Settings.System.SCREEN_BRIGHTNESS,Settings.System.SCREEN_OFF_TIMEOUT};
     private static final int[] PADRAO={0,128,60_000};

@@ -16,7 +16,7 @@ It does not install Android, unlock anything or touch system partitions. Persona
 - Rumble, adaptive trigger and motion sensor test.
 - Touchscreen dead-area test, and a sound test for headphone delay and left/right sides. New, not checked on a Portal yet.
 - "Ready to play" check: controls, battery, heat, Wi-Fi band and channel, storage, screen timeout.
-- Movie mode: dims the screen, opens Crunchyroll and puts your settings back afterwards, even after a restart. Real battery savings not measured yet.
+- Movie mode: dims the screen and puts your settings back afterwards, even after a restart. Real battery savings not measured yet.
 - Optional alert at 80% charge, sleep timer for videos, brightness modes, Tailscale switch, 24-hour battery chart.
 - No internet permission: the app itself sends nothing out.
 - Languages: English, Portuguese, Spanish, French, German, Japanese, Korean, Chinese, Vietnamese and Russian. Most were translated by AI, so corrections are welcome: see [`painel/TRADUZIR.txt`](painel/TRADUZIR.txt).

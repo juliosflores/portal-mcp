@@ -33,7 +33,7 @@ public final class Treino extends Activity {
         titulo.setPadding(dp(12), 0, 0, 0);
         dica = v.texto(topo, "", 15, Visual.CINZA, false);
         dica.setGravity(Gravity.END);
-        topo.addView(new Space(this), 2, new LinearLayout.LayoutParams(0, 1, 1));
+        topo.addView(new Space(this), 3, new LinearLayout.LayoutParams(0, 1, 1));
 
         v.pequeno(topo, R.drawable.i_vibrar, Fala.t("Vibração e gatilhos","Rumble and triggers"), x -> startActivity(new android.content.Intent(this, Testar.class)));
         v.pequeno(topo, R.drawable.i_alvo, Fala.t("Calibrar","Calibrate"), x -> startActivity(new android.content.Intent(this, Calibrar.class)));

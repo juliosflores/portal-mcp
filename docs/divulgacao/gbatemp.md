@@ -19,7 +19,7 @@ Up front: most of the code was written with AI, and I am not a programmer. I tes
 - Tests rumble, adaptive triggers and motion
 - Finds touchscreen dead areas, and helps you measure headphone delay by eye and ear
 - Shows Wi-Fi band and channel, battery, heat and storage before you play
-- Movie mode (dims the screen, opens Crunchyroll, then restores your settings), sleep timer, battery chart, optional 80% charge alert
+- Movie mode (dims the screen, then restores your settings), sleep timer, battery chart, optional 80% charge alert
 - No internet permission
 
 On mine, average circularity error went from 15% to 6% on the left stick and from 9% to 5% on the right.

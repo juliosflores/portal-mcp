@@ -9,7 +9,7 @@
 - App: teste do toque, para achar áreas mortas. Os itens da checagem abrem o lugar onde se resolve, e ela avisa quando o Wi-Fi está
   numa faixa dividida com radar. O teste do controle mostra os símbolos do Portal. Ainda não vistos no Portal.
 - Guia avisa do pacote da Sony que, desativado, deixou donos presos no logo.
-- App: modo Filme novo. Guarda brilho e tempo de tela, baixa o brilho (começa em 50%, você escolhe) e abre o Crunchyroll; ao desligar, ou se o
+- App: modo Filme novo. Guarda brilho e tempo de tela, baixa o brilho (começa em 50%, você escolhe); ao desligar, ou se o
   Portal reiniciar, tudo volta. Oferece a economia do Android, desligar o Bluetooth e pausar o Tailscale. Economia real ainda não medida.
 - App: aviso opcional quando a carga passa de 80%, e o nome e o número de cada botão no teste, mesmo os que não estão no desenho.
 - App: canal do Wi-Fi, gasto da bateria por hora com a tela apagada, e botão que copia um relatório sem dado pessoal.
