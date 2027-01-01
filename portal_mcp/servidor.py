@@ -14,7 +14,7 @@ from typing_extensions import TypedDict
 from android_pilot.device import DeviceError
 from android_pilot.server import INSTRUCTIONS, SCREENSHOT_SCALE, create_server
 
-from . import __version__, guarda, leitura
+from . import __version__, guarda, leitura, ps5
 from .portal import (
     LAUNCHER,
     NOMES,
@@ -228,6 +228,25 @@ def criar(portal: Portal) -> MCPServer:
             return f"{nome} aberto e na frente"
         return f"Mandei abrir {nome}, mas quem esta na frente e {portal.na_frente()}. Veja a tela."
 
+    @ferramenta(MEXE)
+    def abrir_link(endereco: str) -> str:
+        """Portal: abre direto um video do YouTube, ou um titulo do Crunchyroll ou da Netflix, pelo link https. Outros sites sao
+        recusados. Toma a tela: se o dono estiver usando, avise antes."""
+        app, certo = portal.abrir_link(endereco)
+        nome = NOMES.get(app, app)
+        return f"Link aberto no {nome}. Confira a tela." if certo else f"Mandei abrir no {nome}, mas ele nao ficou na frente. Veja a tela."
+
+    @ferramenta(LE)
+    def ps5_na_rede() -> str:
+        """PS5: diz se esta ligado, em repouso ou sem responder na rede do PC. Nao acorda o PS5. Use quando o Remote Play nao conecta."""
+        achados = ps5.procurar()
+        if not achados:
+            return (
+                "Nenhum PS5 respondeu. Pode estar desligado de vez, em outra rede, em repouso sem ficar conectado a internet, "
+                "ou o firewall do PC barrou a resposta. O PC precisa estar na rede de casa."
+            )
+        return "\n".join(f"PS5{f' {n}' if len(achados) > 1 else ''}: {s}" for n, s in enumerate(achados, 1))
+
     @ferramenta(SERIO)
     def fechar_app(app: str) -> str:
         """Portal: fecha um app de vez. O que nao foi salvo nele se perde."""
@@ -275,6 +294,17 @@ def criar(portal: Portal) -> MCPServer:
             return "Nada com esse nome" if itens else "Pasta vazia"
         corte = f"\nMostrando {limite} de {len(achados)}. Use buscar para filtrar." if len(achados) > limite else ""
         return "\n".join(achados[:limite]) + corte
+
+    @ferramenta(MEXE)
+    def criar_pasta(pasta: str) -> str:
+        """Portal: cria uma pasta nova em /sdcard. A pasta de cima ja tem que existir."""
+        return f"Pasta criada: {portal.criar_pasta(pasta)}"
+
+    @ferramenta(SERIO)
+    def mover_arquivo(caminho: str, destino: str) -> str:
+        """Portal: move ou renomeia um arquivo ou pasta em /sdcard. destino e o caminho completo, com o nome no fim. Nunca passa por
+        cima, nao mexe em /sdcard/Android nem nas pastas principais."""
+        return f"Agora esta em {portal.mover(caminho, destino)}"
 
     @ferramenta(MEXE)
     def enviar_arquivo(arquivo_no_pc: str, pasta: str = "/sdcard/Download") -> str:

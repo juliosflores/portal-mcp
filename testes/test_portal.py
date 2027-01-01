@@ -294,6 +294,7 @@ class TestAppsEArquivos:
         assert asyncio.run(nomes()) == {
             "snapshot", "screenshot", "tap", "swipe", "type", "key", "estado", "video", "apps", "abrir_app",
             "fechar_app", "instalar_apk", "desinstalar_app", "ver_pasta", "enviar_arquivo", "buscar_arquivo",
+            "criar_pasta", "mover_arquivo", "abrir_link", "ps5_na_rede",
             "usb_hub", "desempenho", "reconectar", "ligar_depuracao_wifi", "reiniciar", "controle", "treino", "diagnostico", "analogico", "quadros", "tailscale", "tempo_de_tela",
             "brilho", "volume", "testar_rede", "erros_recentes", "sequencia", "pronto_para_jogar",
             "gravar_tela", "bluetooth", "por_que_fechou", "midia", "arrastar",

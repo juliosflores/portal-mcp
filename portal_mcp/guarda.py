@@ -159,6 +159,51 @@ def caminho_portal(caminho: str) -> str:
     return limpo
 
 
+def criar_pasta(caminho: str) -> str:
+    certo = _fora_do_android(caminho_portal(caminho))
+    if certo == "/sdcard":
+        raise Bloqueado("Diga o nome da pasta nova, como /sdcard/PSP/ROMs.")
+    return f"mkdir -- {shlex.quote(certo)}"
+
+
+def _fora_do_android(caminho: str) -> str:
+    """Em /sdcard/Android ficam os dados dos apps: mover algo de la pode apagar um save na pratica."""
+    if (caminho + "/").casefold().startswith("/sdcard/android/"):
+        raise Bloqueado("Nao mexo em /sdcard/Android, onde ficam os dados dos apps.")
+    return caminho
+
+
+def mover(origem: str, destino: str) -> str:
+    """Mover ou renomear sem nunca passar por cima (-n)."""
+    de, para = (_fora_do_android(caminho_portal(c)) for c in (origem, destino))
+    if de.count("/") < 3:
+        raise Bloqueado("Nao movo as pastas principais de /sdcard, so o que esta dentro delas.")
+    if para == "/sdcard" or (para + "/").casefold().startswith((de + "/").casefold()):
+        raise Bloqueado("O destino tem que ser um caminho novo, com o nome no fim, e fora da propria pasta.")
+    if de.startswith("/sdcard/Extra/") != para.startswith("/sdcard/Extra/"):
+        raise Bloqueado("/sdcard/Extra e outro disco: mover para la seria copiar e apagar. Use buscar_arquivo e enviar_arquivo.")
+    return f"mv -n -- {shlex.quote(de)} {shlex.quote(para)}"
+
+
+# So endereco que abre UM video ou titulo no app certo. O resto do link e jogado fora.
+_LINKS = (
+    (r"(?:www\.|m\.)?youtube\.com/watch\?(?:[^#\s]*&)?v=([\w-]{11})(?![\w-]).*", "https://www.youtube.com/watch?v={}", "com.google.android.youtube"),
+    (r"(?:www\.)?youtube\.com/(?:shorts|live)/([\w-]{11})(?![\w-]).*", "https://www.youtube.com/watch?v={}", "com.google.android.youtube"),
+    (r"youtu\.be/([\w-]{11})(?![\w-]).*", "https://www.youtube.com/watch?v={}", "com.google.android.youtube"),
+    (r"(?:www\.)?crunchyroll\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?((?:watch|series)/[A-Z0-9]{6,16})(?![A-Z0-9]).*", "https://www.crunchyroll.com/{}", "com.crunchyroll.crunchyroid"),
+    (r"(?:www\.)?netflix\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?((?:title|watch)/[0-9]{5,12})(?![0-9]).*", "https://www.netflix.com/{}", "com.netflix.mediaclient"),
+)  # fmt: skip
+ABRIR_LINK = "am start -a android.intent.action.VIEW -d "
+
+
+def link(endereco: str) -> tuple[str, str]:
+    """(comando, app) para abrir um video direto. Site fora da lista e recusado."""
+    for padrao, certo, app in _LINKS:
+        if m := re.fullmatch(r"https://" + padrao, endereco.strip(), re.ASCII):
+            return f"{ABRIR_LINK}{shlex.quote(certo.format(m[1]))} -p {app}", app
+    raise Bloqueado("So abro link https de um video do YouTube, ou de um titulo do Crunchyroll ou da Netflix.")
+
+
 def texto_unicode(texto: str) -> str:
     if not texto or not texto.isprintable() or len(texto.encode()) > 3072:
         raise Bloqueado("Use uma linha de texto visível com até 3072 bytes em UTF-8.")
@@ -321,6 +366,12 @@ def _shell(comando: str) -> None:
     if len(partes) == 4 and partes[0] == "ls" and partes[1] in ("-lLd", "-lAL") and partes[2] == "--":
         if caminho_portal(partes[3]) == partes[3] and comando == " ".join(partes[:3]) + " " + shlex.quote(partes[3]):
             return
+    if len(partes) == 3 and partes[:2] == ["mkdir", "--"] and comando == criar_pasta(partes[2]):
+        return
+    if len(partes) == 5 and partes[:3] == ["mv", "-n", "--"] and comando == mover(*partes[3:]):
+        return
+    if len(partes) == 8 and comando.startswith(ABRIR_LINK) and comando == link(partes[5])[0]:
+        return
     if len(partes) == 4 and partes[:3] == ["am", "start", "-n"] and re.fullmatch(_COMPONENTE, partes[3]):
         if comando == f"am start -n {shlex.quote(partes[3])}":
             return

@@ -105,13 +105,15 @@ Funciona sem PC e sem IA. Ele não tem permissão de internet, então o app não
 
 ## O que o MCP faz
 
-Ele roda no seu PC e dá ao Claude Code **39 ferramentas** para o Portal, por cabo, Wi-Fi ou Tailscale. É só falar:
+Ele roda no seu PC e dá ao Claude Code **43 ferramentas** para o Portal, por cabo, Wi-Fi ou Tailscale. É só falar:
 
 | Você diz | O que acontece |
 |---|---|
 | "Meu Portal está pronto para jogar?" | Confere controles, bateria, calor, Wi-Fi, espaço e rede. Diz se o problema parece ser a rede ou o aparelho |
 | "A imagem trava de vez em quando" | Mede a rede por 30 segundos, conta os engasgos e sugere outra faixa ou canal |
 | "Por que aquele app fechou?" | Lista os últimos fechamentos e o motivo: memória, travamento, erro ou fechado por você |
+| "Meu PS5 está ligado?" | Pergunta na rede de casa e diz ligado, em repouso ou sem resposta. Não acorda o PS5 |
+| "Abre este link do YouTube no Portal" | Abre aquele vídeo. Vale também para títulos do Crunchyroll e da Netflix |
 | "Abre o YouTube" | Abre o app e confere se ele está na tela |
 | "Pausa o vídeo" | Manda pausar ou pular sem ler a tela |
 | "Qual a resolução desse vídeo?" | Mede a camada de vídeo na tela |
@@ -122,18 +124,18 @@ Ele roda no seu PC e dá ao Claude Code **39 ferramentas** para o Portal, por ca
 | "Volta os controles do Portal" | Põe o USB Hub em DualSense |
 
 <details>
-<summary><b>As 39 ferramentas</b></summary>
+<summary><b>As 43 ferramentas</b></summary>
 
 | Assunto | Ferramentas |
 |---|---|
 | Situação | `estado`, `diagnostico`, `pronto_para_jogar`, `bluetooth` |
-| Problemas | `testar_rede`, `erros_recentes`, `por_que_fechou` |
+| Problemas | `testar_rede`, `ps5_na_rede`, `erros_recentes`, `por_que_fechou` |
 | Vídeo | `video`, `quadros`, `midia` |
 | Tela | `snapshot`, `screenshot`, `gravar_tela`, `tap`, `swipe`, `arrastar`, `type`, `key` |
 | Jogos | `controle`, `analogico`, `sequencia`, `treino` |
 | Ajustes | `brilho`, `volume`, `tempo_de_tela`, `tailscale` |
-| Apps | `apps`, `abrir_app`, `fechar_app`, `instalar_apk`*, `desinstalar_app`* |
-| Arquivos | `ver_pasta`, `enviar_arquivo`, `buscar_arquivo` |
+| Apps | `apps`, `abrir_app`, `abrir_link`, `fechar_app`, `instalar_apk`*, `desinstalar_app`* |
+| Arquivos | `ver_pasta`, `criar_pasta`, `mover_arquivo`, `enviar_arquivo`, `buscar_arquivo` |
 | Q-HEN | `usb_hub`, `desempenho` |
 | Conexão | `reconectar`, `ligar_depuracao_wifi`*, `reiniciar`* |
 
@@ -142,6 +144,10 @@ Ele roda no seu PC e dá ao Claude Code **39 ferramentas** para o Portal, por ca
 </details>
 
 **Sem o Claude:** o `Monitor.cmd` abre uma janela no Windows com situação, temperatura, teste de rede e erros recentes.
+
+## Extra: trocar ✕ e ○
+
+Um [guia curto](docs/botoes.md) dos apps que deixam trocar.
 
 ## Extra: driver Turnip para emuladores
 
@@ -192,7 +198,7 @@ Tudo foi usado em **um** Portal, com Q-HEN e Android 15.
 - Os outros idiomas na tela, a Bateria carregando, aviso de 80%, histórico dos analógicos e a opção que barra apps ao acordar.
 - Tudo com fone Bluetooth, inclusive o teste de som.
 - Botões enviados pelo Claude num jogo de verdade, e reiniciar pelo Claude.
-- Pausar e pular (`midia`) e arrastar (`arrastar`).
+- Pausar e pular (`midia`), arrastar (`arrastar`), abrir um link (`abrir_link`) e a resposta de um PS5 de verdade (`ps5_na_rede`).
 - Os passos de "Jogar fora de casa", na tela e longe de casa.
 - O driver Turnip num jogo.
 - O instalador com um Portal nunca cadastrado, e num PC que nunca teve Python.

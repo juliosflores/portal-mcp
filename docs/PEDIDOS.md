@@ -51,7 +51,7 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Jogar fora de casa não conecta | [EOL](https://www.elotrolado.net/hilo_playstation-portal_2478808_s8600), [Clien](https://www.clien.net/service/board/park/19032001), cerca de 8 pessoas | feito: tela "Fora de casa", na aba Jogar; falta ver no Portal e testar na rua |
 | Quanto tempo a bateria ainda dura | [DTF](https://dtf.ru/playstation/5243156-obzor-playstation-portal-gemepad-s-ekranom), [Hatena](https://babblegum.hatenablog.com/entry/2026/06/18/144820) | feito: "Antes de jogar" mostra quanto ainda dura |
 | O analógico piorou com o tempo? | [EOL](https://www.elotrolado.net/hilo_playstation-portal_2478808_s8800), [DTF](https://dtf.ru/flood/2516076-moi-vyvody-o-ps-portal) | feito: guarda um giro por dia e compara com o primeiro; falta ver depois de uma semana |
-| PS5 ligado, em repouso ou fora da rede | [EOL](https://www.elotrolado.net/hilo_playstation-portal_2478808_s8600), [DTF](https://dtf.ru/flood/2516076-moi-vyvody-o-ps-portal) | falta, no MCP. Acordar o PS5 fica com o app de Remote Play |
+| PS5 ligado, em repouso ou fora da rede | [EOL](https://www.elotrolado.net/hilo_playstation-portal_2478808_s8600), [DTF](https://dtf.ru/flood/2516076-moi-vyvody-o-ps-portal) | feito no MCP: `ps5_na_rede`; em 01/01 nenhum PS5 respondeu, falta testar com ele ligado. Acordar fica com o app de Remote Play |
 | Liga sozinho no carregador e fica ligado | [ResetEra](https://www.resetera.com/threads/playstation-portal-has-a-pretty-obnoxious-design-flaw.1498813/), 2 pessoas | falta estudar: apagar a tela exige permissão forte |
 | Mais qualidade de imagem no Remote Play | [Bilibili](https://www.bilibili.com/video/BV1QXHx6EETf/), [portal-boost](https://github.com/Talgold3/portal-boost/issues) | não aqui: já há projetos próprios para isso |
 | Fone Bluetooth com atraso | [Reddit](https://old.reddit.com/r/PlaystationPortal/comments/1t1r8iy/) | feito: tela Som; falta testar com fone |
@@ -63,7 +63,7 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Espaço de `/sdcard/Extra` | [Q-HEN](https://github.com/TheOfficialFloW/Q-HEN#extra-storage-partition-sdcardextra) | feito no MCP |
 | Ver o que o botão PS manda | [Ruliweb](https://bbs.ruliweb.com/ps/board/300001/read/2366165), 32 votos | feito: o teste mostra nome e número |
 | Escolher o que o botão PS faz | mesmo link | falta estudar: exige permissão de acessibilidade, que é forte |
-| Trocar ○ e ✕ | [blog da PlayStation no Japão](https://blog.ja.playstation.com/2024/06/18/20240618-psportal/comment-page-1/) | falta: guia curto por app. No sistema todo não dá sem root |
+| Trocar ○ e ✕ | [blog da PlayStation no Japão](https://blog.ja.playstation.com/2024/06/18/20240618-psportal/comment-page-1/) | feito: `docs/botoes.md`. No sistema todo não dá sem root |
 | Instalar APK pelo celular | [PS Portal Console](https://github.com/Axixi2233/psportal-console) | não dá neste app: ele não pede acesso à internet de propósito |
 | Touchpad no teste | Japão e Coreia | não dá: no Android a tela não vira touchpad para o app |
 | Tela OLED, bateria maior, carga rápida | TechRadar | não dá: é do aparelho |
@@ -80,9 +80,9 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Saúde da bateria | visto em `estado` |
 | Nunca desligar o pacote que trava no logo | feito: teste garante a recusa |
 | Analógico direito | falta: exige criar um controle virtual, que o jogo pode ver como jogador 2 |
-| Abrir um vídeo ou jogo direto | falta: lista fechada de sites e apps |
-| Criar pasta, mover e renomear | falta |
-| Tamanho de cada app | falta |
+| Abrir um vídeo direto | feito: `abrir_link`, só YouTube, Crunchyroll e Netflix; falta testar no Portal |
+| Criar pasta, mover e renomear | visto: `criar_pasta` e `mover_arquivo` |
+| Tamanho de cada app | não dá por enquanto: o Android do Portal não entregou a conta (`dumpsys diskstats` veio sem os apps em 01/01/2027) |
 
 ## Onde já foi procurado
 

@@ -571,6 +571,36 @@ class Portal(AdbDevice):
     def listar(self, pasta: str) -> str:
         return self.shell(f"ls -lAL -- {shlex.quote(guarda.caminho_portal(pasta))}")
 
+    def criar_pasta(self, caminho: str) -> str:
+        comando, certo = guarda.criar_pasta(caminho), guarda.caminho_portal(caminho)
+        if self.existe(certo):
+            raise ValueError(f"ja existe no Portal: {certo}")
+        self.shell(comando)
+        return certo
+
+    def mover(self, origem: str, destino: str) -> str:
+        comando = guarda.mover(origem, destino)
+        de, para = guarda.caminho_portal(origem), guarda.caminho_portal(destino)
+        if not self.existe(de):
+            raise ValueError(f"nao achei no Portal: {de}")
+        if self.existe(para):
+            raise ValueError(f"ja existe no Portal e eu nao passo por cima: {para}")
+        if not self.existe(para.rsplit("/", 1)[0]):
+            raise ValueError("a pasta de destino nao existe; use criar_pasta antes")
+        self.shell(comando)
+        if self.existe(de) or not self.existe(para):
+            raise DeviceError("o Android nao confirmou a mudanca. Veja as duas pastas com ver_pasta antes de repetir.")
+        return para
+
+    def abrir_link(self, endereco: str) -> tuple[str, bool]:
+        comando, app = guarda.link(endereco)
+        if app not in self.menu():
+            raise ValueError(f"{NOMES.get(app, app)} nao esta instalado no Portal")
+        saida = self.shell(comando)
+        if "Error" in saida:
+            raise DeviceError(saida.strip())
+        return app, self._esperar(lambda: self.na_frente() == app, 8)
+
     def enviar(self, origem: str, pasta: str) -> str:
         arquivo = Path(origem).resolve()
         if not arquivo.is_file() and not arquivo.is_dir() or not arquivo.name:

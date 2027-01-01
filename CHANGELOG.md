@@ -27,6 +27,9 @@
 - Botão de idioma no topo: dez idiomas ou o mesmo do Portal. Testado no Portal em inglês e português.
 - Tela Bateria e cabo: watts entrando ou saindo agora, média, gráfico e quantas vezes o carregador caiu. Ainda não vista no Portal.
 - Teste de som: cada lado toca um som mais fácil de localizar, com a luz do mesmo lado, e "É estéreo?" mostra se o aparelho junta os dois.
+- MCP: `criar_pasta` e `mover_arquivo`, testados no Portal. `ps5_na_rede` diz se o PS5 está ligado ou em repouso e `abrir_link` abre um
+  vídeo direto; os dois ainda sem teste de verdade.
+- Guia curto para trocar ○ e ✕ em `docs/botoes.md`.
 - Jogar fora de casa: seis passos que mostram onde parou. O app confere internet, app de Remote Play e Tailscale; o que fica no PS5 e em
   casa você marca. Não testado fora de casa.
 - Tela do som mostra o Portal com as ondas do lado que toca; bateria com gráfico preenchido; ícones próprios para recomeçar, atraso, lado e fone.

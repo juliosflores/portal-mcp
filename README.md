@@ -105,13 +105,15 @@ It works without a PC and without AI. It has no internet permission, so the app 
 
 ## What the MCP server does
 
-It runs on your PC and gives Claude Code **39 tools** for the Portal, by cable, Wi-Fi or Tailscale. You just talk:
+It runs on your PC and gives Claude Code **43 tools** for the Portal, by cable, Wi-Fi or Tailscale. You just talk:
 
 | You say | What happens |
 |---|---|
 | "Is my Portal ready to play?" | Checks controls, battery, heat, Wi-Fi, storage and network. Says if the likely problem is the network or the Portal |
 | "The image stutters sometimes" | Measures the network for 30 seconds, counts the stutters and suggests a better band or channel |
 | "Why did that app close?" | Lists the last times it closed and why: memory, freeze, error or closed by you |
+| "Is my PS5 on?" | Asks on your home network and says on, resting or no answer. It does not wake the PS5 |
+| "Open this YouTube link on the Portal" | Opens that video. Also works with Crunchyroll and Netflix titles |
 | "Open YouTube" | Opens the app and checks that it is on screen |
 | "Pause the video" | Sends pause or skip without reading the screen |
 | "What resolution is this video?" | Measures the video layer on screen |
@@ -122,18 +124,18 @@ It runs on your PC and gives Claude Code **39 tools** for the Portal, by cable, 
 | "Give me the controls back" | Switches USB Hub to DualSense |
 
 <details>
-<summary><b>All 39 tools</b></summary>
+<summary><b>All 43 tools</b></summary>
 
 | Area | Tools |
 |---|---|
 | Status | `estado`, `diagnostico`, `pronto_para_jogar`, `bluetooth` |
-| Problems | `testar_rede`, `erros_recentes`, `por_que_fechou` |
+| Problems | `testar_rede`, `ps5_na_rede`, `erros_recentes`, `por_que_fechou` |
 | Video | `video`, `quadros`, `midia` |
 | Screen | `snapshot`, `screenshot`, `gravar_tela`, `tap`, `swipe`, `arrastar`, `type`, `key` |
 | Games | `controle`, `analogico`, `sequencia`, `treino` |
 | Settings | `brilho`, `volume`, `tempo_de_tela`, `tailscale` |
-| Apps | `apps`, `abrir_app`, `fechar_app`, `instalar_apk`*, `desinstalar_app`* |
-| Files | `ver_pasta`, `enviar_arquivo`, `buscar_arquivo` |
+| Apps | `apps`, `abrir_app`, `abrir_link`, `fechar_app`, `instalar_apk`*, `desinstalar_app`* |
+| Files | `ver_pasta`, `criar_pasta`, `mover_arquivo`, `enviar_arquivo`, `buscar_arquivo` |
 | Q-HEN | `usb_hub`, `desempenho` |
 | Connection | `reconectar`, `ligar_depuracao_wifi`*, `reiniciar`* |
 
@@ -157,6 +159,10 @@ claude mcp add -s user portal -- "$PWD/.venv/Scripts/python.exe" "$PWD/iniciar.p
 Then start a new Claude Code session.
 
 </details>
+
+## Extra: swapping ✕ and ○
+
+A [short guide](docs/botoes.md) for the apps that let you swap them.
 
 ## Extra: Turnip driver for emulators
 
@@ -207,7 +213,7 @@ Everything was tried on **one** Portal, with Q-HEN and Android 15.
 - The other languages on screen, the battery screen while charging, 80% alert, stick history and the option that stops apps on wake.
 - Anything with Bluetooth headphones, including the sound test.
 - Button presses sent by Claude inside a real game, and restarting through Claude.
-- Pause and skip (`midia`) and dragging (`arrastar`).
+- Pause and skip (`midia`), dragging (`arrastar`), opening a link (`abrir_link`), and an answer from a real PS5 (`ps5_na_rede`).
 - The "Play away from home" steps, on the screen and away from home.
 - The Turnip driver in a game.
 - The installer with a Portal that was never registered, and on a PC that never had Python.
