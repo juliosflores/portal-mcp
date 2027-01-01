@@ -12,8 +12,7 @@
       texto cortado e icone torto. Foi medido so por estimativa de largura no PC.
 - [ ] Som com fone sem fio: o clique e o clarao batem, o lado certo toca, e o quadro do Bluetooth mostra o nome. Toque: a grade inteira acende.
 - [ ] `bluetooth` com um fone ligado.
-- [ ] Ideias dos foruns, ainda sem fazer: impedir que app de Remote Play abra sozinho ao acordar (disputa o sinal com o
-      Portal Launcher e precisa de teste no aparelho); touchpad no teste. Instalar APK pelo celular ficou fora: exigiria INTERNET no app.
+- [ ] No Portal: trocar o idioma e voltar; Bateria e cabo com o carregador; "nenhum app abre sozinho" com o Portal Launcher instalado.
 - [x] Consumo no Crunchyroll, fora da tomada, trechos de ~1 min (medida curta, oscila): brilho 255 gastou de 4,0 a 4,8 W; brilho 128,
       com o processador limitado, 3,3 W. Com o brilho igual, limitar o processador rendeu pouco e exige root: nao entra no app.
 - [ ] Modo Filme: medir fora da tomada, mesmo video e mesmo tempo, com e sem; ver se a economia do Android mantem 1920x1080 sem travar;

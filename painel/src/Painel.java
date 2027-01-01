@@ -152,8 +152,40 @@ public final class Painel extends Activity {
         }
         tecla(t,"R1");
         t.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
+        ((LinearLayout.LayoutParams)v.pequeno(t,R.drawable.i_idioma,nomeIdioma(),x -> ajustes()).getLayoutParams()).rightMargin=v.dp(18);
         hora=v.texto(t,"",22,Visual.CLARO,false);
     }
+    private static final String[][] IDIOMAS={{"pt-BR","Português"},{"en","English"},{"es","Español"},{"fr","Français"},{"de","Deutsch"},{"ja","日本語"},{"ko","한국어"},{"zh","中文"},{"vi","Tiếng Việt"},{"ru","Русский"}};
+    private static String nomeIdioma(){for(String[] i:IDIOMAS)if(i[0].startsWith(Locale.getDefault().getLanguage()))return i[1]; return "English";}
+    /** O Android guarda o idioma de cada app e refaz as telas sozinho. */
+    private void ajustes(){
+        android.app.Dialog j=new android.app.Dialog(this,android.R.style.Theme_Material_Dialog_NoActionBar);
+        LinearLayout c=v.caixa(true); c.setPadding(v.dp(26),v.dp(22),v.dp(26),v.dp(24)); c.setBackground(v.forma(0xff10151f,Visual.BORDA,1,26));
+        LinearLayout t=v.caixa(false); t.setGravity(Gravity.CENTER_VERTICAL); c.addView(t);
+        v.icone(t,R.drawable.i_idioma,Visual.CLARO,32); v.texto(t,Fala.t("Idioma","Language"),24,Visual.CLARO,false).setPadding(v.dp(12),0,0,0);
+        android.app.LocaleManager m=getSystemService(android.app.LocaleManager.class); boolean igual=m.getApplicationLocales().isEmpty(); LinearLayout f=null; Button atual=null;
+        for(int i=0;i<IDIOMAS.length;i++){
+            if(i%5==0){f=v.caixa(false); f.setPadding(0,v.dp(10),0,0); c.addView(f);}
+            String[] q=IDIOMAS[i]; boolean este=!igual&&q[1].equals(nomeIdioma());
+            Button b=v.botao(f,este?Visual.CARTAO_ATIVO:0x1affffff,Visual.CLARO,48); b.setText(q[1]); b.setSingleLine(); b.setPadding(v.dp(4),0,v.dp(4),0); if(este)atual=b;
+            LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)b.getLayoutParams(); lp.width=0; lp.weight=1; if(i%5>0)lp.leftMargin=v.dp(8);
+            b.setOnClickListener(x -> {j.dismiss(); m.setApplicationLocales(android.os.LocaleList.forLanguageTags(q[0]));});
+        }
+        Button portal=v.botao(c,igual?Visual.CARTAO_ATIVO:0x1affffff,Visual.CLARO,48); portal.setText(Fala.t("Igual ao do Portal","Same as the Portal"));
+        portal.setOnClickListener(x -> {j.dismiss(); m.setApplicationLocales(android.os.LocaleList.getEmptyLocaleList());});
+        // O Portal religa o controle a cada vez que acorda, e alguns apps de jogo abrem com esse aviso.
+        ComponentName aviso=new ComponentName(this,"org.portalmcp.painel.AoAcordar");
+        Button s=opcao(c,R.drawable.i_lua,textoAcordar(aviso)); ((LinearLayout.LayoutParams)s.getLayoutParams()).topMargin=v.dp(24);
+        s.setOnClickListener(x -> {
+            boolean novo=!barrando(aviso);
+            getPackageManager().setComponentEnabledSetting(aviso,novo?PackageManager.COMPONENT_ENABLED_STATE_ENABLED:PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP);
+            v.rotulo(s,R.drawable.i_lua,textoAcordar(aviso)); if(novo)v.aviso(Fala.t("Se o Android perguntar, escolha Portal MCP e Sempre.","If Android asks, choose Portal MCP and Always."));
+        });
+        ScrollView r=new ScrollView(this); r.addView(c); j.setContentView(r);
+        j.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); j.show(); j.getWindow().setLayout(v.dp(760),-2); (atual==null?portal:atual).requestFocus();
+    }
+    private boolean barrando(ComponentName n){return getPackageManager().getComponentEnabledSetting(n)==PackageManager.COMPONENT_ENABLED_STATE_ENABLED;}
+    private String textoAcordar(ComponentName n){return barrando(n)?Fala.t("Nenhum app abre sozinho ao acordar: ligado","No app opens by itself on wake: on"):Fala.t("Nenhum app abre sozinho ao acordar: desligado","No app opens by itself on wake: off");}
     private void tecla(LinearLayout t,String s){
         TextView k=v.texto(t,s,12,Visual.CINZA,true); k.setBackground(v.forma(0,0x66ffffff,1,6)); k.setPadding(v.dp(7),v.dp(2),v.dp(7),v.dp(2));
         ((LinearLayout.LayoutParams)k.getLayoutParams()).setMargins(v.dp(6),0,v.dp(6),0);
@@ -209,7 +241,7 @@ public final class Painel extends Activity {
         atalhoTeste(u,R.drawable.i_vibrar,Fala.t("Vibração","Rumble"),Fala.t("Gatilhos e movimento","Triggers and motion"),Testar.class);
         atalhoTeste(u,R.drawable.i_toque,Fala.t("Toque na tela","Touchscreen"),Fala.t("Acha áreas mortas","Finds dead areas"),Toque.class);
         atalhoTeste(w,R.drawable.i_volume,Fala.t("Som","Sound"),Fala.t("Atraso e os dois lados","Delay and both sides"),Som.class);
-        Bloco b=new Bloco(w,R.drawable.i_bateria,Fala.t("Bateria","Battery"),x -> abrir(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY))); b.deitar(); b.mostrar(b.nome,Fala.t("Gasto por app","Usage by app"),false);
+        atalhoTeste(w,R.drawable.i_bateria,Fala.t("Bateria","Battery"),Fala.t("Carga e teste do cabo","Charge and cable test"),Carga.class);
     }
     private LinearLayout linha(LinearLayout pai){LinearLayout l=v.caixa(false); pai.addView(l,new LinearLayout.LayoutParams(-1,0,1)); return l;}
     private void atalhoTeste(LinearLayout l,int icone,String nome,String detalhe,Class<?> c){Bloco b=new Bloco(l,icone,nome,x -> abrir(new Intent(this,c))); b.deitar(); b.mostrar(nome,detalhe,false);}

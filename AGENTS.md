@@ -3,6 +3,8 @@
 MCP para o Claude operar o PlayStation Portal do dono (Android 15, Q-HEN) pelo adb. `android_pilot/` e a copia da
 base (Apache-2.0); `portal_mcp/` e o nosso. O MCP roda no PC; o painel Android é opcional.
 
+**Comece por `docs/PEDIDOS.md`**: todo pedido do dono e dos foruns, com a situacao. Pedido novo entra la na hora; senao se perde.
+
 ## Regras (com o porque)
 - **O Portal nao tem recuperacao publica.** Nunca por aqui: gravar sistema, root, fastboot, particao, slot, apagar dados.
 - **`portal_mcp/guarda.py` e lista do que PODE.** Comando novo nasce bloqueado: acrescentar o texto exato ou padrao

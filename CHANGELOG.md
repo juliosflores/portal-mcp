@@ -16,6 +16,9 @@
 - App: mostra o erro do giro de antes da calibração e avisa quando o Portal reiniciou depois dela. Botões do Calibrar não saem mais cortados.
 - Teste do controle: L1, L2, R1 e R2 redesenhados, com a forma de um gatilho de verdade. O L2 e o R2 enchem conforme o aperto e mostram a
   porcentagem. O teste de texto abre o teclado ao tocar, conta os caracteres e tem botão de limpar.
+- Botão de idioma no topo: dez idiomas ou o mesmo do Portal. Ainda não visto no Portal.
+- Tela Bateria e cabo: watts entrando ou saindo agora, média, gráfico e quantas vezes o carregador caiu. Ainda não vista no Portal.
+- Opção, desligada de fábrica, para nenhum app abrir sozinho quando o Portal acorda. Ainda não testada no Portal.
 - Vibração e gatilhos: a tela agora usa o desenho do Portal. Ele treme com a vibração, os gatilhos enchem e a telinha vira um nível.
 - Aba escolhida em azul, brilho embaixo do desenho do Portal, desenho de toque no lugar do relógio e itens de "Antes de jogar" com espaço entre eles.
 - Seta de voltar no canto esquerdo das telas de teste e botões do topo arredondados, com o desenho em azul.
