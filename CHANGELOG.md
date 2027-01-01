@@ -1,5 +1,14 @@
 # Mudancas
 
+## 0.5.0
+- Trava de restauração e atualização por palavras inteiras, com lista maior: "Redefinir tudo", "Inicializar", "Baixar e
+  instalar", "Atualizar e reiniciar" e outras passavam. "Prof. Otávio" não é mais confundido com "FOTA".
+- Textos de risco não travam mais YouTube, Crunchyroll, Netflix e Prime Video. Avisos do Android por cima continuam bloqueados.
+- `controle` e `analogico` com `app_esperado` de um app baixado conferem só a janela, sem ler o texto da tela.
+  Testado com ADB simulado. Falta medir no aparelho.
+- KEYCODE_POWER fora da lista permitida.
+- Compatível com o APK 0.3.1.
+
 ## 0.4.0
 - Monitor de Windows com status, histórico de CPU, diagnóstico, quadros e vídeo.
 - Assistente local de cadastro por USB e validação do MCP por stdio.

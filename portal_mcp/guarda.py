@@ -83,7 +83,7 @@ _PADROES = [
         r"getprop [a-z][A-Za-z0-9_.]*",
         r"input tap \d{1,4} \d{1,4}",
         r"input swipe \d{1,4} \d{1,4} \d{1,4} \d{1,4} \d{1,5}",
-        r"input keyevent KEYCODE_[A-Z0-9_]+(?: KEYCODE_(?:FORWARD_)?DEL)*",
+        r"input keyevent KEYCODE_(?!POWER\b)[A-Z0-9_]+(?: KEYCODE_(?:FORWARD_)?DEL)*",
         r"am force-stop " + _PACOTE,
         r"cmd package resolve-activity --brief -c android\.intent\.category\.LAUNCHER " + _PACOTE,
     )
@@ -243,15 +243,81 @@ _RISCO = re.compile(
     r"|installupdate|restartnow|reiniciaragora|atualizaragora|updatenow"
 )
 
+# Texto visivel: por palavra inteira, para "Prof. Otavio" nao virar "fota". O espaco do padrao e opcional no texto.
+_ALVO = r"(?:sistema|dispositivo|aparelho|console|portal|tablet|telefone|celular|android|ps portal|playstation portal)"
+_TARGET = r"(?:system|device|phone|tablet|console|portal|android|ps portal|playstation portal)"
+_ARTIGO = r"(?: (?:o|os|a|as|do|da|de|deste|este|esse|seu|the|this|your))?"
+_RISCO_TEXTO = re.compile(
+    (
+        r"\b(?:"
+        # Restaurar e apagar
+        rf"factory (?:data )?(?:re(?:set|store)|default|settings)|master clear|hard reset|{_TARGET} (?:re)?initiali[sz]"
+        rf"|(?:reset|restore|wipe|erase|format|initiali[sz]e|re ?set ?up){_ARTIGO} {_TARGET}\b"
+        r"|reset(?: to)? (?:factory|default|all|everything|settings)|restore(?: to)?(?: the)? (?:factory|default)"
+        r"|(?:wipe|erase) (?:user |all |your )?(?:data|content|everything|all)|(?:erase|delete|clear) (?:all|everything|user data)"
+        rf"|(?:redefin|restaur|reset|formata|inicializa|reinicializa|apaga|limpa)\w*{_ARTIGO} {_ALVO}\b"
+        r"|(?:redefin|restaur|reset)\w*(?: (?:tudo|todas?|todos|as|os|para|a|o|ao|de))* (?:tudo|todas?|todos|config|padr|fabrica|ajustes|opcoes)"
+        r"|(?:apagar|excluir|limpar|remover) (?:tudo|todos|todas|(?:todos )?(?:os )?dados)"
+        r"|(?:padrao|padroes|config\w*|dados|estado|restauracao|redefinicao)(?: originais| original)? de fabrica"
+        # Atualizar o sistema
+        r"|fota\b|ota updat|(?:system|software|firmware|android|security)(?: software)? (?:updat|upgrad|version)|system software"
+        rf"|(?:update|upgrade){_ARTIGO} (?:system|software|firmware|android|device|console)"
+        r"|updater\b|updates? (?:now|available|ready)|(?:install|download)(?: the)?(?: new)? updat|download and install|install now"
+        r"|(?:update|install|upgrade) and (?:restart|reboot|shut ?down)|(?:restart|reboot)(?: now\b| (?:and|to) (?:update|install|upgrade))"
+        rf"|(?:atualiza|upgrade)\w*{_ARTIGO} (?:sistema|software|firmware|android|seguranca|dispositivo|aparelho|console)"
+        r"|software (?:do|de) sistema|(?:nova )?versao (?:do|de) (?:sistema|software|firmware)|atualizacao (?:disponivel|pronta)"
+        r"|(?:instalar|baixar)(?: a)?(?: nova)? atualizac|baixar e instalar|(?:instalar|atualizar|reiniciar) agora"
+        r"|(?:atualizar|instalar) e (?:reiniciar|desligar)|reiniciar (?:e|para) (?:atualizar|instalar|concluir)"
+        r")"
+    ).replace(" ", " ?")
+)
+# Sozinhas num botao ou titulo; dentro de uma frase sao comuns demais.
+_RISCO_SOZINHO = {
+    "reset", "resetar", "redefinir", "redefinicao", "inicializar", "inicializacao", "initialize", "initialise",
+    "initialization", "formatar", "format", "recovery", "modo de recuperacao", "recovery mode",
+}  # fmt: skip
+# Apps comuns de video: nao conseguem restaurar nem atualizar o sistema, e mostram titulos com qualquer palavra.
+# Aviso do Android por cima tem outro pacote e e recusado antes. Navegador fica de fora: abre pagina de roteador.
+_SO_VIDEO = {
+    "com.google.android.youtube",
+    "com.crunchyroll.crunchyroid",
+    "com.netflix.mediaclient",
+    "com.amazon.avod.thirdpartyclient",
+}
+# Instalados pelo usuario, mas mexem no sistema: nunca pelo caminho curto dos jogos.
+_MEXE_NO_SISTEMA = ("com.qhen", "com.topjohnwu.magisk", "me.weishu.kernelsu", "moe.shizuku", "com.kyozx.portalhome")
+_IDENTIFICADORES = {"package", "class", "resource-id"}
+
 
 def exige_tela(args: tuple[str, ...]) -> bool:
     return args[0] == "shell" and args[1].startswith(("input ", EIXO)) and args[1] not in _SAIDAS
 
 
+def so_controle(args: tuple[str, ...]) -> bool:
+    """Botao ou analogico de jogo, sem toque, tecla do sistema ou texto."""
+    return args[0] == "shell" and args[1].startswith((JOGO, EIXO))
+
+
+def pode_ser_jogo(nome: str) -> bool:
+    return not nome.startswith(_MEXE_NO_SISTEMA)
+
+
+_AVISO = "Entrada bloqueada em Configuracoes ou possivel restauracao/atualizacao. Use HOME ou BACK."
+
+
 def _verificar(valor: str) -> None:
+    """Nome de janela, pacote, classe ou id: vem tudo grudado, entao procura em qualquer ponto."""
     simples = unicodedata.normalize("NFKD", valor.casefold())
     if "com.android.settings" in simples or _RISCO.search(re.sub("[^a-z0-9]", "", simples)):
-        raise Bloqueado("Entrada bloqueada em Configuracoes ou possivel restauracao/atualizacao. Use HOME ou BACK.")
+        raise Bloqueado(_AVISO)
+
+
+def texto_de_risco(valor: str) -> bool:
+    """O que aparece escrito na tela: compara por palavras, sem acento."""
+    partes = unicodedata.normalize("NFKD", re.sub(r"(?<=[a-z])(?=[A-Z])", " ", valor))
+    sem_acento = "".join(c for c in partes if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    palavras = " ".join(re.findall(r"[a-z0-9]+", sem_acento.casefold()))
+    return palavras in _RISCO_SOZINHO or bool(_RISCO_TEXTO.search(palavras))
 
 
 def foco(janelas: str) -> tuple[str, str]:
@@ -275,8 +341,13 @@ def conferir_tela(xml: str, pacote_ativo: str, colar: bool = False) -> None:
     for no in raiz.iter("node"):
         if no.get("package") != pacote_ativo:
             raise Bloqueado("Entrada bloqueada: tela e janela nao conferem. Use HOME.")
-        for valor in no.attrib.values():
-            _verificar(valor)
+        for nome, valor in no.attrib.items():
+            if nome in _IDENTIFICADORES:
+                _verificar(valor)
+            elif "com.android.settings" in valor.casefold():
+                raise Bloqueado(_AVISO)
+            elif pacote_ativo not in _SO_VIDEO and texto_de_risco(valor):
+                raise Bloqueado(_AVISO)
 
     if colar:
         campos = [n for n in raiz.iter("node") if n.get("focused") == "true"]

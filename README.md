@@ -2,9 +2,9 @@
 
 Controle um PlayStation Portal com Android e Q-HEN pelo Claude Code. O servidor MCP roda no PC e usa ADB para ler a tela, abrir apps, enviar arquivos e consultar informações de vídeo. O projeto não instala Android nem Q-HEN.
 
-## Downloads da prévia 0.4.0
+## Downloads da prévia 0.5.0
 
-[Servidor e monitor para Windows](https://github.com/juliosflores/portal-mcp/releases/download/v0.4.0/portal-mcp-0.4.0.zip) · [APK opcional 0.3.1](https://github.com/juliosflores/portal-mcp/releases/download/v0.4.0/Portal-MCP-0.3.1.apk) · [Hashes SHA-256](https://github.com/juliosflores/portal-mcp/releases/download/v0.4.0/SHA256-0.4.0.txt)
+[Servidor e monitor para Windows](https://github.com/juliosflores/portal-mcp/releases/download/v0.5.0/portal-mcp-0.5.0.zip) · [APK opcional 0.3.1](https://github.com/juliosflores/portal-mcp/releases/download/v0.4.0/Portal-MCP-0.3.1.apk) · [Hashes SHA-256](https://github.com/juliosflores/portal-mcp/releases/download/v0.5.0/SHA256-0.5.0.txt)
 
 O APK é uma versão de teste assinada pelo projeto. Confira o SHA-256 antes de instalar. No PowerShell, use `Get-FileHash .\Portal-MCP-0.3.1.apk` e compare o resultado com o arquivo de hashes.
 
@@ -84,9 +84,9 @@ O painel exibe X/Y e Z/RZ recebidos. O MCP envia apenas X/Y, correspondentes ao 
 
 A leitura não mede a taxa original de um arquivo, a taxa do servidor de streaming ou a latência do controle. O Android pode não apresentar estatísticas úteis em certas camadas.
 
-## Limites da proteção na versão 0.4.0
+## Limites da proteção na versão 0.5.0
 
-O MCP bloqueia toques, gestos, digitação e teclas de ação em todo o app Configurações do Android. Em outros apps, procura sinais de restauração e atualização na janela, nos identificadores e nos textos em português e inglês. A entrada também é recusada se a janela mudar durante a leitura ou se a verificação falhar. Sem app de destino, HOME, BACK, WAKEUP e SLEEP continuam disponíveis. A pausa do painel também bloqueia essas teclas.
+O MCP bloqueia toques, gestos, digitação e teclas de ação em todo o app Configurações do Android. Em outros apps, procura sinais de restauração e atualização na janela, nos identificadores e nos textos em português e inglês. Nos apps YouTube, Crunchyroll, Netflix e Prime Video, os textos não contam, porque títulos podem ter qualquer palavra; janela e identificadores continuam valendo. `controle` e `analogico` com `app_esperado` de um app baixado conferem só a janela em foco, sem ler os textos. A entrada também é recusada se a janela mudar durante a leitura ou se a verificação falhar. Sem app de destino, HOME, BACK, WAKEUP e SLEEP continuam disponíveis. A pausa do painel também bloqueia essas teclas.
 
 A verificação acrescenta tempo a cada comando. Pode bloquear telas comuns e pode deixar passar avisos desenhados como imagem, em outros idiomas ou exibidos após a última leitura. Foi testada com ADB simulado. Acompanhe o uso e evite telas de manutenção. Instalar APKs, remover apps, reiniciar e ativar a depuração por Wi-Fi exigem confirmação no Windows em até 60 segundos. Sem janela ou sem resposta, o comando é recusado. A janela não impede automação por programas com controle da área de trabalho.
 

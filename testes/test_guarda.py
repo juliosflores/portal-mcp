@@ -146,3 +146,63 @@ def test_erro_no_eixo_nao_pode_ser_ocultado():
     for trecho in (guarda.RETORNO, guarda.CENTRO, "rc=$?", 'exit "$rc"'):
         with pytest.raises(guarda.Bloqueado):
             guarda.conferir(("shell", movimento.replace(trecho, "")))
+
+
+def _tela(valor, pacote="com.app.x", campo="text", dono=None):
+    from xml.sax.saxutils import quoteattr
+
+    xml = f'<hierarchy><node package="{dono or pacote}" {campo}={quoteattr(valor)} /></hierarchy>'
+    guarda.conferir_tela(xml, pacote)
+
+
+TELAS_DE_RISCO = [
+    # Ja eram bloqueadas na 0.4.0
+    "Factory reset", "FACTORY DATA RESET", "factoryReset", "Master clear", "Reset phone", "Reset device", "Reset to factory",
+    "Wipe data", "Wipe user data", "Erase all data", "Delete all", "Apagar tudo", "Apagar todos", "Apagar os dados", "Excluir todos",
+    "Restaurar o sistema", "Restaurar dispositivo", "Padrões de fábrica", "Padrão de fábrica", "Restauração de fábrica",
+    "Apagar dados", "Redefinir o dispositivo", "Redefinir tablet", "Configurações de fábrica", "Redefinição de fábrica",
+    "System update", "Software update", "Firmware update", "OTA update", "Update the system", "Updater", "FOTA", "System upgrade",
+    "System software update", "Atualização do sistema", "Atualização de sistema", "Atualizar o sistema", "Atualizar software",
+    "Atualizações do sistema", "Instalar atualização", "Install update", "Restart now", "Reiniciar agora", "Atualizar agora",
+    "Update now",
+    # Passavam na 0.4.0
+    "Redefinir tudo", "Redefinir", "Reset", "Reset all settings", "Redefinir configurações", "Redefinir todas as configurações",
+    "Inicializar", "Inicializar o PS Portal", "Initialize", "Initialize PS Portal", "Formatar", "Limpar tudo", "Restaurar configurações padrão",
+    "Restaurar padrão", "Restore default settings", "Instalar agora", "Baixar e instalar", "Download and install", "Atualizar e reiniciar",
+    "Update and restart", "Restart to update", "Reiniciar para atualizar", "Atualização disponível", "Software do sistema",
+    "Atualização de segurança", "Atualize o software do sistema do seu PS Portal", "Re\u00addefinir tudo", "Redefinir  TUDO!",
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("valor", TELAS_DE_RISCO)
+@pytest.mark.parametrize("campo", ["text", "content-desc", "hint"])
+def test_tela_de_risco_bloqueia(valor, campo):
+    with pytest.raises(guarda.Bloqueado):
+        _tela(valor, campo=campo)
+
+
+@pytest.mark.parametrize("valor", [
+    "Prof. Otávio explica", "Chef Otaviano", "Foto tirada", "Atualizado há 2 dias", "Formato do vídeo", "Informações do sistema",
+    "Atualizar", "Instalar", "Reiniciar fase", "Redefinir senha", "Limpar busca", "Inicialização rápida do jogo", "Pesquisar", "",
+])  # fmt: skip
+def test_palavra_comum_passa(valor):
+    _tela(valor)
+
+
+def test_titulo_de_video_passa_so_em_app_de_video():
+    titulo = "Como fazer factory reset no PS5"
+    _tela(titulo, "com.google.android.youtube")
+    for pacote in ("com.android.chrome", "com.app.x", "com.playstation.qlite.qmaster"):
+        with pytest.raises(guarda.Bloqueado):
+            _tela(titulo, pacote)
+
+
+@pytest.mark.parametrize("valor,campo,dono", [
+    ("Factory reset", "text", "android"),
+    ("com.sony.x:id/factory_reset", "resource-id", None),
+    ("com.sony.FotaActivity", "class", None),
+    ("com.android.settings", "text", None),
+])
+def test_app_de_video_nao_abre_brecha(valor, campo, dono):
+    with pytest.raises(guarda.Bloqueado):
+        _tela(valor, "com.google.android.youtube", campo, dono)

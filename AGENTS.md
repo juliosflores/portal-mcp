@@ -13,6 +13,10 @@ base (Apache-2.0); `portal_mcp/` e o nosso. O MCP roda no PC; o painel Android Ã
 - **So o aparelho do `serie.txt`** (fora do git). O PC tambem ve celulares; a base pegava o primeiro da lista.
 - **Botao do Q-HEN: painel aberto, um toque, conferir.** Com o painel fechado o Android guarda o toque e o entrega
   quando alguem abre o painel; dois toques se anulam. `setprop` direto e negado ao adb.
+- **Texto de risco** (`texto_de_risco`): comparar por palavra, nunca com tudo grudado. Palavra nova entra em `TELAS_DE_RISCO`
+  nos testes. So app que apenas mostra video entra em `_SO_VIDEO`; navegador nao, porque abre pagina de roteador.
+- **Atalho dos jogos** (`_jogo_direto`): so botao e analogico, app baixado e declarado em `app_esperado`. Toque, tecla e texto
+  sempre leem a tela. App que mexe no sistema (Q-HEN, Magisk) entra em `_MEXE_NO_SISTEMA`.
 - **Nao repetir acao que falhou no meio**: pode ter acontecido. Olhar a tela antes.
 - Nao usar `adb kill-server` nem `root`: derruba as outras sessoes e a conexao sem fio.
 - Avisar o dono antes de tomar a tela: ele pode estar vendo video.

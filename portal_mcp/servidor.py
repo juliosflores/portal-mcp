@@ -289,7 +289,8 @@ def criar(portal: Portal) -> MCPServer:
     def controle(botoes: list[str], duracao_ms: int = 120, app_esperado: str | None = None) -> str:
         """Segura 1 a 4 botões simultâneos por 20 a 2000 ms. Ex.: ["L1","A"], ["UP","RIGHT"].
         A, B, X, Y, L1, L2, R1, R2, START, SELECT, THUMBL, THUMBR, UP, DOWN, LEFT, RIGHT.
-        app_esperado: nome exato do pacote Android.
+        app_esperado: nome exato do pacote Android. Informe sempre em jogos: app baixado dispensa a leitura da tela e fica
+        bem mais rápido.
         A resposta confirma o envio pelo Android. Alguns jogos exigem um controle físico."""
         with portal.alvo(app_esperado):
             saida = portal.shell(guarda.controle(botoes, duracao_ms))
@@ -303,7 +304,7 @@ def criar(portal: Portal) -> MCPServer:
     ) -> str:
         """Move o analógico esquerdo experimental por 40 a 1500 ms e volta ao centro.
         Eixos de -100 a 100. Direita = X positivo, cima = Y negativo. (0,0) centraliza.
-        app_esperado: nome exato do pacote Android.
+        app_esperado: nome exato do pacote Android. Informe sempre em jogos, fica bem mais rápido.
         Botões opcionais durante o movimento. O intervalo total inclui latência extra do Android.
         Teste no treino antes: alguns apps só aceitam controles físicos."""
         with portal.alvo(app_esperado):

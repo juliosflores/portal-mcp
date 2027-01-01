@@ -78,6 +78,7 @@ class Portal(AdbDevice):
         self._esperado: str | None = None
         self._janela_digitacao: str | None = None
         self._digitando = False
+        self._jogos: set[str] = set()
 
     # --- conexao -----------------------------------------------------------------------------------------------
 
@@ -217,11 +218,12 @@ class Portal(AdbDevice):
                     else:
                         antes, pacote = guarda.foco(self.shell("dumpsys window"))
                         self._conferir_destino(antes, pacote)
-                        xml = self.shell(guarda.LER_TELA)
+                        xml = None if self._jogo_direto(args, pacote) else self.shell(guarda.LER_TELA)
                     campo = colar or args[1].startswith(("input text ", "input keyevent KEYCODE_MOVE_END"))
                     if self._digitando and args[1] == "input keyevent KEYCODE_ENTER":
                         campo = True
-                    guarda.conferir_tela(xml, pacote, campo)
+                    if xml is not None:
+                        guarda.conferir_tela(xml, pacote, campo)
                     if self._painel and not colar:
                         self._consultar_painel(args)
                     if colar:
@@ -251,6 +253,17 @@ class Portal(AdbDevice):
                     raise
                 self.serial = None
                 raise DeviceError(f"o Portal saiu da conexao no meio ({erro}). Confira a tela antes de repetir.") from erro
+
+    def _jogo_direto(self, args: tuple[str, ...], pacote: str) -> bool:
+        """Controle num app baixado e declarado em app_esperado: basta conferir a janela, sem ler o texto (2,5 s).
+
+        App baixado nao restaura nem atualiza o sistema, e aviso do Android por cima troca a janela em foco.
+        """
+        if not guarda.so_controle(args) or self._esperado != pacote or not guarda.pode_ser_jogo(pacote):
+            return False
+        if pacote not in self._jogos and pacote in self.instalados():
+            self._jogos.add(pacote)
+        return pacote in self._jogos
 
     def ui_dump(self) -> str:
         # Não sobrescreve arquivos em /sdcard, inclusive durante snapshots.
