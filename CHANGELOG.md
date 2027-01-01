@@ -27,6 +27,8 @@
 - Botão de idioma no topo: dez idiomas ou o mesmo do Portal. Testado no Portal em inglês e português.
 - Tela Bateria e cabo: watts entrando ou saindo agora, média, gráfico e quantas vezes o carregador caiu. Ainda não vista no Portal.
 - Teste de som: cada lado toca um som mais fácil de localizar, com a luz do mesmo lado, e "É estéreo?" mostra se o aparelho junta os dois.
+- MCP: o toque deixa de ser recusado em menu suspenso de app comum, como "Mais opções" do Chiaki. Vale quando o Android diz o dono do menu e a
+  tela onde ele está preso; menu das Configurações, de atualização ou sem dono claro segue recusado. Falta conferir num menu real.
 - MCP: `criar_pasta` e `mover_arquivo`, testados no Portal. `ps5_na_rede` diz se o PS5 está ligado ou em repouso e `abrir_link` abre um
   vídeo direto. Testados com um PS5 ligado e com o YouTube.
 - Guia curto para trocar ○ e ✕ em `docs/botoes.md`.

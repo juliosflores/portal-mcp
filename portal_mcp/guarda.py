@@ -492,16 +492,30 @@ def texto_de_risco(valor: str) -> bool:
     return palavras in _RISCO_SOZINHO or bool(_RISCO_TEXTO.search(palavras))
 
 
+def _tela_do_menu(janelas: str, menu: str) -> str:
+    """A tela onde um menu suspenso esta preso. O titulo do menu nao diz o app, e o pacote sozinho esconderia
+    uma tela de atualizacao por tras: valem os dois, e so quando batem. Na duvida, volta o menu e a trava recusa."""
+    blocos = re.findall(r"^  Window #\d+ " + re.escape(menu) + r":\n((?:    .*\n?)*)", janelas, re.M)
+    if len(blocos) != 1:
+        return menu
+    donos = re.findall(r"^    mOwnerUid=\d+ .*\bpackage=(\S+) appop=NONE\s*$", blocos[0], re.M)
+    telas = re.findall(r"^    mParentWindow=(Window\{\S+ u\d+ (" + _PACOTE + r")/[^}\s]+\})(?: .*)?$", blocos[0], re.M)
+    return telas[0][0] if len(donos) == len(telas) == 1 and donos[0] == telas[0][1] else menu
+
+
 def foco(janelas: str) -> tuple[str, str]:
     """Uma unica janela identificavel. Mantenha o identificador para detectar transicoes."""
     ativos = re.findall(r"^\s*mCurrentFocus=(.*)$", janelas, re.M)
     if len(ativos) == 1 and re.fullmatch(r"Window\{\S+ u\d+ NotificationShade\}\s*", ativos[0]):
         raise Bloqueado("Tela bloqueada ou painel de avisos aberto. Use a tecla WAKEUP ou peca ao dono para destravar.")
-    if len(ativos) != 1 or not (m := re.fullmatch(r"Window\{\S+ u\d+ (" + _PACOTE + r")/[^}]+\}\s*", ativos[0])):
+    tela = ativos[0] if len(ativos) == 1 else ""
+    if re.fullmatch(r"Window\{\S+ u\d+ PopupWindow:[0-9a-f]+\}\s*", tela):
+        tela = _tela_do_menu(janelas, tela.strip())
+    if not (m := re.fullmatch(r"Window\{\S+ u\d+ (" + _PACOTE + r")/[^}]+\}\s*", tela)):
         raise Bloqueado("Entrada bloqueada: janela desconhecida. Confira a tela ou use HOME.")
-    if m[1] == PAINEL and ativos[0].split(" ", 2)[-1].strip() not in {TREINO + "}", f"{PAINEL}/{PAINEL}.Treino}}"}:
+    if m[1] == PAINEL and tela.split(" ", 2)[-1].strip() not in {TREINO + "}", f"{PAINEL}/{PAINEL}.Treino}}"}:
         raise Bloqueado("O painel só aceita controle local.")
-    _verificar(ativos[0])
+    _verificar(tela)
     return ativos[0], m[1]
 
 

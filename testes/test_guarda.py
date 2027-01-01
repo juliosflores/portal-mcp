@@ -66,6 +66,46 @@ def test_foco_desconhecido(valor):
         guarda.foco(valor)
 
 
+def _menu(pacote="com.metallic.chiaki", tela="com.metallic.chiaki/com.metallic.chiaki.main.MainActivity", appop="NONE"):
+    """Mesmo formato do dumpsys do Portal; a linha mParentWindow ainda precisa ser conferida com um menu aberto."""
+    return (
+        "  Window #6 Window{5ea8bb6 u0 InputMethod}:\n"
+        "    mOwnerUid=10068 showForAllUsers=false package=com.android.inputmethod.latin appop=NONE\n"
+        "  Window #7 Window{aa11bb2 u0 PopupWindow:c0ffee1}:\n"
+        "    mDisplayId=0 mSession=Session{2077d35 2553:u0a10103} mClient=android.os.BinderProxy@3d665cf\n"
+        f"    mOwnerUid=10103 showForAllUsers=false package={pacote} appop={appop}\n"
+        "    mAttrs={(1500,42)(420x300) gr=TOP START CENTER sim={adjust=pan} ty=APPLICATION_SUB_PANEL fmt=TRANSLUCENT\n"
+        "      fl=LAYOUT_NO_LIMITS SPLIT_TOUCH HARDWARE_ACCELERATED}\n"
+        f"    mParentWindow=Window{{53fb7b1 u0 {tela}}} mLayoutAttached=true\n"
+        f"  Window #8 Window{{53fb7b1 u0 {tela}}}:\n"
+        f"    mOwnerUid=10103 showForAllUsers=false package={pacote} appop=NONE\n"
+        "  mCurrentFocus=Window{aa11bb2 u0 PopupWindow:c0ffee1}\n"
+    )
+
+
+def test_menu_de_app_comum_e_do_app():
+    janela, pacote = guarda.foco(_menu())
+    assert pacote == "com.metallic.chiaki"
+    assert "PopupWindow:c0ffee1" in janela  # fechar o menu conta como mudanca de janela
+
+
+@pytest.mark.parametrize("janelas", [
+    _menu("com.android.settings", "com.android.settings/com.android.settings.SubSettings"),
+    _menu("com.google.android.gms", "com.google.android.gms/com.google.android.gms.update.SystemUpdateActivity"),
+    _menu("com.android.systemui", "NotificationShade"),
+    _menu(guarda.PAINEL, f"{guarda.PAINEL}/{guarda.PAINEL}.Painel"),
+    _menu("com.outro.app"),
+    _menu(appop="SYSTEM_ALERT_WINDOW"),
+    _menu().replace("    mParentWindow=", "    mOutra="),
+    _menu().replace("package=com.metallic.chiaki", "package=null"),
+    _menu() + _menu().split("  mCurrentFocus")[0],
+    "  mCurrentFocus=Window{aa11bb2 u0 PopupWindow:c0ffee1}\n",
+])
+def test_menu_proibido_ou_sem_dono_claro(janelas):
+    with pytest.raises(guarda.Bloqueado):
+        guarda.foco(janelas)
+
+
 @pytest.mark.parametrize("cmd", [guarda.DESCOBRIR, *guarda.CANAL.values()])
 def test_canal_fechado(cmd):
     guarda.conferir(("shell", cmd))
