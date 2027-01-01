@@ -1,17 +1,23 @@
-# Instalar com o Claude
+# Instalar
 
 [English](INSTALL.md)
 
-Para pessoas: abra o Claude Code no Windows e cole isto.
+## Com dois cliques
+1. Baixe o projeto e **extraia o ZIP inteiro** em Documentos. Abrir o arquivo de dentro do ZIP não funciona.
+2. Dê dois cliques em `Instalar.cmd`. Na primeira vez ele baixa o que falta e demora um pouco.
+3. Siga a janela. Ela acha o Portal no cabo sozinha e, se algo faltar, diz o que fazer.
+4. O Windows pergunta se pode instalar o app: clique em **Sim** em até 60 segundos.
+
+O Claude é opcional. Pode rodar de novo quando quiser: o que já está pronto é mantido.
+Se o Windows bloquear o arquivo, não desligue a proteção: copie o APK para o Portal e abra por lá.
+
+## Com o Claude
+Abra o Claude Code no Windows e cole isto.
 
 > Leia https://github.com/juliosflores/portal-mcp/blob/main/INSTALAR.md e instale o Portal MCP para mim.
 
-Sem o Claude: baixe o projeto, extraia numa pasta que não vai sair do lugar e dê dois cliques em `Instalar.cmd`.
-Abre uma janela com botões: ela baixa o que falta, acha o Portal no cabo e instala o app. O Claude é opcional.
-Se o Windows bloquear o arquivo, não desligue a proteção: copie o APK para o Portal e abra por lá.
-
 ## O que precisa antes
-- Windows 10 ou 11 e o Claude Code.
+- Windows 10 ou 11. O Claude Code só é preciso para usar com o Claude.
 - Um PlayStation Portal que **já tenha** Android com Q-HEN. Este projeto não instala nenhum dos dois.
 - Um cabo USB-C, com a depuração USB ligada no Portal.
 

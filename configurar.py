@@ -15,6 +15,14 @@ from portal_mcp import __version__
 from portal_mcp.portal import RAIZ, Portal, achar_adb
 
 
+class Falta(ValueError):
+    """Motivo para mostrar a pessoa, nas duas linguas; quem mostra escolhe."""
+
+    def __init__(self, portugues: str, ingles: str) -> None:
+        super().__init__(portugues)
+        self.ingles = ingles
+
+
 def candidato_usb(lista: str) -> str:
     prontos = []
     for linha in lista.splitlines():
@@ -25,7 +33,10 @@ def candidato_usb(lista: str) -> str:
         if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{2,127}", campos[0]) and not campos[0].startswith("adb-"):
             prontos.append(campos[0])
     if len(prontos) != 1:
-        raise ValueError("Conecte exatamente um Portal autorizado por USB-C e confira a depuração USB.")
+        raise Falta(
+            "Conecte exatamente um Portal autorizado por USB-C e confira a depuração USB.",
+            "Connect exactly one authorized Portal over USB-C and check USB debugging.",
+        )
     return prontos[0]
 
 
@@ -50,12 +61,18 @@ def situacao_usb(lista: str) -> str:
 
 def vincular(destino: Path) -> None:
     if destino.exists() or os.environ.get("PORTAL_SERIE"):
-        raise ValueError("Já existe um cadastro. Use o diagnóstico sem --vincular. Nada foi substituído.")
+        raise Falta(
+            "Já existe um cadastro. Use o diagnóstico sem --vincular. Nada foi substituído.",
+            "A Portal is already registered. Run the check without --vincular. Nothing was replaced.",
+        )
     portal = Portal(achar_adb())
     serie = candidato_usb(portal._adb_geral("devices", "-l"))
     portal.serie = serie
     if not portal._e_o_portal(serie):
-        raise ValueError("A identidade do Portal não foi confirmada. Nada foi gravado.")
+        raise Falta(
+            "A identidade do Portal não foi confirmada. Nada foi gravado. Tire o cabo, ligue de novo e repita.",
+            "The Portal's identity was not confirmed. Nothing was saved. Unplug the cable, plug it back in and try again.",
+        )
     with destino.open("x", encoding="utf-8") as arquivo:
         arquivo.write(serie + "\n")
     print("Um Portal foi vinculado. Mantenha serie.txt privado.")

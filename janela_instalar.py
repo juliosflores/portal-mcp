@@ -3,9 +3,9 @@
 import contextlib
 import ctypes
 import io
-import os
 import queue
 import re
+import subprocess
 import sys
 import threading
 import tkinter as tk
@@ -13,8 +13,7 @@ import webbrowser
 
 import configurar
 import instalar
-from android_pilot.device import DeviceError
-from portal_mcp.portal import RAIZ, Portal, achar_adb
+from portal_mcp.portal import RAIZ
 
 FUNDO, CAIXA, AZUL, CLARO, CINZA, VERDE, AMBAR = (
     "#0a0f18",
@@ -25,37 +24,14 @@ FUNDO, CAIXA, AZUL, CLARO, CINZA, VERDE, AMBAR = (
     "#35d39a",
     "#ffc36d",
 )
-fala = instalar.fala
+fala, olhar_usb = instalar.fala, instalar.olhar_usb
 
 
-def _faltas() -> dict[str, str]:
-    return {
-        "vazio": fala(
-            "Procurando. O botão USB Hub tem que mostrar USB-C. Se já mostra, troque o cabo: alguns só carregam.",
-            "Looking for it. The USB Hub tile must say USB-C. If it does, try another cable: some only charge.",
-        ),
-        "permitir": fala(
-            "Achei um aparelho esperando permissão. Olhe a tela do Portal e toque em Permitir.",
-            "A device is waiting for permission. Look at the Portal screen and tap Allow.",
-        ),
-        "offline": fala(
-            "O Portal não respondeu. Tire o cabo, espere 5 segundos e ligue de novo.",
-            "The Portal did not answer. Unplug the cable, wait 5 seconds and plug it back in.",
-        ),
-        "outro": fala(
-            "Achei outro aparelho, mas não o Portal. Não vou mexer nele.",
-            "I found another device, not the Portal. I will leave it alone.",
-        ),
-        "dois": fala("Há dois Portals no cabo. Deixe só um.", "Two Portals are plugged in. Leave only one."),
-        "adb": fala("O ADB não respondeu. Vou tentar de novo.", "ADB did not answer. Trying again."),
-    }
+class _SemJanelaPreta(subprocess.Popen):
+    """A janela roda sem console. Sem isto, cada consulta ao ADB abriria uma janela preta, a cada 2 segundos."""
 
-
-def olhar_usb() -> str:
-    try:
-        return configurar.situacao_usb(Portal(achar_adb())._adb_geral("devices", "-l"))
-    except (DeviceError, OSError):
-        return "adb"
+    def __init__(self, *args, creationflags: int = 0, **kwargs) -> None:
+        super().__init__(*args, creationflags=creationflags | subprocess.CREATE_NO_WINDOW, **kwargs)
 
 
 def motivo(texto: str) -> str:
@@ -70,25 +46,27 @@ def _caixa_do_windows(texto: str, sim: bool) -> bool:
 
 class Janela:
     def __init__(self, raiz: tk.Tk) -> None:
-        self.raiz, self.fila, self.vez = raiz, queue.SimpleQueue(), 0
+        self.raiz, self.fila, self.vez, self.ocupado = raiz, queue.SimpleQueue(), 0, False
         self.com_claude = tk.BooleanVar(raiz, False)
         raiz.title("Portal MCP")
-        raiz.configure(bg=FUNDO, padx=36, pady=28)
+        # Medidas em pontos ("p"), como as letras: em pixels o texto era cortado com a tela em 125% ou 150%.
+        raiz.configure(bg=FUNDO, padx="27p", pady="21p")
+        raiz.protocol("WM_DELETE_WINDOW", self.fechar)
         raiz.resizable(False, False)
         self.foto = tk.PhotoImage(master=raiz, file=str(RAIZ / "painel/arte/icone-pequeno.png")).subsample(2)
         raiz.iconphoto(True, self.foto)
         topo = tk.Frame(raiz, bg=FUNDO)
         topo.pack(anchor="w")
-        tk.Label(topo, image=self.foto, bg=FUNDO).pack(side="left", padx=(0, 18))
-        self.titulo = tk.Label(topo, bg=FUNDO, fg=CLARO, font=("Segoe UI Semibold", 20), wraplength=520, justify="left")
+        tk.Label(topo, image=self.foto, bg=FUNDO).pack(side="left", padx=("0p", "14p"))
+        self.titulo = tk.Label(topo, bg=FUNDO, fg=CLARO, font=("Segoe UI Semibold", 20), wraplength="380p", justify="left")
         self.titulo.pack(side="left")
-        self.corpo = tk.Frame(raiz, bg=FUNDO, width=640, height=250)
-        self.corpo.pack(fill="both", expand=True, pady=(20, 0))
+        self.corpo = tk.Frame(raiz, bg=FUNDO, width="480p", height="195p")
+        self.corpo.pack(fill="both", expand=True, pady=("15p", "0p"))
         self.corpo.pack_propagate(False)
         self.estado = tk.Label(
-            raiz, bg=FUNDO, fg=CINZA, font=("Segoe UI", 11), wraplength=640, justify="left", height=3, anchor="w"
+            raiz, bg=FUNDO, fg=CINZA, font=("Segoe UI", 11), wraplength="480p", justify="left", height=4, anchor="w"
         )
-        self.estado.pack(fill="x", pady=(6, 10))
+        self.estado.pack(fill="x", pady=("4p", "8p"))
         self.botoes = tk.Frame(raiz, bg=FUNDO)
         self.botoes.pack(fill="x")
         raiz.after(100, self._ouvir)
@@ -103,17 +81,17 @@ class Janela:
         self.avisar("")
         for texto in textos:
             tk.Label(
-                self.corpo, text=texto, bg=FUNDO, fg=CLARO, font=("Segoe UI", 12), wraplength=630, justify="left"
-            ).pack(anchor="w", pady=5)
+                self.corpo, text=texto, bg=FUNDO, fg=CLARO, font=("Segoe UI", 12), wraplength="472p", justify="left"
+            ).pack(anchor="w", pady="4p")
 
     def botao(self, texto: str, acao, principal: bool = True) -> tk.Button:
         cor = AZUL if principal else CAIXA
         b = tk.Button(
             self.botoes, text=texto, command=acao, bg=cor, fg=CLARO, activebackground="#4b93f0", activeforeground=CLARO,
-            disabledforeground="#8b97aa", relief="flat", bd=0, padx=24, pady=10, font=("Segoe UI Semibold", 12), cursor="hand2",
+            disabledforeground="#8b97aa", relief="flat", bd=0, padx="18p", pady="7p", font=("Segoe UI Semibold", 12), cursor="hand2",
             highlightthickness=2, highlightbackground=FUNDO, highlightcolor=CLARO,
         )  # fmt: skip
-        b.pack(side="right", padx=(12, 0))
+        b.pack(side="right", padx=("9p", "0p"))
         if principal:
             b.focus_set()
             b.bind("<Return>", lambda _: b.invoke())
@@ -133,25 +111,34 @@ class Janela:
                     resultado = trabalho()
             except Exception as erro:  # a janela nao tem console: o erro precisa aparecer nela
                 resultado = None
-                escrito.write(f"\n[falta] {erro if isinstance(erro, ValueError) else type(erro).__name__}\n")
+                escrito.write(f"\n[falta] {instalar.explicar(erro)}\n")
             self.fila.put((vez, depois, resultado, escrito.getvalue()))
 
         threading.Thread(target=roda, daemon=True).start()
 
     def _ouvir(self) -> None:
+        self.raiz.after(100, self._ouvir)  # antes do trabalho: um erro nele nao pode deixar a janela surda
         with contextlib.suppress(queue.Empty):
             while True:
                 vez, depois, resultado, texto = self.fila.get_nowait()
                 if vez == self.vez:
                     depois(resultado, texto)
-        self.raiz.after(100, self._ouvir)
+
+    def fechar(self) -> None:
+        """Fechar no meio da instalacao deixaria a pergunta do Windows aberta, sem esta janela para contar o resultado."""
+        if not self.ocupado or _caixa_do_windows(
+            fala("Ainda estou trabalhando. Fechar mesmo assim?", "Still working. Close anyway?"), False
+        ):
+            self.raiz.destroy()
 
     def passo(self, botao: tk.Button, ocupado: str, trabalho, seguinte) -> None:
         """Um botao que trabalha: avanca se deu certo, ou diz o motivo e deixa tentar de novo."""
         botao["state"] = "disabled"
+        self.ocupado = True
         self.avisar(ocupado)
 
         def depois(ok, texto):
+            self.ocupado = False
             if ok:
                 seguinte()
             else:
@@ -175,7 +162,7 @@ class Janela:
             self.corpo, text=fala("Usar também com o Claude Code neste PC", "Also use it with Claude Code on this PC"),
             variable=self.com_claude, bg=FUNDO, fg=CLARO, selectcolor=CAIXA, activebackground=FUNDO, activeforeground=CLARO,
             font=("Segoe UI", 12),
-        ).pack(anchor="w", pady=(8, 0))  # fmt: skip
+        ).pack(anchor="w", pady=("6p", "0p"))  # fmt: skip
         self.avisar(
             fala(
                 f"Pasta: {RAIZ}\nCom o Claude, não mude esta pasta de lugar depois.",
@@ -207,7 +194,7 @@ class Janela:
         self.botao(fala("Ler os termos", "Read the terms"), lambda: webbrowser.open(instalar.ADB_TERMOS), False)
 
     def portal(self) -> None:
-        if (RAIZ / "serie.txt").exists() or os.environ.get("PORTAL_SERIE"):
+        if instalar.cadastrado():
             self.app()
             return
         self.tela(
@@ -220,27 +207,28 @@ class Janela:
             ),
             fala("4.  Se o Portal perguntar, toque em Permitir.", "4.  If the Portal asks, tap Allow."),
         )
-        b = self.botao(
-            fala("Usar este Portal", "Use this Portal"),
-            lambda: self.passo(
-                b,
-                fala("Conferindo...", "Checking..."),
-                lambda: configurar.vincular(RAIZ / "serie.txt") or True,
-                self.app,
-            ),
-        )
-        b["state"] = "disabled"
-        faltas = _faltas()
+        faltas = instalar.faltas()
+
+        def achou():
+            self.app()
+            self.avisar(fala("PlayStation Portal encontrado.", "PlayStation Portal found."), VERDE)
 
         def chegou(situacao, _):
-            if situacao == "pronto":
-                b["state"] = "normal"
-                b.focus_set()
-                self.avisar(fala("PlayStation Portal encontrado.", "PlayStation Portal found."), VERDE)
+            if situacao == "pronto":  # so ha um Portal no cabo: segue sozinho, sem mais um clique
+                b = self.botao(fala("Tentar de novo", "Try again"), lambda: usar(b))
+                usar(b)
                 return
             self.avisar(faltas.get(situacao, faltas["adb"]), CINZA if situacao == "vazio" else AMBAR)
             vez = self.vez
             self.raiz.after(2000, lambda: vez == self.vez and self.fazer(olhar_usb, chegou))
+
+        def usar(b):
+            self.passo(
+                b,
+                fala("Achei. Conferindo...", "Found it. Checking..."),
+                lambda: configurar.vincular(RAIZ / "serie.txt") or True,
+                achou,
+            )
 
         self.avisar(faltas["vazio"])
         self.fazer(olhar_usb, chegou)
@@ -252,7 +240,10 @@ class Janela:
                 "Vai abrir uma janela do Windows perguntando se pode instalar. Você tem 60 segundos: clique em Sim.",
                 "Windows will ask if it may install. You have 60 seconds: click Yes.",
             ),
-            fala("Deixe o Portal ligado e com a tela desbloqueada.", "Keep the Portal on and unlocked."),
+            fala(
+                "Deixe o Portal ligado, com a tela desbloqueada, no cabo e com o USB Hub em USB-C.",
+                "Keep the Portal on and unlocked, on the cable, with USB Hub on USB-C.",
+            ),
         )
         b = self.botao(
             fala("Instalar o app", "Install the app"),
@@ -303,7 +294,20 @@ class Janela:
         self.botao(fala("Fechar", "Close"), self.raiz.destroy)
 
 
+def ja_aberta() -> bool:
+    """Dois cliques de novo trazem a janela que ja existe, em vez de instalar em dobro. O Windows solta a marca no fim."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW(None, False, "Local\\PortalMCP-instalador")
+    if ctypes.get_last_error() != 183:  # ERROR_ALREADY_EXISTS
+        return False
+    ctypes.windll.user32.SetForegroundWindow(ctypes.windll.user32.FindWindowW("TkTopLevel", "Portal MCP"))
+    return True
+
+
 def main() -> None:
+    if ja_aberta():
+        return
+    subprocess.Popen = _SemJanelaPreta
     instalar.perguntar = _caixa_do_windows
     with contextlib.suppress(OSError, AttributeError):
         ctypes.windll.shcore.SetProcessDpiAwareness(1)

@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import ctypes
 import hashlib
+import http.client
 import io
 import os
 import re
@@ -11,6 +12,8 @@ import shutil
 import socket
 import subprocess
 import sys
+import unicodedata
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -20,7 +23,7 @@ from mcp.client.stdio import stdio_client
 
 import configurar
 from android_pilot.device import DeviceError
-from portal_mcp.portal import RAIZ, achar_adb
+from portal_mcp.portal import RAIZ, Portal, achar_adb
 
 # O app publicado. Trocar os tres juntos a cada versao nova.
 APK_NOME = "Portal-MCP-1.0.0.apk"
@@ -40,6 +43,70 @@ def fala(portugues: str, ingles: str) -> str:
     return portugues if PORTUGUES else ingles
 
 
+def explicar(erro: BaseException) -> str:
+    """Erro que ninguem previu, com uma frase que diz o que fazer. Nunca mostra o texto cru: pode ter dado pessoal."""
+    if isinstance(erro, configurar.Falta):
+        return fala(str(erro), erro.ingles)
+    if isinstance(erro, DeviceError):
+        return faltas()["adb"]
+    if isinstance(erro, OSError) and erro.filename:
+        pasta = Path(os.fsdecode(erro.filename)).parent
+        return fala(
+            f"Não consegui gravar em {pasta}. Veja se há espaço no disco, ou mova a pasta do programa para Documentos.",
+            f"I could not write to {pasta}. Check the disk space, or move the program folder to Documents.",
+        )
+    return fala(
+        f"Algo falhou ({type(erro).__name__}). Feche, abra o Instalar.cmd e tente de novo.",
+        f"Something failed ({type(erro).__name__}). Close this, open Instalar.cmd and try again.",
+    )
+
+
+def faltas() -> dict[str, str]:
+    """O que dizer em cada `configurar.situacao_usb`."""
+    return {
+        "vazio": fala(
+            "Ainda não achei o Portal. O botão USB Hub tem que mostrar USB-C. Se já mostra, troque o cabo: alguns só carregam.",
+            "No Portal yet. The USB Hub tile must say USB-C. If it does, try another cable: some only charge.",
+        ),
+        "permitir": fala(
+            "Falta a permissão. Olhe a tela do Portal e toque em Permitir. Não apareceu nada? Tire o cabo e ligue de novo. "
+            "Se for um celular, tire-o do PC.",
+            "Permission is missing. Look at the Portal screen and tap Allow. Nothing there? Unplug the cable and plug it "
+            "back in. If it is a phone, unplug it from the PC.",
+        ),
+        "offline": fala(
+            "O Portal não respondeu. Tire o cabo, espere 5 segundos e ligue de novo.",
+            "The Portal did not answer. Unplug the cable, wait 5 seconds and plug it back in.",
+        ),
+        "outro": fala(
+            "Achei outro aparelho, e não vou mexer nele. Falta o Portal: ligue o cabo nele e deixe o USB Hub em USB-C.",
+            "I found another device and will leave it alone. The Portal is missing: plug it in and set USB Hub to USB-C.",
+        ),
+        "dois": fala("Há dois Portals no cabo. Deixe só um.", "Two Portals are plugged in. Leave only one."),
+        "adb": fala(
+            "O ADB não respondeu. Espere um pouco; se continuar, reinicie o PC e abra o Instalar.cmd de novo.",
+            "ADB did not answer. Wait a moment; if it goes on, restart the PC and open Instalar.cmd again.",
+        ),
+    }
+
+
+def olhar_usb() -> str:
+    try:
+        return configurar.situacao_usb(Portal(achar_adb())._adb_geral("devices", "-l"))
+    except (DeviceError, OSError):
+        return "adb"
+
+
+def cadastrado() -> bool:
+    return (RAIZ / "serie.txt").exists() or bool(os.environ.get("PORTAL_SERIE"))
+
+
+def python_com_console() -> str:
+    """A janela roda no pythonw. Com ele no servidor, cada comando do ADB abriria uma janela preta na tela."""
+    python = Path(sys.executable).with_name("python.exe")
+    return str(python) if python.is_file() else sys.executable
+
+
 def perguntar(texto: str, sim: bool) -> bool:
     """`sim` vem do --sim. Sem ninguem no teclado, a resposta e nao."""
     if sim:
@@ -57,18 +124,29 @@ def baixar(url: str, sha256: str) -> bytes | None:
     try:
         with urllib.request.urlopen(url, timeout=60) as resposta:
             dados = resposta.read(40_000_000)
-    except OSError:
+            if getattr(resposta, "length", None):  # a conexao caiu no meio: o read nao avisa
+                raise OSError
+    except urllib.error.HTTPError as erro:
         print(
             fala(
-                "[falta] Não consegui baixar. Confira a internet.", "[missing] Download failed. Check your connection."
+                f"[falta] O site recusou o download (erro {erro.code}). Tente de novo mais tarde.",
+                f"[missing] The site refused the download (error {erro.code}). Try again later.",
+            )
+        )
+        return None
+    except (OSError, http.client.HTTPException):
+        print(
+            fala(
+                "[falta] Não consegui baixar. Confira a internet e a data do PC, e tente de novo.",
+                "[missing] Download failed. Check the internet and the PC's date, then try again.",
             )
         )
         return None
     if hashlib.sha256(dados).hexdigest() != sha256:
         print(
             fala(
-                "[falta] O arquivo baixado não confere com o publicado. Joguei fora.",
-                "[missing] The downloaded file does not match the published one. I threw it away.",
+                "[falta] O arquivo baixado não confere com o publicado. Joguei fora. Tente de novo; se repetir, baixe a versão nova do programa.",
+                "[missing] The downloaded file does not match the published one. I threw it away. Try again; if it repeats, get the newest version of this program.",
             )
         )
         return None
@@ -96,8 +174,8 @@ def preparar_adb(sim: bool) -> bool:
     if outro_adb():
         print(
             fala(
-                "[falta] Outro programa de Android está aberto com um ADB diferente. Feche-o e tente de novo.",
-                "[missing] Another Android program is running a different ADB. Close it and try again.",
+                "[falta] Outro programa de Android está usando um ADB diferente. Feche-o e tente de novo. Se continuar, reinicie o PC.",
+                "[missing] Another Android program is running a different ADB. Close it and try again. If it goes on, restart the PC.",
             )
         )
         return False
@@ -116,7 +194,8 @@ def preparar_adb(sim: bool) -> bool:
     if not dados:
         return False
     with zipfile.ZipFile(io.BytesIO(dados)) as z:
-        z.extractall(RAIZ / "ferramentas")
+        # O adb.exe por ultimo: se alguem fechar no meio, a falta dele faz baixar de novo.
+        z.extractall(RAIZ / "ferramentas", sorted(z.namelist(), key=lambda n: n.endswith("/adb.exe")))
     print(fala("[ok] ADB pronto, dentro desta pasta.", "[ok] ADB ready, inside this folder."))
     return True
 
@@ -130,18 +209,26 @@ def _desta_pasta(saida: str) -> bool:
         return False
 
 
+def achar_claude() -> str | None:
+    """Claude recem-instalado ainda nao esta no PATH de quem ja estava aberto."""
+    if achado := shutil.which("claude"):
+        return achado
+    lugares = (Path.home() / ".local/bin/claude.exe", Path(os.environ.get("APPDATA", "")) / "npm/claude.cmd")
+    return next((str(p) for p in lugares if p.is_absolute() and p.is_file()), None)
+
+
 def registrar(sim: bool) -> bool:
     """Registra o servidor no Claude Code do usuario e copia a skill."""
-    claude = shutil.which("claude")
+    claude = achar_claude()
     if not claude:
         print(
             fala(
-                "[falta] Claude Code não encontrado. Instale em https://claude.com/claude-code e rode de novo.",
-                "[missing] Claude Code not found. Get it at https://claude.com/claude-code and run this again.",
+                "[falta] Claude Code não encontrado. Instale em https://claude.com/claude-code e tente de novo.",
+                "[missing] Claude Code not found. Get it at https://claude.com/claude-code and try again.",
             )
         )
         return False
-    python, iniciar = Path(sys.executable).as_posix(), (RAIZ / "iniciar.py").as_posix()
+    python, iniciar = Path(python_com_console()).as_posix(), (RAIZ / "iniciar.py").as_posix()
     atual = subprocess.run(
         [claude, "mcp", "get", "portal"],
         capture_output=True,
@@ -156,14 +243,10 @@ def registrar(sim: bool) -> bool:
         # Pode ser outra copia deste projeto, ou outro programa com o mesmo nome: quem decide e o dono.
         print(
             fala(
-                "[falta] O Claude já tem um servidor chamado portal, em outra pasta. Não troquei.",
-                "[missing] Claude already has a server named portal in another folder. I left it alone.",
-            )
-        )
-        print(
-            fala(
-                "        Para usar esta pasta: claude mcp remove portal -s user   e rode o instalador de novo.",
-                "        To use this folder: claude mcp remove portal -s user   then run the installer again.",
+                "[falta] O Claude já tem um servidor chamado portal, em outra pasta. Não troquei. Para usar esta pasta, rode "
+                "no terminal: claude mcp remove portal -s user   e tente de novo.",
+                "[missing] Claude already has a server named portal in another folder. I left it alone. To use this folder, "
+                "run in a terminal: claude mcp remove portal -s user   and try again.",
             )
         )
         return False
@@ -207,7 +290,7 @@ def copiar_skill(sim: bool) -> bool:
 
 
 def vincular() -> bool:
-    if (RAIZ / "serie.txt").exists() or os.environ.get("PORTAL_SERIE"):
+    if cadastrado():
         print(fala("[ok] Portal já cadastrado.", "[ok] Portal already registered."))
         return True
     print(
@@ -222,15 +305,15 @@ def vincular() -> bool:
         )
     )
     while True:
+        situacao = olhar_usb()
         try:
-            configurar.vincular(RAIZ / "serie.txt")
-            return True
+            if situacao == "pronto":
+                configurar.vincular(RAIZ / "serie.txt")
+                return True
+            texto = faltas()[situacao]
         except (ValueError, DeviceError, OSError) as erro:
-            print(
-                fala(f"[falta] {erro}", f"[missing] {erro}")
-                if isinstance(erro, ValueError)
-                else fala("[falta] O ADB não respondeu.", "[missing] ADB did not answer.")
-            )
+            texto = explicar(erro)
+        print(fala(f"[falta] {texto}", f"[missing] {texto}"))
         if not perguntar(fala("Tentar de novo?", "Try again?"), False):
             return False
 
@@ -259,9 +342,61 @@ def achar_apk(sim: bool) -> Path | None:
     return apk
 
 
+def explicar_recusa(texto: str) -> str:
+    """O MCP responde para uma IA e em portugues. Aqui quem le e a pessoa: diz o que fazer, no idioma dela."""
+    limpo = "".join(c for c in unicodedata.normalize("NFKD", texto.casefold()) if not unicodedata.combining(c))
+    conhecidos = (
+        (
+            "acao recusada, expirada",
+            "Não instalei: você clicou em Não ou passaram os 60 segundos. Tente de novo e clique em Sim.",
+            "Not installed: you clicked No or the 60 seconds ran out. Try again and click Yes.",
+        ),
+        (
+            "mcp pausado",
+            "O acesso está em pausa. No Portal, abra o app Portal MCP, retome o acesso e tente de novo.",
+            "Access is paused. On the Portal, open the Portal MCP app, resume access and try again.",
+        ),
+        (
+            "o portal nao apareceu",
+            "Não achei o Portal. Ligue a tela, ponha o cabo e deixe o USB Hub em USB-C. "
+            "Trocou de Portal? Apague o serie.txt da pasta deste programa e comece de novo.",
+            "I did not find the Portal. Turn on its screen, plug in the cable and set USB Hub to USB-C. "
+            "New Portal? Delete serie.txt from this program's folder and start again.",
+        ),
+        (
+            "saiu da conexao|timed out",
+            "A conexão caiu no meio. Veja se o Portal MCP já está na lista de apps do Portal. Se não está, confira o cabo e repita.",
+            "The connection dropped midway. See if Portal MCP is in the Portal's app list. If not, check the cable and repeat.",
+        ),
+        (
+            "install_failed_update_incompatible|signatures do not match",
+            "O Portal tem um Portal MCP de outra origem. Desinstale esse app no Portal e tente de novo.",
+            "The Portal has a Portal MCP from another source. Uninstall that app on the Portal and try again.",
+        ),
+        (
+            "install_failed_version_downgrade",
+            "O Portal já tem uma versão mais nova do app. Não precisa instalar esta.",
+            "The Portal already has a newer version of the app. You do not need this one.",
+        ),
+        (
+            "install_failed_insufficient_storage|not enough space",
+            "Falta espaço no Portal. Apague algum jogo ou vídeo dele e tente de novo.",
+            "The Portal is out of space. Delete a game or video from it and try again.",
+        ),
+    )
+    for chaves, portugues, ingles in conhecidos:
+        if re.search(chaves, limpo):
+            return fala(portugues, ingles)
+    texto = texto.removeprefix("Error executing tool instalar_apk: ").rstrip(" .")
+    return fala(
+        f"App não instalado. Confira o cabo e tente de novo. Motivo: {texto}.",
+        f"App not installed. Check the cable and try again. Reason: {texto}.",
+    )
+
+
 async def _mandar(apk: Path) -> tuple[bool, str]:
     env = {k: os.environ[k] for k in ("PORTAL_SERIE", "ADB_PATH", "LOCALAPPDATA") if k in os.environ}
-    servidor = stdio_client(StdioServerParameters(command=sys.executable, args=[str(RAIZ / "iniciar.py")], env=env))
+    servidor = stdio_client(StdioServerParameters(command=python_com_console(), args=[str(RAIZ / "iniciar.py")], env=env))
     async with Client(servidor) as cliente:
         resposta = await cliente.call_tool("instalar_apk", {"arquivo_no_pc": str(apk)})
         return not resposta.is_error, resposta.content[0].text
@@ -281,13 +416,26 @@ def instalar_app(sim: bool) -> bool:
     try:
         ok, texto = asyncio.run(_mandar(apk))
     except (OSError, ExceptionGroup):
-        ok, texto = False, fala("o servidor não respondeu", "the server did not answer")
-    print(
-        fala("[ok] App instalado no Portal.", "[ok] App installed on the Portal.")
-        if ok
-        else fala(f"[falta] App não instalado: {texto}", f"[missing] App not installed: {texto}")
-    )
+        ok, texto = False, fala(
+            "o programa não respondeu",
+            "the program did not answer",
+        )
+    if ok:
+        print(fala("[ok] App instalado no Portal.", "[ok] App installed on the Portal."))
+    else:
+        texto = explicar_recusa(texto)
+        print(fala(f"[falta] {texto}", f"[missing] {texto}"))
     return ok
+
+
+def tentar(passo, *args) -> bool:
+    """Um passo que quebra vira uma linha de falta, e os outros continuam."""
+    try:
+        return passo(*args)
+    except Exception as erro:
+        texto = explicar(erro)
+        print(fala(f"[falta] {texto}", f"[missing] {texto}"))
+        return False
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -301,13 +449,13 @@ def main(argv: list[str] | None = None) -> int:
     opcoes = parser.parse_args(argv)
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
-    tudo = adb = preparar_adb(opcoes.sim)
+    tudo = adb = tentar(preparar_adb, opcoes.sim)
     if not opcoes.so_portal:
         print("\n== Windows")
-        tudo = registrar(opcoes.sim) and tudo
+        tudo = tentar(registrar, opcoes.sim) and tudo
     if not opcoes.so_windows:
         print("\n== Portal")
-        tudo = adb and vincular() and instalar_app(opcoes.sim) and tudo
+        tudo = adb and tentar(vincular) and tentar(instalar_app, opcoes.sim) and tudo
     print(
         fala(
             "\nPronto. Abra uma conversa nova no Claude e diga: mostra o estado do meu Portal.",
