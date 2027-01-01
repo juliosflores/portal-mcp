@@ -33,7 +33,7 @@ description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela,
     Economizar = brilho 30 e 1 min. Filme: `modo_filme(ligar=true)` guarda e devolve os ajustes sozinho.
 25. Jogar no PS5 (versao do app com o jogo): avisar o dono; `pronto_para_jogar`; `jogar("consoles")` ou `jogar("jogar")`. Ajustes do jogo:
     `jogar("ajustes")`, `snapshot` e `tap`. Com a imagem em movimento o `snapshot` falha: usar `screenshot` e `controle`, sempre com
-    `app_esperado="org.portalmcp.painel"`. Menu do jogo: `controle(["L1","R1","THUMBL","THUMBR"])`.
+    `app_esperado="org.portalmcp.painel"`. Menu do jogo: `controle(["THUMBL","THUMBR","L1","R1"])`.
 26. "Pausa daqui a meia hora": `hora_de_dormir(30)`. "Quanto gastou a bateria?": `historico_bateria`. Aviso de 80%, idioma e apps que abrem
     sozinhos: `ajuste_app`. Som, toque, vibracao, fora de casa, cabo: `tela_de_teste` abre, o dono testa. Precisam do app novo.
     Calibrar e liberar a pausa: so o dono, na tela.
