@@ -47,6 +47,7 @@ It works without a PC and without AI. It has no internet permission, so the app 
 - One checklist before a game: controls, battery and time left, heat, Wi-Fi, free storage and screen timeout. Most items open the place where you fix them.
 - Play and Save power modes set brightness and screen timeout in one tap.
 - Shortcuts to your installed apps on the Home tab.
+- **Play away from home:** six steps that show where you got stuck. The app checks internet, the Remote Play app and Tailscale. You tick what is done on the PS5 and at home.
 
 ### Movie
 
@@ -207,6 +208,7 @@ Everything was tried on **one** Portal, with Q-HEN and Android 15.
 - Anything with Bluetooth headphones, including the sound test.
 - Button presses sent by Claude inside a real game, and restarting through Claude.
 - Pause and skip (`midia`) and dragging (`arrastar`).
+- The "Play away from home" steps, on the screen and away from home.
 - The Turnip driver in a game.
 - The installer with a Portal that was never registered, and on a PC that never had Python.
 

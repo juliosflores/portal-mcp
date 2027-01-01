@@ -47,6 +47,7 @@ Funciona sem PC e sem IA. Ele não tem permissão de internet, então o app não
 - Uma checagem só antes do jogo: controles, bateria e quanto ela ainda dura, calor, Wi-Fi, espaço e tempo de tela. Quase todo item abre o lugar onde se resolve.
 - Os modos Jogar e Economizar ajustam brilho e tempo de tela com um toque.
 - Atalhos para os seus apps na aba Início.
+- **Jogar fora de casa:** seis passos que mostram onde parou. O app confere a internet, o app de Remote Play e o Tailscale. O que fica no PS5 e em casa você marca.
 
 ### Filme
 
@@ -192,6 +193,7 @@ Tudo foi usado em **um** Portal, com Q-HEN e Android 15.
 - Tudo com fone Bluetooth, inclusive o teste de som.
 - Botões enviados pelo Claude num jogo de verdade, e reiniciar pelo Claude.
 - Pausar e pular (`midia`) e arrastar (`arrastar`).
+- Os passos de "Jogar fora de casa", na tela e longe de casa.
 - O driver Turnip num jogo.
 - O instalador com um Portal nunca cadastrado, e num PC que nunca teve Python.
 
