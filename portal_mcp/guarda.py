@@ -4,12 +4,13 @@ E lista do que PODE, nao do que nao pode: um comando novo nasce bloqueado. Grava
 particoes, slots e apagar dados nao tem entrada aqui, entao nao existe caminho para eles.
 """
 
+import base64
 import ipaddress
 import posixpath
 import re
-import secrets
 import shlex
-import time
+import unicodedata
+import xml.etree.ElementTree as ET
 
 
 class Bloqueado(ValueError):
@@ -18,7 +19,46 @@ class Bloqueado(ValueError):
 
 _PACOTE = r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+"
 _COMPONENTE = _PACOTE + r"/[A-Za-z0-9_.$]+"
+# A verificacao nunca deve reutilizar um dump antigo de /sdcard se o Android falhar.
+LER_TELA = (
+    "f=$(mktemp /data/local/tmp/portal.XXXXXX) && "
+    'uiautomator dump "$f" > /dev/null && cat "$f"; '
+    'if [ -n "$f" ]; then rm -f "$f"; fi'
+)
+PAINEL = "org.portalmcp.painel"
+CANAL = {
+    tipo: f"content call --uri content://{PAINEL} --method {tipo}"
+    for tipo in ("ler", "tela", "apps", "arquivo", "sistema", "teste")
+}
+DESCOBRIR = f"pm list packages {PAINEL}"
+TREINO = f"{PAINEL}/.Treino"
+COPIAR = f"content call --uri content://{PAINEL} --method texto --arg "
+BOTAO = r"KEYCODE_(?:BUTTON_(?:A|B|X|Y|L1|L2|R1|R2|START|SELECT|THUMBL|THUMBR)|DPAD_(?:UP|DOWN|LEFT|RIGHT))"
+JOGO = "input gamepad "
+RAPIDO = {tipo: f"dumpsys activity provider {PAINEL}/.Canal portal {tipo}" for tipo in CANAL}
+EIXO = "cmd input joystick motionevent MOVE "
+CENTRO = EIXO + "0 0"
+# Preserva o erro do movimento mesmo se o comando de centralização funcionar.
+RETORNO = "; rc=$?; " + CENTRO + ' || exit 1; exit "$rc"'
+SEPARADOR = "__PORTAL_MCP_03__"
+CONSULTAS = (
+    "dumpsys battery",
+    "dumpsys thermalservice",
+    "df -k /sdcard",
+    "cmd wifi status",
+    "dumpsys power | grep -F mWakefulness=",
+    "dumpsys window | grep -F mCurrentFocus=",
+    "getprop sys.qhen.usb_device_mode",
+    "getprop sys.qhen.perf_mode",
+)
+ESTADO = f"; echo {SEPARADOR}; ".join(CONSULTAS)
 _LEITURA = {
+    ESTADO,
+    DESCOBRIR,
+    "cmd input help",
+    *RAPIDO.values(),
+    *CANAL.values(),
+    LER_TELA,
     "dumpsys battery",
     "dumpsys thermalservice",
     "dumpsys SurfaceFlinger",
@@ -29,9 +69,6 @@ _LEITURA = {
     "pm list packages -3",
     "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER",
     "settings get global adb_wifi_enabled",
-    # Fixo no android-pilot: le a tela e tira so o arquivo temporario que ele mesmo criou.
-    "uiautomator dump /sdcard/window_dump.xml > /dev/null && "
-    "cat /sdcard/window_dump.xml && rm -f /sdcard/window_dump.xml",
 }
 _ACAO = {
     "cmd statusbar expand-settings",
@@ -69,7 +106,89 @@ def caminho_portal(caminho: str) -> str:
     return limpo
 
 
+def texto_unicode(texto: str) -> str:
+    if not texto or not texto.isprintable() or len(texto.encode()) > 3072:
+        raise Bloqueado("Use uma linha de texto visível com até 3072 bytes em UTF-8.")
+    return COPIAR + base64.b64encode(texto.encode()).decode("ascii")
+
+
+def controle(botoes: list[str], ms: int) -> str:
+    nomes = [b.strip().upper() for b in botoes]
+    teclas = ["KEYCODE_" + ("DPAD_" if b in ("UP", "DOWN", "LEFT", "RIGHT") else "BUTTON_") + b for b in nomes]
+    if not 1 <= len(teclas) <= 4 or not all(re.fullmatch(BOTAO, t) for t in teclas):
+        raise Bloqueado("Botões inválidos. Use de 1 a 4 nomes de botões do controle.")
+    modo = "keyevent --duration" if len(teclas) == 1 else "keycombination -t"
+    cmd = f"{JOGO}{modo} {ms} {' '.join(teclas)}"
+    _shell(cmd)
+    return cmd
+
+
+def analogico(x: int, y: int, ms: int, botoes: list[str] | None = None) -> str:
+    if any(type(n) is not int for n in (x, y, ms)) or max(abs(x), abs(y)) > 100 or not 40 <= ms <= 1500:
+        raise Bloqueado("Use eixos de -100 a 100 e duração de 40 a 1500 ms.")
+    if x == y == 0:
+        if botoes:
+            raise Bloqueado("Para botões sem movimento use controle.")
+        return CENTRO
+    # O próprio Android agenda o retorno. O PC não envia uma segunda ação para soltar.
+    espera = controle(botoes, ms) if botoes else f"sleep {ms / 1000:.3f}"
+    return f"{EIXO}{x / 100:.2f} {y / 100:.2f} && {espera}{RETORNO}"
+
+
+LATENCIA = "dumpsys SurfaceFlinger --latency "
+_JANELA = _PACOTE + r"/[A-Za-z0-9_.$]+"
+_NOME_CAMADA = re.compile(rf"(?:{_JANELA}|SurfaceView\[{_JANELA}\](?:\(BLAST\))?)#[0-9]{{1,12}}")
+
+
+def latencia(nome: str) -> str:
+    if len(nome) > 300 or not _NOME_CAMADA.fullmatch(nome):
+        raise Bloqueado("Nome de camada incompatível com a consulta de quadros.")
+    return LATENCIA + shlex.quote(nome)
+
+
 def _shell(comando: str) -> None:
+    if comando.startswith(LATENCIA):
+        nome = comando[len(LATENCIA):].strip("'")
+        if comando == latencia(nome):
+            return
+        raise Bloqueado("Consulta de quadros inválida.")
+    if comando.startswith(EIXO):
+        if comando == CENTRO:
+            return
+        valores = re.fullmatch(
+            r"(-?[01]\.[0-9]{2}) (-?[01]\.[0-9]{2}) && (sleep [01]\.[0-9]{3}|input gamepad [A-Z0-9a-z_ -]{1,150})"
+            + re.escape(RETORNO),
+            comando[len(EIXO) :],
+        )
+        if valores:
+            x, y = (int(n.replace(".", "")) for n in valores.groups()[:2])
+            espera = valores[3]
+            botoes = None
+            if espera.startswith(JOGO):
+                _shell(espera)
+                ms = int(espera.split()[4])
+                botoes = [t.split("_", 2)[2] for t in espera.split()[5:]]
+            else:
+                ms = int(espera[6:].replace(".", ""))
+            if analogico(x, y, ms, botoes) == comando:
+                return
+        raise Bloqueado("Movimento inválido ou sem retorno ao centro.")
+    if comando.startswith(COPIAR):
+        try:
+            valor = base64.b64decode(comando[len(COPIAR) :], validate=True).decode()
+            if texto_unicode(valor) == comando:
+                return
+        except ValueError:
+            pass
+        raise Bloqueado("Texto inválido para o painel.")
+    if comando.startswith(JOGO):
+        modo = r"(?:keyevent --duration|keycombination -t)"
+        m = re.fullmatch(JOGO + rf"({modo}) ([1-9][0-9]{{0,3}}) ({BOTAO}(?: {BOTAO}){{0,3}})", comando)
+        if m and 20 <= int(m[2]) <= 2000:
+            botoes = m[3].split()
+            if len(set(botoes)) == len(botoes) and (len(botoes) == 1) == m[1].startswith("keyevent"):
+                return
+        raise Bloqueado("Use de 1 a 4 botões diferentes por 20 a 2000 ms.")
     if comando in _LEITURA or comando in _ACAO or any(p.fullmatch(comando) for p in _PADROES):
         return
     # Com texto livre dentro: confere refazendo o comando com as aspas certas, que tem que dar identico.
@@ -114,28 +233,56 @@ def conferir(args: tuple[str, ...]) -> None:
     raise Bloqueado(f"comando fora da lista permitida do Portal: adb {' '.join(args)[:120]}")
 
 
-class Confirmacoes:
-    """Acao que mexe de verdade sai em duas chamadas: a primeira so explica e da um codigo, a segunda faz.
+_SAIDAS = {f"input keyevent KEYCODE_{k}" for k in ("HOME", "BACK", "SLEEP", "WAKEUP")}
+_RISCO = re.compile(
+    r"factory(?:data)?reset|masterclear|resetphone|resetdevice|resettofactory|factoryrestore|wipe(?:user)?data|eraseall|deleteall"
+    r"|apagar(?:tudo|todos|osdados)|excluirtodos|restaurar(?:o)?(?:sistema|dispositivo)|padroesdefabrica|padraodefabrica|restauracaodefabrica|apagardados"
+    r"|redefinir(?:o)?(?:dispositivo|tablet|telefone)|configuracoesdefabrica|redefinicaodefabrica"
+    r"|(?:system|software|firmware|ota)updat|update(?:the)?system|updater|fota|systemupgrade|systemsoftwareupdate"
+    r"|atualiza(?:cao|r)(?:do|de|o)?(?:sistema|software|firmware)|instalaratualizacao|atualizacoesdosistema"
+    r"|installupdate|restartnow|reiniciaragora|atualizaragora|updatenow"
+)
 
-    O codigo vale uma vez, por 10 minutos, e so para aquela acao exata.
-    """
 
-    VALIDADE = 600
+def exige_tela(args: tuple[str, ...]) -> bool:
+    return args[0] == "shell" and args[1].startswith(("input ", EIXO)) and args[1] not in _SAIDAS
 
-    def __init__(self, relogio=time.monotonic) -> None:
-        self._relogio = relogio
-        self._abertos: dict[str, tuple[str, float]] = {}
 
-    def exigir(self, acao: str, codigo: str | None) -> str | None:
-        """None = pode fazer. Texto = o que mostrar ao dono antes."""
-        if codigo:
-            guardada, ate = self._abertos.pop(codigo.strip().upper(), ("", 0.0))
-            if guardada != acao or self._relogio() > ate:
-                raise Bloqueado("codigo de confirmacao errado, vencido ou de outra acao; peca de novo sem codigo")
-            return None
-        novo = secrets.token_hex(3).upper()
-        self._abertos[novo] = (acao, self._relogio() + self.VALIDADE)
-        return (
-            f"AINDA NAO FIZ. Vai acontecer: {acao}.\n"
-            f"Pergunte ao dono. So depois do sim dele, chame de novo com confirmacao={novo!r} (vale 10 minutos)."
-        )
+def _verificar(valor: str) -> None:
+    simples = unicodedata.normalize("NFKD", valor.casefold())
+    if "com.android.settings" in simples or _RISCO.search(re.sub("[^a-z0-9]", "", simples)):
+        raise Bloqueado("Entrada bloqueada em Configuracoes ou possivel restauracao/atualizacao. Use HOME ou BACK.")
+
+
+def foco(janelas: str) -> tuple[str, str]:
+    """Uma unica janela identificavel. Mantenha o identificador para detectar transicoes."""
+    ativos = re.findall(r"^\s*mCurrentFocus=(.*)$", janelas, re.M)
+    if len(ativos) != 1 or not (m := re.fullmatch(r"Window\{\S+ u\d+ (" + _PACOTE + r")/[^}]+\}\s*", ativos[0])):
+        raise Bloqueado("Entrada bloqueada: janela desconhecida. Confira a tela ou use HOME.")
+    if m[1] == PAINEL and ativos[0].split(" ", 2)[-1].strip() not in {TREINO + "}", f"{PAINEL}/{PAINEL}.Treino}}"}:
+        raise Bloqueado("O painel só aceita controle local.")
+    _verificar(ativos[0])
+    return ativos[0], m[1]
+
+
+def conferir_tela(xml: str, pacote_ativo: str, colar: bool = False) -> None:
+    try:
+        raiz = ET.fromstring(xml)
+    except ET.ParseError as erro:
+        raise Bloqueado("Entrada bloqueada: nao consegui ler a tela. Use HOME.") from erro
+    if raiz.tag != "hierarchy" or len(raiz) != 1 or raiz[0].tag != "node":
+        raise Bloqueado("Entrada bloqueada: tela vazia ou ambigua. Use HOME.")
+    for no in raiz.iter("node"):
+        if no.get("package") != pacote_ativo:
+            raise Bloqueado("Entrada bloqueada: tela e janela nao conferem. Use HOME.")
+        for valor in no.attrib.values():
+            _verificar(valor)
+
+    if colar:
+        campos = [n for n in raiz.iter("node") if n.get("focused") == "true"]
+        if (
+            len(campos) != 1
+            or campos[0].get("password") != "false"
+            or not campos[0].get("class", "").endswith(("EditText", "AutoCompleteTextView"))
+        ):
+            raise Bloqueado("Para digitar, selecione um campo de texto comum, fora de senhas.")

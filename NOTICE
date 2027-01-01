@@ -4,7 +4,8 @@ commit 82d5f5460aec12623df576bca79751ae637b6da0, licenca Apache-2.0 (arquivo LIC
 
 Arquivos da base alterados aqui:
 - android_pilot/__init__.py: versao fixa no arquivo.
-- android_pilot/server.py: retirada a ferramenta "shell"; foto em escala 0.6.
+- android_pilot/server.py: retirada a ferramenta "shell"; foto em escala 0.6, busca, validação de texto e identificação do servidor.
 - android_pilot/device.py: mais teclas; tempo limite por comando.
 - testes/base/: adaptados ao Windows e a essas mudancas.
-android_pilot/screen.py esta igual ao original. portal_mcp/, apk-teste/ e iniciar.py sao novos.
+- android_pilot/screen.py: a identidade do elemento inclui o pacote do app.
+portal_mcp/, painel/, apk-teste/, configurar.py e iniciar.py sao novos.

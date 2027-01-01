@@ -13,7 +13,7 @@ from pathlib import Path
 
 from android_pilot.device import AdbDevice, DeviceError, _resolve_adb, _run
 
-from . import guarda, leitura
+from . import confirmar, guarda, leitura
 
 RAIZ = Path(__file__).resolve().parent.parent
 RECEBIDOS = RAIZ / "recebidos"
@@ -32,6 +32,7 @@ PROP_USB = "sys.qhen.usb_device_mode"
 PROP_DESEMPENHO = "sys.qhen.perf_mode"
 LAUNCHER = "com.kyozx.portalhome"
 NOMES = {
+    guarda.PAINEL: "Portal MCP",
     "com.android.chrome": "Chrome",
     "com.android.settings": "Configuracoes",
     "com.android.vending": "Play Store",
@@ -70,10 +71,19 @@ class Portal(AdbDevice):
         super().__init__(adb, None)
         self.serie = serie or SERIE
         self._trava_conexao = threading.RLock()
+        self._painel = None
+        self._rapido = None
+        self._lendo_tela = False
+        self._gesto: tuple[str, str, str] | None = None
+        self._esperado: str | None = None
+        self._janela_digitacao: str | None = None
+        self._digitando = False
 
     # --- conexao -----------------------------------------------------------------------------------------------
 
     def _adb_geral(self, *args: str) -> str:
+        if args[:1] not in (("devices",), ("mdns",), ("connect",)):
+            raise guarda.Bloqueado("Apenas descoberta e conexão podem usar o ADB sem aparelho selecionado.")
         guarda.conferir(args)
         if self.adb_path is None:
             self.adb_path = _resolve_adb(self._pinned_adb)
@@ -121,6 +131,8 @@ class Portal(AdbDevice):
                     except DeviceError as erro:
                         raise DeviceError(SEM_PORTAL) from erro
                 self.serial = achado
+                if self._painel is False:
+                    self._painel = None
             return self.adb_path, self.serial
 
     def usar(self, via: str) -> str:
@@ -131,32 +143,197 @@ class Portal(AdbDevice):
                 novo = next((s for s in self._candidatos() if s != self.serie and self._e_o_portal(s)), None)
                 self.serial = novo or self.conectar_wifi()
             elif via == "cabo":
-                if self.serie not in self._candidatos():
+                if self.serie not in self._candidatos() or not self._e_o_portal(self.serie):
                     raise DeviceError(SEM_PORTAL)
                 self.serial = self.serie
             else:
                 self.serial = None
                 self.connect()
+            if self._painel is False:
+                self._painel = None
             return self.conexao()
 
     def conexao(self) -> str:
         return "cabo" if self.connect()[1] == self.serie else "Wi-Fi"
 
+    @contextlib.contextmanager
+    def alvo(self, app: str | None, digitando: bool = False):
+        """Mantém o destino por uma só ação, inclusive tap, limpeza e Enter de type."""
+        with self._trava_conexao:
+            self._esperado = guarda.pacote(app) if app is not None else None
+            self._digitando = digitando
+            try:
+                yield
+            finally:
+                self._esperado = None
+                self._digitando = False
+                self._janela_digitacao = None
+
+    def _conferir_destino(self, janela: str, pacote: str) -> None:
+        if self._esperado is not None and pacote != self._esperado:
+            raise guarda.Bloqueado("O app esperado não está em primeiro plano. Confira a tela.")
+        if self._digitando:
+            if self._janela_digitacao is not None and janela != self._janela_digitacao:
+                raise guarda.Bloqueado("A janela mudou durante a digitação. Confira o campo antes de continuar.")
+            self._janela_digitacao = janela
+
+    @contextlib.contextmanager
+    def preparar_gesto(self):
+        """Uma árvore nova para localizar o elemento e verificar o mesmo gesto, sob a trava."""
+        with self._trava_conexao:
+            if self._gesto is not None:
+                raise guarda.Bloqueado("Outro gesto em preparação.")
+            janela, pacote = guarda.foco(self.shell("dumpsys window"))
+            self._conferir_destino(janela, pacote)
+            xml = self.ui_dump()
+            self._gesto = janela, pacote, xml
+            try:
+                yield xml
+            finally:
+                self._gesto = None
+
     def _adb(self, *args: str) -> bytes:
         """O unico caminho ate o Portal. Nunca repete sozinho: uma acao poderia sair duas vezes."""
         guarda.conferir(args)
-        adb, serial = self.connect()
-        try:
-            return _run(adb, "-s", serial, *args, timeout=_LENTOS.get(args[0], 15))
-        except DeviceError as erro:
+        # A mesma trava cobre a leitura, a entrada e a troca de conexao. As leituras
+        # passam novamente por _adb (RLock), sem disparar outra verificacao de tela.
+        with self._trava_conexao:
+            adb, serial = self.connect()
+            interno = args[0] == "shell" and (args[1] in guarda.CANAL.values() or args[1] in guarda.RAPIDO.values())
+            if not self._lendo_tela and not interno:
+                self._consultar_painel(args)
+            args = self._autorizar(args)
+            colar = args[0] == "shell" and args[1].startswith(guarda.COPIAR)
+            if colar and not self._painel:
+                raise guarda.Bloqueado("Instale o painel 0.2.0 ou superior para escrever com acentos.")
+            saida_direcionada = self._esperado is not None and args[0] == "shell" and args[1].startswith("input ")
+            if guarda.exige_tela(args) or colar or saida_direcionada:
+                # O RLock impede que outra chamada use esta exceção durante a leitura.
+                self._lendo_tela = True
+                try:
+                    if self._gesto is not None and args[1].startswith(("input tap ", "input swipe ")):
+                        antes, pacote, xml = self._gesto
+                        self._gesto = None
+                    else:
+                        antes, pacote = guarda.foco(self.shell("dumpsys window"))
+                        self._conferir_destino(antes, pacote)
+                        xml = self.shell(guarda.LER_TELA)
+                    campo = colar or args[1].startswith(("input text ", "input keyevent KEYCODE_MOVE_END"))
+                    if self._digitando and args[1] == "input keyevent KEYCODE_ENTER":
+                        campo = True
+                    guarda.conferir_tela(xml, pacote, campo)
+                    if self._painel and not colar:
+                        self._consultar_painel(args)
+                    if colar:
+                        if guarda.foco(self.shell("dumpsys window"))[0] != antes:
+                            raise guarda.Bloqueado("A janela mudou antes da cópia.")
+                        try:
+                            resposta = _run(adb, "-s", serial, *args).decode().strip()
+                        except (DeviceError, UnicodeError):
+                            raise guarda.Bloqueado("O painel não recebeu o texto.") from None
+                        if resposta != "Result: Bundle[{portal=OK}]":
+                            raise guarda.Bloqueado("O painel não confirmou a cópia. Verifique a versão e a pausa.")
+                        args = ("shell", "input keyevent KEYCODE_PASTE")
+                        guarda.conferir(args)
+                        self._consultar_painel(args)
+                    if guarda.foco(self.shell("dumpsys window"))[0] != antes:
+                        raise guarda.Bloqueado("Entrada bloqueada: a janela mudou. Confira a tela.")
+                finally:
+                    self._lendo_tela = False
             try:
-                sumiu = serial not in self._candidatos()
-            except DeviceError:
-                sumiu = True
-            if not sumiu:
-                raise
-            self.serial = None
-            raise DeviceError(f"o Portal saiu da conexao no meio ({erro}). Confira a tela antes de repetir.") from erro
+                return _run(adb, "-s", serial, *args, timeout=_LENTOS.get(args[0], 15))
+            except DeviceError as erro:
+                try:
+                    sumiu = serial not in self._candidatos()
+                except DeviceError:
+                    sumiu = True
+                if not sumiu:
+                    raise
+                self.serial = None
+                raise DeviceError(f"o Portal saiu da conexao no meio ({erro}). Confira a tela antes de repetir.") from erro
+
+    def ui_dump(self) -> str:
+        # Não sobrescreve arquivos em /sdcard, inclusive durante snapshots.
+        xml = self.shell(guarda.LER_TELA)
+        if not xml.strip():
+            raise DeviceError("Android não retornou a tela.")
+        return xml
+
+    def type_text(self, text: str) -> None:
+        if text.isascii():
+            super().type_text(text)
+        else:
+            self.shell(guarda.texto_unicode(text))
+
+    def _consultar_painel(self, args: tuple[str, ...]) -> None:
+        # Descoberta inicial por processo. Uma vez detectado, falha de comunicação bloqueia.
+        if self._painel is None:
+            if args == ("shell", guarda.DESCOBRIR):
+                return
+            resposta = self.shell(guarda.DESCOBRIR).strip()
+            if resposta and not leitura.pacotes(resposta):
+                raise guarda.Bloqueado("Não consegui consultar o painel.")
+            self._painel = guarda.PAINEL in leitura.pacotes(resposta)
+        if not self._painel:
+            return
+        match args:
+            case ("shell", cmd) if cmd.startswith(("input ", guarda.COPIAR, guarda.EIXO)):
+                tipo = "tela"
+            case ("shell", cmd) if cmd.startswith("am "):
+                tipo = "apps"
+            case ("install" | "uninstall", *_):
+                tipo = "apps"
+            case ("push" | "pull", *_):
+                tipo = "arquivo"
+            case ("reboot",):
+                tipo = "sistema"
+            case ("shell", cmd) if cmd.startswith(("cmd statusbar", "settings put")):
+                tipo = "sistema"
+            case _:
+                tipo = "ler"
+        if self._rapido is not False:
+            resposta = self.shell(guarda.RAPIDO[tipo])
+            sinais = [linha.strip() for linha in resposta.splitlines() if "PORTAL_MCP_" in linha]
+            if sinais:
+                if sinais == [f"PORTAL_MCP_03 {tipo} PAUSA"]:
+                    raise guarda.Bloqueado("MCP pausado. Retome o acesso no painel do Portal.")
+                if sinais != [f"PORTAL_MCP_03 {tipo} OK"]:
+                    raise guarda.Bloqueado("Resposta ambígua do painel.")
+                self._rapido = True
+                return
+            # Versões antigas ou processo encerrado pelo Android. Só o canal original pode liberar.
+            if "nothing to dump" in resposta:
+                self._rapido = False
+        resultado = self.shell(guarda.CANAL[tipo]).strip()
+        if resultado == "Result: Bundle[{portal=PAUSA}]":
+            raise guarda.Bloqueado("MCP pausado. Retome o acesso no painel do Portal.")
+        if resultado != "Result: Bundle[{portal=OK}]":
+            raise guarda.Bloqueado("Sem resposta válida do painel do Portal.")
+
+    def _autorizar(self, args: tuple[str, ...]) -> tuple[str, ...]:
+        """Uma pergunta por comando sensível. Nenhuma aprovação passa pelo protocolo MCP."""
+        match args:
+            case ("install", "-r", caminho):
+                apk, ficha = ficha_apk(caminho)
+                acao = f"Instalar ou atualizar o APK {ficha}"
+            case ("uninstall", pacote):
+                if pacote in (LAUNCHER, guarda.PAINEL):
+                    raise guarda.Bloqueado("Não posso remover a tela inicial ou o painel.")
+                acao = f"Desinstalar {NOMES.get(pacote, pacote)} ({pacote}) e apagar login, saves e dados desse app."
+            case ("shell", "settings put global adb_wifi_enabled 1"):
+                acao = "Ligar a depuração por Wi-Fi. Use somente em uma rede de confiança."
+            case ("reboot",):
+                acao = "Reiniciar o Portal. Os apps serão fechados e a conexão USB voltará ao modo DualSense."
+            case _:
+                return args
+        if not confirmar.perguntar(acao):
+            raise guarda.Bloqueado("Ação recusada, expirada ou janela indisponível no PC. Não tente novamente sozinho.")
+        self._consultar_painel(args)  # O dono pode ter pausado enquanto a janela estava aberta.
+        if args[0] == "install":
+            if ficha_apk(caminho) != (apk, ficha):
+                raise guarda.Bloqueado("O APK mudou durante a confirmação.")
+            return ("install", "-r", str(apk))
+        return args
 
     # --- leitura -----------------------------------------------------------------------------------------------
 
@@ -201,6 +378,8 @@ class Portal(AdbDevice):
         return self._esperar(lambda: self.na_frente() == pacote, 8)
 
     def fechar(self, pacote: str) -> None:
+        if pacote == guarda.PAINEL:
+            raise guarda.Bloqueado("Feche o painel pelo próprio Portal.")
         self.shell(f"am force-stop {guarda.pacote(pacote)}")
 
     # --- Q-HEN ------------------------------------------------------------------------------------------------

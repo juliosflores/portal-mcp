@@ -1,6 +1,7 @@
 """As ferramentas do Portal, somadas as de tela do android-pilot (snapshot, screenshot, tap, swipe, type, key)."""
 
 import functools
+import re
 import time
 from typing import Literal
 
@@ -11,8 +12,7 @@ from mcp.types import ToolAnnotations
 from android_pilot.device import DeviceError
 from android_pilot.server import create_server
 
-from . import leitura
-from .guarda import Confirmacoes
+from . import __version__, guarda, leitura
 from .portal import (
     LAUNCHER,
     NOMES,
@@ -21,7 +21,6 @@ from .portal import (
     TILE_DESEMPENHO,
     TILE_USB,
     Portal,
-    ficha_apk,
 )
 
 LE = ToolAnnotations(read_only_hint=True)
@@ -30,8 +29,9 @@ SERIO = ToolAnnotations(read_only_hint=False, destructive_hint=True)
 
 
 def criar(portal: Portal) -> MCPServer:
-    mcp = create_server(portal)
-    confirmacoes = Confirmacoes()
+    mcp = create_server(
+        portal, name="portal-mcp", version=__version__, preparar_gesto=portal.preparar_gesto, alvo=portal.alvo
+    )
 
     def ferramenta(tipo: ToolAnnotations):
         def registrar(fn):
@@ -48,9 +48,32 @@ def criar(portal: Portal) -> MCPServer:
         return registrar
 
     @ferramenta(LE)
-    def estado() -> str:
-        """Portal: bateria, temperatura, espaco, Wi-Fi, app na tela, USB Hub e modo Desempenho. So le."""
+    def diagnostico() -> str:
+        """Mostra versão do MCP, conexão, painel e suporte a controles. Não retorna série, IP ou nome da rede."""
+        linhas = [f"Portal MCP {__version__}", f"Conexão: {portal.conexao()}"]
+        ajuda = portal.shell("cmd input help")
+        linhas.append("Segurar botão: " + ("sim" if "--duration" in ajuda else "não detectado"))
+        linhas.append("Combinar botões: " + ("sim" if "keycombination" in ajuda else "não detectado"))
+        painel = "ausente nesta sessão"
+        if portal._painel:
+            info = portal.shell(guarda.CANAL["teste"]).strip()
+            if info == "Result: Bundle[{portal=PAUSA}]":
+                raise guarda.Bloqueado("MCP pausado no painel.")
+            painel = "conectado, versão não informada"
+            if m := re.fullmatch(r"Result: Bundle\[\{portal=OK_([0-9]+\.[0-9]+\.[0-9]+)\}\]", info):
+                painel = m[1]
+            linhas.append("Canal de pausa: " + ("rápido" if portal._rapido else "compatível"))
+        return "\n".join([*linhas, f"Painel: {painel}"])
+
+    @ferramenta(LE)
+    def estado(incluir_rede: bool = False) -> str:
+        """Portal: bateria, temperatura, espaco, Wi-Fi, app na tela, USB Hub e desempenho. Nome da rede e IP só com incluir_rede."""
         linhas = [f"Conexao com o PC: {portal.conexao()}"]
+
+        partes = portal.shell(guarda.ESTADO).split(guarda.SEPARADOR)
+        if len(partes) != len(guarda.CONSULTAS):
+            raise DeviceError("Resposta de estado incompleta.")
+        bat, term, disco, rede, energia, janela, usb, desempenho = (t.strip() for t in partes)
 
         def item(titulo: str, ler) -> None:
             # Um dado que falhou aparece como falha, e nao derruba os outros.
@@ -60,26 +83,29 @@ def criar(portal: Portal) -> MCPServer:
                 linhas.append(f"{titulo}: NAO CONSEGUI LER ({erro})")
 
         def bateria() -> str:
-            b = leitura.bateria(portal.shell("dumpsys battery"))
+            b = leitura.bateria(bat)
             return f"{b['nivel']}%, {b['situacao']}"
 
         def temperaturas() -> str:
-            t = leitura.temperaturas(portal.shell("dumpsys thermalservice"))
+            t = leitura.temperaturas(term)
             return ", ".join(f"{k} {v} C" for k, v in sorted(t.items())) or "sem leitura"
 
         def espaco() -> str:
-            e = leitura.espaco(portal.shell("df -k /sdcard"))
+            e = leitura.espaco(disco)
             return f"{e['livre_gb']} GB livres de {e['total_gb']} GB"
 
         def wifi() -> str:
-            w = leitura.wifi(portal.shell("cmd wifi status"))
+            w = leitura.wifi(rede)
             if not w:
                 return "desconectado"
-            return f"{w['rede']} ({w['faixa']}), IP {w['ip']}, sinal {w['sinal_dbm']} dBm, {w['velocidade_mbps']} Mbps"
+            detalhes = f"{w['rede']}, IP {w['ip']}, " if incluir_rede else ""
+            return f"{detalhes}{w['faixa']}, sinal {w['sinal_dbm']} dBm, {w['velocidade_mbps']} Mbps"
 
         def tela() -> str:
-            acordada = "mWakefulness=Awake" in portal.shell("dumpsys power")
-            frente = portal.na_frente()
+            if "mWakefulness=" not in energia:
+                raise ValueError("estado da tela ausente")
+            acordada = "mWakefulness=Awake" in energia
+            frente = leitura.app_na_frente(janela)
             return f"{'ligada' if acordada else 'apagada'}, {NOMES.get(frente, frente) or 'nenhum app na frente'}"
 
         item("Bateria", bateria)
@@ -87,32 +113,61 @@ def criar(portal: Portal) -> MCPServer:
         item("Espaco", espaco)
         item("Wi-Fi", wifi)
         item("Tela", tela)
-        item("USB Hub", lambda: _usb(portal))
-        item("Desempenho", lambda: "ligado" if portal.prop(PROP_DESEMPENHO) == "1" else "desligado")
+        item("USB Hub", lambda: _usb(usb))
+        item("Desempenho", lambda: "ligado" if desempenho == "1" else "desligado")
         return "\n".join(linhas)
 
     @ferramenta(LE)
     def video(segundos: int = 0) -> str:
-        """Portal: resolucao REAL do video que esta tocando (SurfaceFlinger), nao a que o app diz. So le.
+        """Portal: mede o recorte de origem e a área exibida de camadas SurfaceView. Não confirma o formato do stream.
 
         segundos: acompanha por ate 40 s. Streaming comeca baixo e sobe em 12 a 20 s: use 25 antes de concluir
         que a qualidade e ruim.
         """
         inicio = time.monotonic()
         fim = inicio + min(max(segundos, 0), 40)
-        vistos: list[str] = []
+        amostras = []
+        frente = portal.na_frente()
         while True:
-            agora = " + ".join(map(str, portal.videos())) or "nenhum video na tela"
-            if not vistos or vistos[-1].split(": ", 1)[1] != agora:
-                vistos.append(f"{time.monotonic() - inicio:.0f}s: {agora}")
-            if time.monotonic() + 2 > fim:
+            camadas = portal.videos()
+            agora = time.monotonic()
+            amostras.append((agora - inicio, camadas))
+            if agora + 2 > fim:
                 break
             time.sleep(2)
-        frente = portal.na_frente()
-        dica = ""
-        if "nenhum video" in vistos[-1]:
-            dica = "\nAlguns apps desenham o video dentro da propria janela; esses nao da para medir assim."
-        return f"App: {NOMES.get(frente, frente)}\n" + "\n".join(vistos) + dica
+        if portal.na_frente() != frente:
+            raise DeviceError("O app mudou durante a medição. Não atribuí os dados a outro app.")
+        return f"App: {NOMES.get(frente, frente)}\n" + leitura.relatorio_video(amostras, frente)
+
+    @ferramenta(LE)
+    def quadros(segundos: int = 3, janela: bool = False) -> str:
+        """Mede a cadência de apresentação por 1 a 10 s, sem capturas ou alteração das estatísticas.
+        Prefere uma SurfaceView única. janela=True mede a interface inteira, inclusive animações."""
+        if not 1 <= segundos <= 10:
+            raise ValueError("Escolha de 1 a 10 segundos.")
+        app = portal.na_frente()
+        if not app:
+            raise DeviceError("Não identifiquei o app em primeiro plano.")
+
+        def camada():
+            return leitura.camada_de_quadros(portal.shell("dumpsys SurfaceFlinger"), app, janela)
+
+        nome = camada()
+        consulta = guarda.latencia(nome)
+        leituras = [leitura.tempos_apresentacao(portal.shell(consulta))]
+        inicio = time.monotonic()
+        while True:
+            restante = segundos - (time.monotonic() - inicio)
+            if restante <= 0 and len(leituras) > 1:
+                break
+            time.sleep(min(0.5, max(0, restante)))
+            if portal.na_frente() != app:
+                raise DeviceError("O app mudou durante a coleta. Medição descartada.")
+            leituras.append(leitura.tempos_apresentacao(portal.shell(consulta)))
+        tempo = time.monotonic() - inicio
+        if camada() != nome or portal.na_frente() != app:
+            raise DeviceError("A camada mudou durante a coleta. Medição descartada.")
+        return leitura.relatorio_quadros(leituras, not nome.startswith("SurfaceView["), tempo)
 
     @ferramenta(LE)
     def apps() -> str:
@@ -139,28 +194,22 @@ def criar(portal: Portal) -> MCPServer:
         return f"{NOMES.get(pacote, pacote)} fechado"
 
     @ferramenta(SERIO)
-    def instalar_apk(arquivo_no_pc: str, confirmacao: str | None = None) -> str:
-        """Portal: instala ou atualiza um APK do PC, mantendo os dados. Precisa do sim do dono (duas chamadas)."""
-        apk, ficha = ficha_apk(arquivo_no_pc)
-        if aviso := confirmacoes.exigir(f"instalar no Portal {ficha}", confirmacao):
-            return aviso
+    def instalar_apk(arquivo_no_pc: str) -> str:
+        """Portal: instala ou atualiza um APK do PC, mantendo os dados. Precisa do sim do dono e da janela do Windows."""
         antes = portal.instalados()
-        saida = portal._adb("install", "-r", str(apk)).decode(errors="replace")
+        saida = portal._adb("install", "-r", arquivo_no_pc).decode(errors="replace")
         if "Success" not in saida:
             raise DeviceError(f"o Android recusou: {saida.strip()}")
         novos = portal.instalados() - antes
         return f"Instalado: {', '.join(sorted(novos)) or 'atualizacao de um app que ja existia'}"
 
     @ferramenta(SERIO)
-    def desinstalar_app(app: str, confirmacao: str | None = None) -> str:
-        """Portal: tira um app baixado e os dados dele. Precisa do sim do dono (duas chamadas)."""
+    def desinstalar_app(app: str) -> str:
+        """Portal: tira um app baixado e os dados dele. Precisa do sim do dono e da janela do Windows."""
         pacote = portal.resolver(app, portal.instalados())
         if pacote == LAUNCHER:
             raise ValueError("o Portal Launcher e a tela inicial do Portal; nao tiro por aqui")
         nome = NOMES.get(pacote, pacote)
-        acao = f"desinstalar {nome} ({pacote}) e apagar login, saves e dados dele no Portal"
-        if aviso := confirmacoes.exigir(acao, confirmacao):
-            return aviso
         portal._adb("uninstall", pacote)
         if pacote in portal.instalados():
             raise DeviceError(f"{nome} continua instalado")
@@ -220,32 +269,66 @@ def criar(portal: Portal) -> MCPServer:
         return f"Conectado por {portal.usar(via)}"
 
     @ferramenta(SERIO)
-    def ligar_depuracao_wifi(confirmacao: str | None = None) -> str:
-        """Portal: liga a 'Depuracao por Wi-Fi' usando o cabo, para depois trabalhar sem ele. Precisa do sim do dono."""
+    def ligar_depuracao_wifi() -> str:
+        """Portal: liga a 'Depuracao por Wi-Fi' usando o cabo, para depois trabalhar sem ele. Precisa do sim do dono e da janela do Windows."""
         ligada = portal.shell("settings get global adb_wifi_enabled").strip() == "1"
         if not ligada:
-            acao = "ligar a Depuracao por Wi-Fi do Portal (so PC ja autorizado entra; use so na rede de casa)"
-            if aviso := confirmacoes.exigir(acao, confirmacao):
-                return aviso
             portal.shell("settings put global adb_wifi_enabled 1")
         if not portal._esperar(lambda: bool(portal.enderecos_wifi()), 12):
             raise DeviceError("o Portal nao se anunciou no Wi-Fi; pode haver uma pergunta na tela dele para aceitar")
         return f"Depuracao por Wi-Fi ligada. Conectado por {portal.usar('wifi')}"
 
     @ferramenta(SERIO)
-    def reiniciar(confirmacao: str | None = None) -> str:
-        """Portal: reinicia normal. Precisa do sim do dono (duas chamadas). O USB Hub volta para DualSense."""
-        acao = "reiniciar o Portal (fecha tudo; o cabo some do PC ate tocar de novo em USB Hub)"
-        if aviso := confirmacoes.exigir(acao, confirmacao):
-            return aviso
+    def reiniciar() -> str:
+        """Portal: reinicia normal. Precisa do sim do dono e da janela do Windows. O USB Hub volta para DualSense."""
         portal._adb("reboot")
         portal.serial = None
         return "Reiniciando. Em 1 a 2 minutos peca ao dono para tocar em USB Hub ate USB-C, ou ligar a Depuracao por Wi-Fi."
 
+    @ferramenta(MEXE)
+    def controle(botoes: list[str], duracao_ms: int = 120, app_esperado: str | None = None) -> str:
+        """Segura 1 a 4 botões simultâneos por 20 a 2000 ms. Ex.: ["L1","A"], ["UP","RIGHT"].
+        A, B, X, Y, L1, L2, R1, R2, START, SELECT, THUMBL, THUMBR, UP, DOWN, LEFT, RIGHT.
+        app_esperado: nome exato do pacote Android.
+        A resposta confirma o envio pelo Android. Alguns jogos exigem um controle físico."""
+        with portal.alvo(app_esperado):
+            saida = portal.shell(guarda.controle(botoes, duracao_ms))
+        if saida.strip():
+            raise DeviceError("O Android não confirmou o comando de controle. Confira a tela antes de repetir.")
+        return f"Enviado: {' + '.join(botoes)} por {duracao_ms} ms"
+
+    @ferramenta(MEXE)
+    def analogico(
+        x: int, y: int, duracao_ms: int = 250, botoes: list[str] | None = None, app_esperado: str | None = None
+    ) -> str:
+        """Move o analógico esquerdo experimental por 40 a 1500 ms e volta ao centro.
+        Eixos de -100 a 100. Direita = X positivo, cima = Y negativo. (0,0) centraliza.
+        app_esperado: nome exato do pacote Android.
+        Botões opcionais durante o movimento. O intervalo total inclui latência extra do Android.
+        Teste no treino antes: alguns apps só aceitam controles físicos."""
+        with portal.alvo(app_esperado):
+            resposta = portal.shell(guarda.analogico(x, y, duracao_ms, botoes))
+        if resposta.strip():
+            raise DeviceError("Movimento não confirmado. Verifique a posição no app antes de continuar.")
+        if not (x or y):
+            return "Centro enviado"
+        grupo = " + ".join(botoes or [])
+        return f"X {x}%, Y {y}% {grupo}. Duração solicitada: {duracao_ms} ms. Centro enviado."
+
+    @ferramenta(MEXE)
+    def treino() -> str:
+        """Abre o teste de acentos e botões no painel 0.2.0. Toma a tela do Portal."""
+        resposta = portal.shell(f"am start -n {guarda.TREINO}")
+        if "Error" in resposta or "Exception" in resposta:
+            raise DeviceError("Não abriu o treino. Confira se o APK 0.2.0 está instalado.")
+        return "Treino solicitado. Confira com snapshot antes de enviar texto ou botões."
+
     return mcp
 
 
-def _usb(portal: Portal) -> str:
-    if portal.prop(PROP_USB) == "1":
+def _usb(usb: str) -> str:
+    if usb not in {"0", "1"}:
+        return "não informado"
+    if usb == "1":
         return "USB-C (cabo funciona; controles e luz parados)"
     return "DualSense (controles e luz funcionam; cabo nao aparece no PC)"

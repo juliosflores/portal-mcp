@@ -7,6 +7,7 @@ import pytest
 from mcp import Client
 
 from android_pilot.device import DeviceError
+from portal_mcp import guarda
 from portal_mcp import portal as modulo
 from portal_mcp.portal import Portal
 from portal_mcp.servidor import criar
@@ -28,8 +29,10 @@ class AdbFalso:
         self.apps = {"com.google.android.youtube", "com.kyozx.portalhome"}
         self.frente = "com.kyozx.portalhome"
         self.arquivos = {"/sdcard/Download/existe.txt"}
+        self.tela = '<hierarchy><node package="com.kyozx.portalhome" text="Apps"/></hierarchy>'
         self.feito = []
         self.toque_funciona = True
+        self.resposta = "Result: Bundle[{portal=OK}]"
         self.painel = False
         self.guardado = None
 
@@ -72,12 +75,18 @@ class AdbFalso:
                     self.tocar(c)
                 else:
                     self.guardado = c
+            case ("shell", guarda.DESCOBRIR):
+                return f"package:{guarda.PAINEL}" if guarda.PAINEL in self.apps else ""
+            case ("shell", c) if c in guarda.CANAL.values():
+                return self.resposta
             case ("shell", "pm list packages -3"):
                 return "".join(f"package:{a}\n" for a in sorted(self.apps))
             case ("shell", c) if c.startswith("cmd package query-activities"):
                 return "".join(f"    {a}/.Main\n" for a in sorted(self.apps))
             case ("shell", c) if c.startswith("am start -n "):
                 self.frente = c[12:].strip("'").split("/")[0]
+            case ("shell", guarda.LER_TELA):
+                return self.tela
             case ("shell", "dumpsys window"):
                 return f"  mCurrentFocus=Window{{1 u0 {self.frente}/.Main}}\n"
             case ("shell", c) if c.startswith("ls -lLd -- "):
@@ -99,6 +108,14 @@ class AdbFalso:
 @pytest.fixture
 def adb(monkeypatch):
     falso = AdbFalso()
+    falso.avisos = []
+    falso.aceitar = False
+
+    def perguntar(acao):
+        falso.avisos.append(acao)
+        return falso.aceitar
+
+    monkeypatch.setattr(modulo.confirmar, "perguntar", perguntar)
     monkeypatch.setattr(modulo, "_run", falso)
     monkeypatch.setattr(modulo, "SERIE", "abcd1234")
     monkeypatch.setattr(modulo, "_resolve_adb", lambda _: "adb")
@@ -115,24 +132,6 @@ def usar(portal, nome, **argumentos):
 
     r = asyncio.run(roda())
     return r.is_error, r.content[0].text
-
-
-def duas_vezes(portal, nome, **argumentos):
-    """A chamada que so avisa e a que faz, no mesmo servidor."""
-
-    async def roda():
-        async with Client(criar(portal)) as cliente:
-            aviso = (await cliente.call_tool(nome, argumentos)).content[0].text
-            meio = list(portal_feito(portal))
-            codigo = aviso.split("confirmacao='")[1].split("'")[0]
-            r = await cliente.call_tool(nome, {**argumentos, "confirmacao": codigo})
-            return aviso, meio, r.is_error, r.content[0].text
-
-    return asyncio.run(roda())
-
-
-def portal_feito(_):
-    return modulo._run.feito
 
 
 class TestConexao:
@@ -208,18 +207,47 @@ class TestQhen:
 
 
 class TestAcoesSerias:
-    def test_reiniciar_so_depois_do_codigo(self, adb):
-        aviso, meio, erro, _ = duas_vezes(Portal(), "reiniciar")
-        assert "AINDA NAO FIZ" in aviso and ("reboot",) not in meio
-        assert not erro and adb.feito.count(("reboot",)) == 1
+    def test_reiniciar_exige_novo_sim_a_cada_vez(self, adb):
+        p = Portal()
+        assert usar(p, "reiniciar")[0]
+        assert ("reboot",) not in adb.feito
+        adb.aceitar = True
+        assert not usar(p, "reiniciar")[0]
+        adb.aceitar = False
+        assert usar(p, "reiniciar")[0]
+        assert len(adb.avisos) == 3 and adb.feito.count(("reboot",)) == 1
+
+    def test_wifi(self, adb):
+        comando = ("shell", "settings put global adb_wifi_enabled 1")
+        assert usar(Portal(), "ligar_depuracao_wifi")[0]
+        assert comando not in adb.feito
+        adb.aceitar = True
+        adb.mdns = MDNS
+        assert not usar(Portal(), "ligar_depuracao_wifi")[0]
+        assert adb.feito.count(comando) == 1
 
     def test_instalar_mostra_o_hash_e_so_instala_depois(self, adb, tmp_path):
         apk = tmp_path / "a.apk"
         with zipfile.ZipFile(apk, "w") as z:
             z.writestr("AndroidManifest.xml", "x")
-        aviso, meio, erro, texto = duas_vezes(Portal(), "instalar_apk", arquivo_no_pc=str(apk))
-        assert "SHA-256" in aviso and not [a for a in meio if a[0] == "install"]
-        assert not erro and texto == "Instalado: org.novo.app"
+        assert usar(Portal(), "instalar_apk", arquivo_no_pc=str(apk))[0]
+        assert "SHA-256" in adb.avisos[0] and not [a for a in adb.feito if a[0] == "install"]
+        adb.aceitar = True
+        assert usar(Portal(), "instalar_apk", arquivo_no_pc=str(apk)) == (False, "Instalado: org.novo.app")
+
+    def test_troca_de_apk(self, adb, tmp_path, monkeypatch):
+        apk = tmp_path / "a.apk"
+
+        def trocar(valor):
+            with zipfile.ZipFile(apk, "w") as z:
+                z.writestr("AndroidManifest.xml", valor)
+            return True
+
+        trocar("original")
+        monkeypatch.setattr(modulo.confirmar, "perguntar", trocar)
+        with pytest.raises(guarda.Bloqueado, match="mudou"):
+            Portal()._adb("install", "-r", str(apk))
+        assert not [a for a in adb.feito if a[0] == "install"]
 
     def test_apk_falso_e_recusado(self, adb, tmp_path):
         apk = tmp_path / "a.apk"
@@ -227,9 +255,11 @@ class TestAcoesSerias:
         assert usar(Portal(), "instalar_apk", arquivo_no_pc=str(apk))[0]
 
     def test_desinstalar(self, adb):
-        aviso, meio, erro, _ = duas_vezes(Portal(), "desinstalar_app", app="YouTube")
-        assert "apagar login" in aviso and not [a for a in meio if a[0] == "uninstall"]
-        assert not erro and "com.google.android.youtube" not in adb.apps
+        assert usar(Portal(), "desinstalar_app", app="YouTube")[0]
+        assert "apagar login" in adb.avisos[0] and not [a for a in adb.feito if a[0] == "uninstall"]
+        adb.aceitar = True
+        assert not usar(Portal(), "desinstalar_app", app="YouTube")[0]
+        assert "com.google.android.youtube" not in adb.apps
 
     def test_nao_tira_a_tela_inicial(self, adb):
         assert usar(Portal(), "desinstalar_app", app="com.kyozx.portalhome")[0]
@@ -261,5 +291,284 @@ class TestAppsEArquivos:
         assert asyncio.run(nomes()) == {
             "snapshot", "screenshot", "tap", "swipe", "type", "key", "estado", "video", "apps", "abrir_app",
             "fechar_app", "instalar_apk", "desinstalar_app", "ver_pasta", "enviar_arquivo", "buscar_arquivo",
-            "usb_hub", "desempenho", "reconectar", "ligar_depuracao_wifi", "reiniciar",
+            "usb_hub", "desempenho", "reconectar", "ligar_depuracao_wifi", "reiniciar", "controle", "treino", "diagnostico", "analogico", "quadros",
         }  # fmt: skip
+
+
+class TestTravaTela:
+    @pytest.mark.parametrize(
+        "entrada",
+        [
+            "input tap 10 10",
+            "input swipe 0 0 1 1 500",
+            "input keyevent KEYCODE_ENTER",
+            "input keyevent KEYCODE_BUTTON_A",
+            "input keyevent KEYCODE_DPAD_CENTER",
+            "input text ok",
+            "input keyevent KEYCODE_MOVE_END KEYCODE_DEL",
+        ],
+    )
+    def test_configuracoes_bloqueia_ate_comando_direto(self, adb, entrada):
+        adb.frente = "com.android.settings"
+        with pytest.raises(guarda.Bloqueado):
+            Portal().shell(entrada)
+        assert ("shell", entrada) not in adb.feito
+
+    @pytest.mark.parametrize(
+        "sinal",
+        [
+            'text="Apagar tudo"',
+            'content-desc="Atualização do software do sistema"',
+            'text="Restaurar padrão de fábrica"',
+            'text="Factory data reset"',
+            'resource-id="android:id/master_clear_confirm"',
+            'text="Erase all data"',
+            'text="System update"',
+            'text="Instalar atualização"',
+            'text="Atualizar o sistema"',
+        ],
+    )
+    def test_dialogo_em_outro_app(self, adb, sinal):
+        adb.tela = adb.tela.replace("/>", f'><node package="{adb.frente}" {sinal}/></node>')
+        erro, texto = usar(Portal(), "tap", x=1, y=2, hold=True)
+        assert erro and "bloqueada" in texto
+        assert not any(a[1].startswith("input ") for a in adb.feito)
+
+    @pytest.mark.parametrize(
+        "xml",
+        [
+            "",
+            "<hierarchy>",
+            "<hierarchy/>",
+            "<hierarchy><node/></hierarchy>",
+            '<hierarchy><node package="com.outro"/></hierarchy>',
+        ],
+    )
+    def test_falha_fechada(self, adb, xml):
+        adb.tela = xml
+        with pytest.raises(guarda.Bloqueado):
+            Portal().tap(1, 2)
+        assert ("shell", "input tap 1 2") not in adb.feito
+
+    def test_mudanca_durante_leitura(self, adb, monkeypatch):
+        p = Portal()
+        shell = p.shell
+
+        def troca(cmd):
+            if cmd == guarda.LER_TELA:
+                adb.frente = "com.outro.app"
+            return shell(cmd)
+
+        monkeypatch.setattr(p, "shell", troca)
+        with pytest.raises(guarda.Bloqueado, match="mudou"):
+            p.key("ENTER")
+        assert ("shell", "input keyevent KEYCODE_ENTER") not in adb.feito
+
+    def test_tela_normal_e_nova_verificacao(self, adb):
+        p = Portal()
+        p.tap(1, 2)
+        assert adb.feito[-4:] == [
+            ("shell", x) for x in ("dumpsys window", guarda.LER_TELA, "dumpsys window", "input tap 1 2")
+        ]
+        adb.frente = "com.sony.systemupdate"
+        with pytest.raises(guarda.Bloqueado):
+            p.tap(1, 2)
+        assert adb.feito.count(("shell", "input tap 1 2")) == 1
+
+    def test_saida_disponivel(self, adb):
+        adb.frente = "com.android.settings"
+        for tecla in ("HOME", "BACK", "WAKEUP", "SLEEP"):
+            Portal().key(tecla)
+            assert adb.feito[-1] == ("shell", "input keyevent KEYCODE_" + tecla)
+
+
+class TestPainel:
+    @pytest.mark.parametrize("resposta", ["Result: Bundle[{portal=PAUSA}]", "", "erro", "OK"])
+    def test_pausa_ou_falha(self, adb, resposta):
+        adb.apps.add(guarda.PAINEL)
+        adb.resposta = resposta
+        p = Portal()
+        for args in [("shell", "input tap 1 2"), ("reboot",), ("exec-out", "screencap -p"),
+                     ("shell", "pm list packages -3"), ("shell", "cmd statusbar expand-settings")]:
+            with pytest.raises(guarda.Bloqueado):
+                p._adb(*args)
+            assert args not in adb.feito
+        assert not adb.avisos
+        adb.resposta = "Result: Bundle[{portal=OK}]"
+        p.tap(1, 2)
+        assert ("shell", "input tap 1 2") in adb.feito
+
+    def test_pausa_durante_confirmacao(self, adb, monkeypatch):
+        adb.apps.add(guarda.PAINEL)
+
+        def pausar(acao):
+            adb.resposta = "Result: Bundle[{portal=PAUSA}]"
+            return True
+
+        monkeypatch.setattr(modulo.confirmar, "perguntar", pausar)
+        with pytest.raises(guarda.Bloqueado, match="pausado"):
+            Portal()._adb("reboot")
+        assert ("reboot",) not in adb.feito
+
+    def test_painel_so_local(self, adb):
+        adb.apps.add(guarda.PAINEL)
+        adb.frente = guarda.PAINEL
+        p = Portal()
+        with pytest.raises(guarda.Bloqueado, match="local"):
+            p.tap(1, 2)
+        with pytest.raises(guarda.Bloqueado):
+            p.fechar(guarda.PAINEL)
+        with pytest.raises(guarda.Bloqueado):
+            p._adb("uninstall", guarda.PAINEL)
+
+
+class TestNovidades:
+    def test_jogo(self, adb):
+        p = Portal()
+        assert not usar(p, "controle", botoes=["a"], duracao_ms=500)[0]
+        assert adb.feito[-1][1] == "input gamepad keyevent --duration 500 KEYCODE_BUTTON_A"
+        assert not usar(p, "controle", botoes=["L1", "X"])[0]
+        assert adb.feito[-1][1] == "input gamepad keycombination -t 120 KEYCODE_BUTTON_L1 KEYCODE_BUTTON_X"
+        adb.frente = "com.android.settings"
+        assert usar(p, "controle", botoes=["A"])[0]
+        assert len([a for a in adb.feito if a[1].startswith(guarda.JOGO)]) == 2
+
+    @pytest.mark.parametrize("botoes", [[], ["HOME"], ["A", "a"], ["L1","X","A","B","R1"], ["X; reboot"]])
+    def test_botoes_invalidos(self, adb, botoes):
+        assert usar(Portal(), "controle", botoes=botoes)[0]
+        assert not [a for a in adb.feito if a[1].startswith(guarda.JOGO)]
+
+    @pytest.mark.parametrize("senha,foco,painel,copia,ok", [
+        ("true","true",True,True,False), ("false","false",True,True,False),
+        ("false","true",False,True,False), ("false","true",True,False,False),
+        ("false","true",True,True,True),
+    ])
+    def test_acentos(self, adb, monkeypatch, senha, foco, painel, copia, ok):
+        if painel:
+            adb.apps.add(guarda.PAINEL)
+        adb.tela = (f'<hierarchy><node class="android.widget.EditText" package="{adb.frente}" '
+                    f'focused="{foco}" password="{senha}"/></hierarchy>')
+        antigo = adb.responde
+
+        def responder(serie, args):
+            if args[1].startswith(guarda.COPIAR):
+                return "Result: Bundle[{portal=OK}]" if copia else "Falha"
+            return antigo(serie, args)
+
+        monkeypatch.setattr(adb, "responde", responder)
+        erro, _ = usar(Portal(), "type", text="João")
+        assert erro != ok
+        assert (("shell", "input keyevent KEYCODE_PASTE") in adb.feito) == ok
+        if senha == "true" or foco == "false" or not painel:
+            assert not [a for a in adb.feito if a[1].startswith(guarda.COPIAR)]
+
+    def test_snapshot_filtrado(self, adb):
+        adb.tela = ('<hierarchy><node bounds="[0,0][400,800]">'
+                    '<node text="Outro" clickable="true" bounds="[0,0][100,50]"/>'
+                    '<node text="Ações" clickable="true" bounds="[0,60][100,100]"/></node></hierarchy>')
+        erro, texto = usar(Portal(), "snapshot", buscar="acoes")
+        assert not erro and "e2 " in texto and "Ações" in texto and "Outro" not in texto
+
+    def test_diagnostico(self, adb):
+        erro, texto = usar(Portal(), "diagnostico")
+        assert not erro and "0.4.0" in texto and "ausente" in texto and "abcd1234" not in texto
+
+
+def test_xml_invalido_da_erro_claro(adb):
+    adb.tela = "<hierarchy>"
+    erro, msg = usar(Portal(), "snapshot")
+    assert erro and "incompleta" in msg
+
+
+def test_pausa_enquanto_confere_tela(adb, monkeypatch):
+    adb.apps.add(guarda.PAINEL)
+    antigo = adb.responde
+
+    def responder(serie, args):
+        if args == ("shell", guarda.LER_TELA):
+            adb.resposta = "Result: Bundle[{portal=PAUSA}]"
+        return antigo(serie, args)
+
+    monkeypatch.setattr(adb, "responde", responder)
+    with pytest.raises(guarda.Bloqueado, match="pausado"):
+        Portal().tap(1, 2)
+    assert ("shell", "input tap 1 2") not in adb.feito
+
+
+class TestVersao03:
+    def test_analogico_e_botoes(self, adb):
+        p = Portal()
+        erro, _ = usar(p, "analogico", x=-40, y=70, duracao_ms=300, botoes=["L1", "X"])
+        assert not erro
+        cmd = adb.feito[-1][1]
+        assert cmd.startswith(guarda.EIXO + "-0.40 0.70 && input gamepad keycombination -t 300")
+        assert cmd.endswith("KEYCODE_BUTTON_L1 KEYCODE_BUTTON_X" + guarda.RETORNO)
+        assert ("shell", guarda.LER_TELA) in adb.feito
+
+    def test_analogico_bloqueado(self, adb):
+        adb.frente = "com.android.settings"
+        assert usar(Portal(), "analogico", x=30, y=-30)[0]
+        assert not [a for a in adb.feito if a[1].startswith(guarda.EIXO)]
+
+    @pytest.mark.parametrize("resposta", ["PAUSA", "OK\nPORTAL_MCP_03 tela PAUSA", "FALHA"])
+    def test_canal_rapido_nao_libera_erro(self, adb, monkeypatch, resposta):
+        adb.apps.add(guarda.PAINEL)
+        antigo = adb.responde
+
+        def responder(serie, args):
+            if args == ("shell", guarda.RAPIDO["tela"]):
+                return "  PORTAL_MCP_03 tela " + resposta
+            return antigo(serie, args)
+
+        monkeypatch.setattr(adb, "responde", responder)
+        assert usar(Portal(), "analogico", x=0, y=90)[0]
+        assert not [a for a in adb.feito if a[1].startswith(guarda.EIXO)]
+        assert ("shell", guarda.CANAL["tela"]) not in adb.feito
+
+    def test_pausa_na_segunda_consulta(self, adb, monkeypatch):
+        adb.apps.add(guarda.PAINEL)
+        antigo = adb.responde
+        respostas = iter(["OK", "PAUSA"])
+
+        def responder(serie, args):
+            if args == ("shell", guarda.RAPIDO["tela"]):
+                return "PROVIDER\n    PORTAL_MCP_03 tela " + next(respostas)
+            return antigo(serie, args)
+
+        monkeypatch.setattr(adb, "responde", responder)
+        with pytest.raises(guarda.Bloqueado, match="pausado"):
+            Portal().tap(1, 2)
+        assert ("shell", "input tap 1 2") not in adb.feito
+
+    def test_estado_privado(self, adb, monkeypatch):
+        antigo = adb.responde
+
+        def responder(serie, args):
+            if args == ("shell", guarda.ESTADO):
+                return guarda.SEPARADOR.join(
+                    [
+                        "  level: 70",
+                        "",
+                        "",
+                        'Wifi is connected to "RedeTeste"\nIP: /192.168.0.33, RSSI: -55, Frequency: 5500MHz',
+                        "mWakefulness=Awake",
+                        "mCurrentFocus=Window{1 u0 com.kyozx.portalhome/.Main}",
+                        "1",
+                        "0",
+                    ]
+                )
+            return antigo(serie, args)
+
+        monkeypatch.setattr(adb, "responde", responder)
+        p = Portal()
+        erro, r = usar(p, "estado")
+        assert not erro and "70%" in r and "RedeTeste" not in r and "192.168" not in r and "-55" in r
+        assert adb.feito.count(("shell", guarda.ESTADO)) == 1
+        assert "RedeTeste" in usar(p, "estado", incluir_rede=True)[1]
+
+    def test_video_muda_de_app(self, adb, monkeypatch):
+        p = Portal()
+        apps = iter(["org.app.um", "org.app.dois"])
+        monkeypatch.setattr(p, "na_frente", lambda: next(apps))
+        erro, r = usar(p, "video")
+        assert erro and "mudou" in r

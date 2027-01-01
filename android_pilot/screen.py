@@ -193,7 +193,7 @@ def _element(node: ET.Element, path: Path, visible: Bounds | None, ref: str, lab
         label=label,
         bounds=visible,
         flags=tuple(flag for flag in FLAGS if state[flag]),
-        identity=(node.get("class", ""), node.get("resource-id", ""), shown),
+        identity=(node.get("package", ""), node.get("class", ""), node.get("resource-id", ""), shown),
         text=node.get("text", ""),
     )
 

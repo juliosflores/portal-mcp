@@ -1,15 +1,15 @@
 # portal-mcp
 
 MCP para o Claude operar o PlayStation Portal do dono (Android 15, Q-HEN) pelo adb. `android_pilot/` e a copia da
-base (Apache-2.0); `portal_mcp/` e o nosso. O MCP roda no PC; nada fica instalado no Portal.
+base (Apache-2.0); `portal_mcp/` e o nosso. O MCP roda no PC; o painel Android é opcional.
 
 ## Regras (com o porque)
 - **O Portal nao tem recuperacao publica.** Nunca por aqui: gravar sistema, root, fastboot, particao, slot, apagar dados.
 - **`portal_mcp/guarda.py` e lista do que PODE.** Comando novo nasce bloqueado: acrescentar o texto exato ou padrao
   fechado, com teste do que passa e do que tem que ser recusado. Nunca criar ferramenta de comando livre.
 - **Tudo ao Portal passa por `Portal._adb`.** Nao chamar `_run` direto de outro lugar: pularia a trava.
-- **Instalar, desinstalar, reiniciar e ligar depuracao sem fio: so com o sim do dono no chat.** O codigo de confirmacao
-  nao substitui o sim: a IA consegue usar sozinha, e nao deve.
+- **Instalar, desinstalar, reiniciar e ligar depuracao sem fio: so com o sim do dono no chat.** O dono também confirma
+  na janela do Windows. Nunca automatizar a resposta.
 - **So o aparelho do `serie.txt`** (fora do git). O PC tambem ve celulares; a base pegava o primeiro da lista.
 - **Botao do Q-HEN: painel aberto, um toque, conferir.** Com o painel fechado o Android guarda o toque e o entrega
   quando alguem abre o painel; dois toques se anulam. `setprop` direto e negado ao adb.
@@ -26,6 +26,8 @@ ruff check .
 .venv/Scripts/python testes/chamar.py <pasta-fotos> estado video screenshot     # Portal DE VERDADE
 bash apk-teste/montar.sh                   # app de treino: tamanhos de video conhecidos, botoes, campo de texto
 ```
+O monitor só usa estado, diagnostico, video e quadros. Verifique a interface sem aparelho com `.venv/Scripts/python monitor.py --demo`.
+
 Depois de mudar o codigo, abrir uma sessao nova do Claude: a antiga continua com o MCP velho.
 
 ## Ambiente
@@ -33,6 +35,6 @@ Depois de mudar o codigo, abrir uma sessao nova do Claude: a antiga continua com
 `apk-teste/saida/` (APK e a chave de teste). Atualizar biblioteca = conferir de novo em osv.dev (a base vinha com Pillow e PyJWT furados).
 
 ## Limites conhecidos
-- `type` so escreve sem acento (limite do adb).
+- `type` com Unicode usa o painel e substitui a área de transferência. Não usar para segredos.
 - `video` nao enxerga app que desenha o video na propria janela (TextureView).
 - Foto de video protegido (Netflix etc.) pode sair preta.

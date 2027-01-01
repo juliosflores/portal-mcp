@@ -26,15 +26,17 @@ def temperaturas(texto: str) -> dict[str, float]:
     atual = texto.partition("Current temperatures from HAL:")[2] or texto
     saida: dict[str, float] = {}
     for valor, nome in re.findall(r"Temperature\{mValue=([-\d.]+), mType=\d+, mName=([^,]+),", atual):
-        grupo = {"battery": "bateria", "skin": "carcaca", "GPU": "GPU"}.get(nome, "CPU" if nome.startswith("CPU") else None)
+        grupo = {"battery": "bateria", "skin": "carcaca", "GPU": "GPU"}.get(
+            nome, "CPU" if nome.startswith("CPU") else None
+        )
         if grupo and float(valor) > 0:
             saida[grupo] = max(saida.get(grupo, 0.0), round(float(valor), 1))
     return saida
 
 
 def espaco(texto: str) -> dict[str, float]:
-    campos = texto.strip().splitlines()[-1].split()
-    if len(campos) < 6 or not campos[1].isdigit():
+    campos = (texto.strip().splitlines() or [""])[-1].split()
+    if len(campos) < 6 or not campos[1].isdigit() or not campos[3].isdigit():
         raise ValueError("o Portal nao informou o espaco")
     total, livre = int(campos[1]), int(campos[3])
     return {"total_gb": round(total / 1048576, 1), "livre_gb": round(livre / 1048576, 1)}
@@ -87,9 +89,9 @@ class Video:
 
 
 def videos(texto: str) -> list[Video]:
-    """As camadas de video que estao na tela, com o tamanho real do quadro decodificado.
+    """Mede o recorte da camada na composição. Pode haver escala anterior pelo app.
 
-    sourceCrop e o pedaco do quadro que o app entregou (o tamanho real do video); displayFrame e o espaco que
+    sourceCrop e o pedaco do quadro que o app entregou; displayFrame e o espaco que
     ele ocupa no painel. O painel do Portal e 1080x1920 em pe, entao displayFrame vem deitado: com giro de 90
     graus (bit 4 de bufferTransform) largura e altura trocam.
     """
@@ -101,7 +103,7 @@ def videos(texto: str) -> list[Video]:
         nome = inicio["nome"]
         if "SurfaceView[" not in nome or "Background for" in nome:
             continue
-        quadro = re.search(rf"displayFrame={_RET} sourceCrop={_RET} bufferTransform=[^(]*\((\d+)\)", bloco)
+        quadro = re.search(rf"displayFrame={_RET}\s+sourceCrop={_RET}\s+bufferTransform=[^(]*\((\d+)\)", bloco)
         if not quadro:
             continue
         x1, y1, x2, y2, a1, b1, a2, b2 = (float(v) for v in quadro.groups()[:8])
@@ -109,6 +111,88 @@ def videos(texto: str) -> list[Video]:
         if int(quadro[9]) & 4:
             tela = tela[::-1]
         largura, altura = round(a2 - a1), round(b2 - b1)
-        if largura > 0 and altura > 0:
+        if min(largura, altura, *tela) > 0:
             saida.append(Video(nome, largura, altura, *tela))
     return saida
+
+
+def relatorio_video(amostras: list[tuple[float, list[Video]]], app: str | None) -> str:
+    """Não confunde janelas sobrepostas com mudança de resolução da reprodução."""
+    linhas = []
+    anterior = None
+    tamanhos = []
+    for tempo, camadas in amostras:
+        candidatas = [c for c in camadas if app and f"SurfaceView[{app}/" in c.camada]
+        if len(candidatas) == 1:
+            v = candidatas[0]
+            tamanhos.append((v.largura, v.altura))
+            descricao = str(v)
+            if v.tela_largura > v.largura and v.tela_altura > v.altura:
+                descricao += " · ampliada"
+        elif candidatas:
+            descricao = f"{len(candidatas)} superfícies simultâneas: " + " / ".join(map(str, candidatas))
+        else:
+            descricao = "sem superfície identificável do app"
+        if anterior != descricao:
+            linhas.append(f"{tempo:.1f}s: {descricao}")
+            anterior = descricao
+    resumo = f"Leituras com uma superfície: {len(tamanhos)}/{len(amostras)}."
+    if tamanhos:
+        ordenados = sorted(tamanhos, key=lambda par: par[0] * par[1])
+        resumo += f" Menor: {ordenados[0][0]}x{ordenados[0][1]}. Maior: {ordenados[-1][0]}x{ordenados[-1][1]}."
+    else:
+        resumo += " Não foi possível isolar a reprodução. Apps com TextureView podem ocultar a resolução."
+    return "\n".join([resumo, *linhas, "Medida do recorte da camada, sem confirmar a resolução original do arquivo."])
+
+
+def camada_de_quadros(texto: str, pacote: str, janela: bool = False) -> str:
+    """Prefira uma SurfaceView única. Uma janela de app pode incluir menus e animações."""
+    nomes = {m["nome"] for m in _CAMADA.finditer(texto)}
+    superficies = {n for n in nomes if n.startswith(f"SurfaceView[{pacote}/")}
+    candidatas = superficies if superficies and not janela else {n for n in nomes if n.startswith(pacote + "/")}
+    if len(candidatas) != 1:
+        raise ValueError("Não há uma camada única para medir. Tente janela=True ou volte à reprodução.")
+    return candidatas.pop()
+
+
+def tempos_apresentacao(texto: str) -> tuple[int, list[int]]:
+    """Período de atualização e instantes reais de apresentação, em nanossegundos."""
+    linhas = texto.strip().splitlines()
+    if not linhas or not linhas[0].isdigit() or not 1_000_000 <= int(linhas[0]) <= 100_000_000:
+        raise ValueError("O Android não informou um período de atualização válido.")
+    instantes = []
+    for linha in linhas[1:]:
+        if not re.fullmatch(r"\s*-?[0-9]+\s+-?[0-9]+\s+-?[0-9]+\s*", linha):
+            raise ValueError("Estatísticas de apresentação incompletas.")
+        valor = int(linha.split()[1])
+        if 0 < valor < 2**63 - 1:
+            instantes.append(valor)
+    if not instantes:
+        raise ValueError("Sem tempos de apresentação válidos para essa camada.")
+    return int(linhas[0]), sorted(set(instantes))
+
+
+def relatorio_quadros(leituras: list[tuple[int, list[int]]], janela: bool, segundos: float) -> str:
+    """Remove o histórico anterior e detecta perda de amostras do buffer circular."""
+    primeira = leituras[0][1][-1]
+    novos = []
+    ultimo = primeira
+    for _, tempos in leituras[1:]:
+        if ultimo not in tempos:
+            raise ValueError("O histórico de quadros foi interrompido ou sobrescrito. Não calculei a taxa.")
+        novos.extend(t for t in tempos if t > ultimo)
+        ultimo = tempos[-1]
+    origem = "Janela do app, incluindo a interface" if janela else "SurfaceView do app"
+    periodos = [v[0] for v in leituras]
+    painel = f"{1e9 / periodos[-1]:.1f} Hz" if len(set(periodos)) == 1 else "frequência variável"
+    linhas = [f"{origem}. Painel: {painel}.", f"{len(novos)} apresentações novas em {segundos:.2f} s de coleta."]
+    if len(novos) >= 6 and novos[-1] - novos[0] >= 200_000_000:
+        intervalos = sorted((b - a) / 1e6 for a, b in zip(novos[:-1], novos[1:], strict=True))
+        p95 = intervalos[(len(intervalos) * 95 - 1) // 100]
+        fps = (len(novos) - 1) * 1e9 / (novos[-1] - novos[0])
+        linhas.append(f"Entre o primeiro e o último quadro novo: {fps:.1f} FPS.")
+        linhas.append(f"Intervalo p95: {p95:.1f} ms. Maior intervalo: {intervalos[-1]:.1f} ms.")
+    else:
+        linhas.append("Poucos quadros novos para estimar FPS. A tela pode estar parada.")
+    linhas.append("Mede apresentações da camada, sem identificar os FPS originais do jogo ou do arquivo.")
+    return "\n".join(linhas)

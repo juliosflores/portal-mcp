@@ -17,24 +17,24 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 async def main(fotos: Path, chamadas: list[str]) -> None:
     servidor = stdio_client(StdioServerParameters(command=sys.executable, args=[str(RAIZ / "iniciar.py")]))
-    codigo = ""
     async with Client(servidor) as cliente:
         for i, chamada in enumerate(chamadas):
             nome, _, dados = chamada.partition(" ")
             if nome == "esperar":
                 await asyncio.sleep(float(dados))
                 continue
-            r = await cliente.call_tool(nome, json.loads(dados.replace("$CODIGO", codigo) or "{}"))
-            print(f"--- {chamada}{'  [ERRO]' if r.is_error else ''}")
+            r = await cliente.call_tool(nome, json.loads(dados or "{}"))
+            print(f"--- {nome}{'  [ERRO]' if r.is_error else ''}")
             for bloco in r.content:
                 if hasattr(bloco, "text"):
                     print(bloco.text)
-                    if "confirmacao='" in bloco.text:
-                        codigo = bloco.text.split("confirmacao='")[1].split("'")[0]
                 else:
                     foto = fotos / f"{i}-{nome}.jpg"
-                    foto.write_bytes(base64.b64decode(bloco.data))
+                    with foto.open("xb") as saida:
+                        saida.write(base64.b64decode(bloco.data))
                     print(foto)
+            if r.is_error:
+                raise SystemExit("Sequência interrompida. Confira o Portal antes de continuar.")
 
 
 if __name__ == "__main__":

@@ -52,3 +52,24 @@ def test_menu_e_app_na_frente():
     }
     assert leitura.app_na_frente("  mCurrentFocus=Window{16d84fd u0 com.a.b/com.a.b.Tela}") == "com.a.b"
     assert leitura.app_na_frente("  mCurrentFocus=null") is None
+
+
+def test_relatorio_video_muda_e_ignora_sobreposicao():
+    [v] = leitura.videos(VIDEO)
+    maior = leitura.Video(v.camada, 1280, 720, 1920, 1080)
+    outro = leitura.Video("SurfaceView[com.outro/.Tela]", 4000, 3000, 100, 80)
+    r = leitura.relatorio_video([(0, [v, outro]), (1, [v]), (2, [maior]), (3, [])], "com.crunchyroll.crunchyroid")
+    assert "3/4" in r and "Menor: 854x480" in r and "Maior: 1280x720" in r
+    assert "4000" not in r and "1.0s:" not in r and "ampliada" in r
+
+
+def test_video_sem_identificacao_ou_multiplas_camadas():
+    [v] = leitura.videos(VIDEO)
+    r = leitura.relatorio_video([(0, [v, v])], "com.crunchyroll.crunchyroid")
+    assert "simultâneas" in r and "Menor" not in r
+    assert "TextureView" in leitura.relatorio_video([(0, [v])], None)
+
+
+def test_espaco_sem_saida():
+    with pytest.raises(ValueError):
+        leitura.espaco("")

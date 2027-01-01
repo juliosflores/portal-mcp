@@ -54,24 +54,95 @@ def test_o_que_o_portal_precisa_passa(args):
     guarda.conferir(args)
 
 
-def test_confirmacao_vale_uma_vez_e_so_para_a_mesma_acao():
-    agora = [0.0]
-    c = guarda.Confirmacoes(lambda: agora[0])
+def test_leitura_de_tela_so_com_comando_exato():
+    guarda.conferir(("shell", guarda.LER_TELA))
+    with pytest.raises(guarda.Bloqueado):
+        guarda.conferir(("shell", guarda.LER_TELA + "; reboot"))
 
-    def codigo(acao):
-        aviso = c.exigir(acao, None)
-        assert "AINDA NAO FIZ" in aviso
-        return aviso.split("confirmacao='")[1].split("'")[0]
 
-    bom = codigo("reiniciar")
-    assert c.exigir("reiniciar", bom) is None
+@pytest.mark.parametrize("valor", ["", "mCurrentFocus=null", "mCurrentFocus=Window{1 u0 Dialog}"])
+def test_foco_desconhecido(valor):
     with pytest.raises(guarda.Bloqueado):
-        c.exigir("reiniciar", bom)
+        guarda.foco(valor)
+
+
+@pytest.mark.parametrize("cmd", [guarda.DESCOBRIR, *guarda.CANAL.values()])
+def test_canal_fechado(cmd):
+    guarda.conferir(("shell", cmd))
     with pytest.raises(guarda.Bloqueado):
-        c.exigir("desinstalar X", codigo("reiniciar"))
-    vencido = codigo("reiniciar")
-    agora[0] = 601
+        guarda.conferir(("shell", cmd + " --arg outro"))
+
+
+@pytest.mark.parametrize("cmd", [
+    "input gamepad keyevent --duration 20 KEYCODE_BUTTON_A",
+    "input gamepad keycombination -t 2000 KEYCODE_BUTTON_X KEYCODE_DPAD_UP",
+    "cmd input help", guarda.texto_unicode("João e ação"),
+])
+def test_comandos_021(cmd):
+    guarda.conferir(("shell", cmd))
     with pytest.raises(guarda.Bloqueado):
-        c.exigir("reiniciar", vencido)
+        guarda.conferir(("shell", cmd + "; reboot"))
+
+
+@pytest.mark.parametrize("cmd", [
+    "input gamepad keyevent --duration 19 KEYCODE_BUTTON_A",
+    "input gamepad keyevent --duration 2001 KEYCODE_BUTTON_A",
+    "input gamepad keyevent --duration 100 KEYCODE_HOME",
+    "input gamepad keycombination -t 100 KEYCODE_BUTTON_X",
+    "input gamepad keycombination -t 100 KEYCODE_BUTTON_X KEYCODE_BUTTON_X",
+    "input gamepad keycombination -t 100 KEYCODE_BUTTON_X KEYCODE_POWER",
+    guarda.COPIAR + "Cg==", guarda.COPIAR + "!!!", guarda.COPIAR + "YQ==" * 1000,
+    "uiautomator dump /sdcard/window_dump.xml > /dev/null && cat /sdcard/window_dump.xml && rm -f /sdcard/window_dump.xml",
+])
+def test_recusa_comando_021(cmd):
     with pytest.raises(guarda.Bloqueado):
-        c.exigir("reiniciar", "sim")
+        guarda.conferir(("shell", cmd))
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        guarda.ESTADO,
+        *guarda.RAPIDO.values(),
+        guarda.CENTRO,
+        guarda.analogico(-100, 0, 40),
+        guarda.analogico(2, -3, 1500, ["LEFT", "Y"]),
+    ],
+)
+def test_lista_fechada_03(cmd):
+    guarda.conferir(("shell", cmd))
+    for alterado in (cmd + "; reboot", cmd + "\n", cmd + " --arg x"):
+        with pytest.raises(guarda.Bloqueado):
+            guarda.conferir(("shell", alterado))
+
+
+@pytest.mark.parametrize(
+    "x,y,ms", [(101, 0, 100), (-101, 0, 100), (1, 1, 39), (0, 1, 1501), (0, 0.1, 200), (True, 2, 70)]
+)
+def test_limites_analogico(x, y, ms):
+    with pytest.raises(guarda.Bloqueado):
+        guarda.analogico(x, y, ms)
+
+
+@pytest.mark.parametrize(
+    "parte",
+    [
+        "0.10 0.20",
+        "0.10 0.20 && sleep 0.040",
+        "0.10 0.20 && sleep 0.001; " + guarda.CENTRO,
+        "0.10 0.20 && input gamepad keyevent --duration 200 KEYCODE_POWER; " + guarda.CENTRO,
+        "0.10 0.20 && input gamepad keyevent --duration 2000 KEYCODE_BUTTON_A; " + guarda.CENTRO,
+        "0.10 0.20 && input gamepad keyevent --duration 200 KEYCODE_BUTTON_A; reboot; " + guarda.CENTRO,
+        "-1.99 0.00 && sleep 0.500; " + guarda.CENTRO,
+    ],
+)
+def test_nao_aceita_eixo_adulterado(parte):
+    with pytest.raises(guarda.Bloqueado):
+        guarda.conferir(("shell", guarda.EIXO + parte))
+
+
+def test_erro_no_eixo_nao_pode_ser_ocultado():
+    movimento = guarda.analogico(25, 60, 250, ["A"])
+    for trecho in (guarda.RETORNO, guarda.CENTRO, "rc=$?", 'exit "$rc"'):
+        with pytest.raises(guarda.Bloqueado):
+            guarda.conferir(("shell", movimento.replace(trecho, "")))

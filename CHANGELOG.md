@@ -1,5 +1,33 @@
 # Mudancas
 
+## 0.4.0
+- Monitor de Windows com status, histórico de CPU, diagnóstico, quadros e vídeo.
+- Assistente local de cadastro por USB e validação do MCP por stdio.
+- Nova medição de apresentações de quadros, com descarte de histórico antigo.
+- Toque por texto, espera de rótulos e uma leitura a menos por gesto com referência.
+- Destino opcional por pacote, interrupção da digitação quando muda a janela e proteção de senhas.
+- Compatível com o APK 0.3.1. Não requer reinstalação do painel.
+
+## 0.3.1
+- Movimento experimental do analógico esquerdo, botões opcionais e retorno ao centro na mesma chamada.
+- Treino com medidor dos eixos e combinação anterior. Canal rápido para consultar a pausa.
+- Estado em uma única consulta com IP e rede ocultos por padrão.
+- Vídeo com histórico, mínimo, máximo e indicação de múltiplas superfícies.
+
+## 0.2.1
+- Painel com treino e medição do tempo de entrega de botões.
+- Diagnóstico, texto Unicode, controle digital e busca sem acentos no snapshot.
+- Leitura de tela com arquivo temporário exclusivo.
+- Validado no Portal por Wi-Fi. A combinação L1 + X foi recebida por 348 ms para um pedido de 350 ms.
+
+## 0.1.3
+- Painel Android opcional com pausa local e registro do último pedido.
+- Confirmação local no Windows para as quatro ações sensíveis. Removido o parâmetro confirmacao.
+
+## 0.1.2
+- Trava de entrada em Configuracoes e em telas com sinais de restauracao ou atualizacao.
+- A janela e conferida antes e depois de uma leitura nova da tela. Testes com adb simulado.
+
 ## 0.1.1 - 31/12/2026
 - Conferido no Portal: depuracao e conexao por Wi-Fi, e USB Hub nos dois sentidos (o Android voltou a ver o controle).
 - Numero de serie saiu do codigo e foi para `serie.txt`, fora do git. Textos genericos, para o repositorio ser publico.

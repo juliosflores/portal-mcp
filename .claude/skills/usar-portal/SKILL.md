@@ -8,7 +8,12 @@ description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela,
 3. `snapshot` para ler a tela e tocar por `ref`; `screenshot` so quando o texto nao basta.
 4. Qualidade do video: `video` com `segundos: 25`, porque o streaming comeca baixo e sobe.
 5. Controles ou luz parados = USB Hub em USB-C. Com Wi-Fi: `reconectar(via="wifi")`, depois `usb_hub("DualSense")`.
-6. Instalar, desinstalar, reiniciar, ligar depuracao: mostrar o que vai acontecer, esperar o sim dele, so entao usar o codigo.
-7. Devolver o Portal no app em que estava.
+6. Instalar, desinstalar, reiniciar, ligar depuracao: mostrar o que vai acontecer, esperar o sim dele, deixar o dono responder a janela do Windows sem automatizar.
+7. `diagnostico` confere versões e comandos. `treino` abre a tela de teste. `controle` aceita de um a quatro botões.
+8. `type` com acentos substitui a área de transferência do Portal. Avisar antes e nunca enviar segredos.
+9. `analogico` envia X/Y em porcentagem com botões opcionais. Não prometer tempo real. Verificar no treino antes de usar em jogo.
+10. Prefira `app_esperado` com o pacote exato. Use `snapshot(buscar="...", aguardar_segundos=10)` para esperar uma mudança sem repetir o toque.
+11. `quadros` mostra a cadência da camada ou da janela. Não confundir com os FPS do arquivo original.
+12. Devolver o Portal no app em que estava.
 
 Nunca: root, fastboot, gravar sistema, atualizar pela Sony, adb direto para contornar a trava.
