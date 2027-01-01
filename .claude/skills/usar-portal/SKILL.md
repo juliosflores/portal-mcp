@@ -1,6 +1,6 @@
 ---
 name: usar-portal
-description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela, abrir app, medir a qualidade do video, mandar arquivo, instalar APK, voltar os controles. Use quando o dono disser "mexe no Portal", "abre X no Portal", "o video esta em quantos p?", "o Portal nao aparece", "os controles do Portal pararam", "instala esse APK no Portal", "esta pronto pra jogar?", "o jogo esta travando no Portal", "liga o Tailscale do Portal", "nao deixa a tela apagar", "calibra o analogico", "o giro esta torto".
+description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela, abrir app, medir a qualidade do video, mandar arquivo, instalar APK, voltar os controles. Use quando o dono disser "mexe no Portal", "abre X no Portal", "o video esta em quantos p?", "o Portal nao aparece", "os controles do Portal pararam", "instala esse APK no Portal", "esta pronto pra jogar?", "o jogo esta travando no Portal", "faz um relatorio de teste do Portal", "o cabo/carregador esta ruim?", "o que esta enchendo o Portal?", "da pra jogar fora de casa?", "liga o Tailscale do Portal", "nao deixa a tela apagar", "calibra o analogico", "o giro esta torto".
 ---
 
 1. `estado`. Nao apareceu: pedir cabo + "USB Hub" ate "USB-C", ou "Depuracao por Wi-Fi" ligada.
@@ -23,7 +23,15 @@ description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela,
     USB Hub em DualSense. Comparar o erro do giro antes e depois. E provisorio: reiniciar desfaz. Nunca gravar permanente.
 18. "Grava a tela": `gravar_tela` (ate 30 s, sem som; avisar antes). "O fone conectou?": `bluetooth`. Vibracao e gatilhos: o dono testa em
     Controle > Vibracao e gatilhos (app 1.0.0+).
-19. Devolver o Portal no app em que estava.
+19. "Relatorio de teste", "quero ajudar a testar", abrir issue: `diagnostico(relatorio=true)`. So le, sai em ingles e sem dado pessoal.
+    Mostrar ao dono e deixar ele publicar; nunca abrir issue sem o sim dele. Nao completar com serie, IP, nome de rede ou arquivo.
+20. Cabo ou carregador ruim: `reconectar(via="wifi")`, avisar e pedir para mexer no cabo, `testar_cabo(segundos=30)`.
+21. "Espaco acabando": `ver_pasta("/sdcard", tamanhos=true)`, depois descer na maior. Nada e apagado por aqui.
+22. "Vou jogar fora de casa": `pronto_para_jogar(fora_de_casa=true)` e repassar o que so o dono confere.
+23. Ping ate o PS5 sem saber o IP: `testar_rede(ip="ps5", demorado=true)`.
+24. Antes de mudar, `brilho()` e `tempo_de_tela()` sem valor so leem; anotar e devolver depois. Modo Jogar do app = brilho 100 e tela 30 min;
+    Economizar = brilho 30 e 1 min. O modo Filme do app devolve os ajustes sozinho; pelo PC nao.
+25. Depois, devolver o Portal no app em que estava. Ideia de ferramenta nova: skill `melhorar-portal`.
 
 Nunca: root, fastboot, gravar sistema, atualizar pela Sony, adb direto para contornar a trava.
 

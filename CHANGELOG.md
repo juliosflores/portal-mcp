@@ -1,5 +1,15 @@
 # Mudancas
 
+## Não publicado
+Só o servidor (PC); o app e o APK não mudaram. Testado apenas com adb de mentira, **não num Portal**.
+- `diagnostico(relatorio=true)`: relatório de teste em inglês para colar numa issue, sem dado pessoal.
+- `testar_cabo`: nova ferramenta, conta quedas do carregador.
+- `pronto_para_jogar(fora_de_casa=true)`: app de Remote Play, Tailscale e o que o dono confere no PS5 e em casa.
+- `ver_pasta(tamanhos=true)`: quanto cada subpasta ocupa.
+- `testar_rede(ip="ps5")`: o PC acha o PS5 sozinho, sem o IP aparecer na conversa.
+- `brilho` e `tempo_de_tela` sem valor agora só leem.
+- Para quem contribui: CONTRIBUTING.md, modelo de PR, testes no GitHub Actions e a skill `melhorar-portal`.
+
 ## 1.0.0
 - App em português, inglês, espanhol, francês, alemão, japonês, coreano, chinês, vietnamita e russo, pelo idioma do Portal.
   As traduções são de IA; correções são bem-vindas. Instalador e janela de confirmação também em inglês.
