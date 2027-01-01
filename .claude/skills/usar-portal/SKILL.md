@@ -4,7 +4,7 @@ description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela,
 ---
 
 1. `estado`. Nao apareceu: pedir cabo + "USB Hub" ate "USB-C", ou "Depuracao por Wi-Fi" ligada.
-2. Se ha video tocando ou app aberto, avisar o dono antes de tomar a tela.
+2. Se ha video tocando ou app aberto, avisar o dono antes de tomar a tela. Antes de `jogar`, `tela_de_teste`, idioma ou instalar: tirar a foto, OLHAR e so entao agir; "Portal MCP" na frente pode ser o jogo do PS5 (01/01/2027: derrubou a partida dele).
 3. `snapshot` para ler a tela e tocar por `ref`; `screenshot` so quando o texto nao basta.
 4. Qualidade do video: `video` com `segundos: 25`, porque o streaming comeca baixo e sobe.
 5. Controles ou luz parados = USB Hub em USB-C. Com Wi-Fi: `reconectar(via="wifi")`, depois `usb_hub("DualSense")`.
