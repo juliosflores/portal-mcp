@@ -59,7 +59,7 @@ class Console extends View {
     final Set<Integer> acesos=new HashSet<>(), testados=new HashSet<>(); float x,y,z,rz,l2,r2;
     private final Map<Integer,Float> forcas=new HashMap<>(); private final Map<Integer,Long> ondas=new HashMap<>();
     private final float[] eixo=new float[4]; private final float[][] volta=new float[2][LADOS];
-    float u,cx,cy;
+    float u,cx,cy; private RadialGradient brilho; private float medidaBrilho;
     Console(Context c){
         super(c); setContentDescription(Fala.t("Desenho do controle do Portal","Drawing of the Portal controls"));
         base=BitmapFactory.decodeResource(getResources(),R.drawable.portal_base); tampa=BitmapFactory.decodeResource(getResources(),R.drawable.portal_tampa);
@@ -226,6 +226,9 @@ class Console extends View {
     private float medida(){return Math.min(getWidth()/129f,getHeight()/64f);}
     @Override protected void onDraw(Canvas c){
         boolean mexe=passo(); u=medida(); cx=getWidth()/2f; cy=getHeight()/2f-1.5f*u;
+        if(brilho==null||medidaBrilho!=u){medidaBrilho=u; brilho=new RadialGradient(0,0,40*u,0x882f8bff,0x002f8bff,Shader.TileMode.CLAMP);}
+        // luz azul refletida embaixo da tela
+        c.save(); c.translate(cx,cy+20*u); c.scale(1,.24f); t.setStyle(Paint.Style.FILL); t.setColor(Color.WHITE); t.setShader(brilho); c.drawCircle(0,0,40*u,t); t.setShader(null); c.restore();
         q.set(cx-64.5f*u,cy-30.5f*u,cx+64.5f*u,cy+33.5f*u); t.setStyle(Paint.Style.FILL); t.setColor(Color.WHITE); c.drawBitmap(base,null,q,t);
         float luz=Math.min(1,Math.max((float)Math.hypot(eixo[0],eixo[1]),(float)Math.hypot(eixo[2],eixo[3]))); for(float f:forcas.values())luz=Math.max(luz,f);
         if(luz>.04f)for(int s=-1;s<=1;s+=2)for(int n=4;n>0;n--){ // a luz do controle responde junto

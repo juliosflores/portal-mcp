@@ -49,7 +49,7 @@ public final class Toque extends Activity {
         super.onCreate(b); v=new Visual(this); LinearLayout p=v.pagina();
         LinearLayout topo=v.caixa(false); topo.setGravity(Gravity.CENTER_VERTICAL); p.addView(topo);
         v.voltar(topo);
-        v.icone(topo,R.drawable.i_tela,Visual.CLARO,30);
+        v.icone(topo,R.drawable.i_toque,Visual.CLARO,30);
         v.texto(topo,Fala.t("Testar o toque","Test the touchscreen"),26,Visual.CLARO,false).setPadding(v.dp(12),0,0,0);
         topo.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
         placar=v.texto(topo,"",15,Visual.CINZA,false);

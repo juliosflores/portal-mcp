@@ -48,10 +48,11 @@ public final class Testar extends Activity implements SensorEventListener {
     }
     private static final int[] ICONES={R.drawable.i_gatilho,R.drawable.i_alvo,R.drawable.i_atividade};
     private final String[] NOMES={Fala.t("Gatilho duro","Stiff trigger"),Fala.t("Gatilho de arma","Gun trigger"),Fala.t("Gatilho pulsando","Pulsing trigger")};
-    /** Desenho em cima e nome embaixo. O espaco maior separa vibracao de gatilho. */
+    /** Desenho a esquerda e nome ao lado. O espaco maior separa vibracao de gatilho. */
     private View carta(LinearLayout fila,int antes,int icone,String nome,View.OnClickListener o){
-        LinearLayout c=v.caixa(true); c.setGravity(Gravity.CENTER); c.setPadding(v.dp(10),v.dp(10),v.dp(10),v.dp(10)); c.setMinimumHeight(v.dp(84));
-        v.icone(c,icone,0xff8fc7ff,28); TextView n=v.texto(c,nome,15,Visual.CLARO,true); n.setGravity(Gravity.CENTER); n.setPadding(0,v.dp(6),0,0);
+        LinearLayout c=v.caixa(false); c.setGravity(Gravity.CENTER_VERTICAL); c.setPadding(v.dp(18),v.dp(8),v.dp(10),v.dp(8)); c.setMinimumHeight(v.dp(76));
+        v.icone(c,icone,0xff8fc7ff,32); TextView n=v.texto(c,nome,16,Visual.CLARO,true); n.setPadding(v.dp(14),0,0,0); n.setMaxLines(2);
+        LinearLayout.LayoutParams resto=(LinearLayout.LayoutParams)n.getLayoutParams(); resto.width=0; resto.weight=1;
         c.setOnClickListener(o); c.setFilterTouchesWhenObscured(true); v.destaque(c); pintar(c,false,icone,nome);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1); lp.leftMargin=v.dp(antes); fila.addView(c,lp); return c;
     }

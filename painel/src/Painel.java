@@ -130,7 +130,7 @@ public final class Painel extends Activity {
         for(int i=0;i<4;i++){
             paginas[i].setVisibility(i==n?View.VISIBLE:View.GONE);
             abas[i].setTextColor(i==n?Visual.CLARO:Visual.CINZA); abas[i].setSelected(i==n);
-            abas[i].setBackground(v.tocavel(i==n?0x33ffffff:0,20));
+            abas[i].setBackground(v.tocavel(i==n?Visual.CARTAO_ATIVO:0,20));
             abas[i].getCompoundDrawablesRelative()[0].setTint(i==n?Visual.CLARO:Visual.CINZA);
         }
         abas[n].requestFocus(); // a pagina que tinha o foco pode ter sumido
@@ -190,9 +190,9 @@ public final class Painel extends Activity {
     private void jogar(LinearLayout p){
         LinearLayout l=v.caixa(false); p.addView(l,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout c=cartao(l,1.1f);
-        v.texto(c,Fala.t("Antes de jogar","Before you play"),22,Visual.CLARO,false);
+        v.texto(c,Fala.t("Antes de jogar","Before you play"),22,Visual.CLARO,false).setPadding(0,0,0,v.dp(4));
         for(int i=0;i<6;i++){
-            LinearLayout q=v.caixa(false); q.setGravity(Gravity.CENTER_VERTICAL); c.addView(q,new LinearLayout.LayoutParams(-1,0,1));
+            LinearLayout q=v.caixa(false); q.setGravity(Gravity.CENTER_VERTICAL); LinearLayout.LayoutParams vao=new LinearLayout.LayoutParams(-1,0,1); vao.topMargin=v.dp(6); c.addView(q,vao);
             q.setMinimumHeight(v.dp(44)); marcas[i]=v.icone(q,R.drawable.i_certo,Visual.AZUL,28);
             itens[i]=v.texto(q,"",16,Visual.CLARO,false); itens[i].setPadding(v.dp(14),0,0,0);
             // Cada item abre o lugar onde se resolve. Temperatura nao tem tela propria.
@@ -206,7 +206,7 @@ public final class Painel extends Activity {
         tela=new Bloco(t,R.drawable.i_lua,Fala.t("Tela apaga em","Screen turns off in"),x -> mudarTela()); tela.deitar();
         atalhoTeste(t,R.drawable.i_controle,Fala.t("Controle","Controls"),Fala.t("Botões e analógicos","Buttons and sticks"),Treino.class);
         atalhoTeste(u,R.drawable.i_vibrar,Fala.t("Vibração","Rumble"),Fala.t("Gatilhos e movimento","Triggers and motion"),Testar.class);
-        atalhoTeste(u,R.drawable.i_tela,Fala.t("Toque na tela","Touchscreen"),Fala.t("Acha áreas mortas","Finds dead areas"),Toque.class);
+        atalhoTeste(u,R.drawable.i_toque,Fala.t("Toque na tela","Touchscreen"),Fala.t("Acha áreas mortas","Finds dead areas"),Toque.class);
         atalhoTeste(w,R.drawable.i_volume,Fala.t("Som","Sound"),Fala.t("Atraso e os dois lados","Delay and both sides"),Som.class);
         Bloco b=new Bloco(w,R.drawable.i_bateria,Fala.t("Bateria","Battery"),x -> abrir(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY))); b.deitar(); b.mostrar(b.nome,Fala.t("Gasto por app","Usage by app"),false);
     }
