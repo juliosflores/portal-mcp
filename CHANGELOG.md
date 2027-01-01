@@ -4,7 +4,7 @@
 - App em português, inglês, espanhol, francês, alemão, japonês, coreano, chinês, vietnamita e russo, pelo idioma do Portal.
   As traduções são de IA; correções são bem-vindas. Instalador e janela de confirmação também em inglês.
 - App: tela de vibração, gatilhos (duro, de arma e pulsando) e movimento. O efeito do gatilho é desligado no fim. Conferida pelo dono.
-- App: botões, quadros e janelas redesenhados, com ícone, relevo e resposta ao apertar. **Ainda não vistos no Portal.**
+- App: botões, quadros e janelas redesenhados, com ícone, relevo e resposta ao apertar. Vistos no Portal.
 - App: tela Som, que mede o atraso do fone (clique contra clarão) e testa cada lado, e quadro do Bluetooth no Início. Sem teste com fone.
 - App: teste do toque, para achar áreas mortas. Os itens da checagem abrem o lugar onde se resolve, e ela avisa quando o Wi-Fi está
   numa faixa dividida com radar. O teste do controle mostra os símbolos do Portal. Ainda não vistos no Portal.
@@ -25,7 +25,7 @@
 - Driver Turnip do autor do Q-HEN em `extras/turnip`, com o passo a passo para o PPSSPP.
 - O teste do controle guarda um giro por dia e, depois de uma semana, mostra como os analógicos estavam.
 - Botão de idioma no topo: dez idiomas ou o mesmo do Portal. Testado no Portal em inglês e português.
-- Tela Bateria e cabo: watts entrando ou saindo agora, média, gráfico e quantas vezes o carregador caiu. Ainda não vista no Portal.
+- Tela Bateria e cabo: watts entrando ou saindo agora, média, gráfico e quantas vezes o carregador caiu. Vista no Portal, com o carregador ligado.
 - Teste de som: cada lado toca um som mais fácil de localizar, com a luz do mesmo lado, e "É estéreo?" mostra se o aparelho junta os dois.
 - MCP: o toque deixa de ser recusado em menu suspenso de app comum, como "Mais opções" do Chiaki. Vale quando o Android diz o dono do menu e a
   tela onde ele está preso; menu das Configurações, de atualização ou sem dono claro segue recusado. Falta conferir num menu real.

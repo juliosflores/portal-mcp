@@ -28,7 +28,7 @@ from portal_mcp.portal import RAIZ, Portal, achar_adb
 # O app publicado. Trocar os tres juntos a cada versao nova.
 APK_NOME = "Portal-MCP-1.0.0.apk"
 APK_URL = f"https://github.com/juliosflores/portal-mcp/releases/download/v1.0.0/{APK_NOME}"
-APK_SHA256 = "2a7ff36a56834dcbce14cf7f8cb7bdcd908c3b1295fe4a31a86456831721f9fa"
+APK_SHA256 = "2d69e3b7fff71c7a329fe6452072c765fc5fb38c2f20cd4abf240ea18b63cbd1"
 # Versao fixa, direto do Google: o hash so vale para ela.
 ADB_URL = "https://dl.google.com/android/repository/platform-tools_r37.0.4-win.zip"
 ADB_SHA256 = "03970b47fa3fa4115287c1ed1a47226bbee4d7af467abf42b31ddcdbac02722a"
