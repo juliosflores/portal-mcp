@@ -12,7 +12,7 @@ public final class Filme extends BroadcastReceiver {
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("filme",0);}
 
     static boolean ligado(Context c){return prefs(c).getBoolean("ligado",false);}
-    static int brilho(Context c){return prefs(c).getInt("escolhido",40);}
+    static int brilho(Context c){return prefs(c).getInt("escolhido",50);}
     static void escolher(Context c,int n){prefs(c).edit().putInt("escolhido",n).apply();}
     /** O Tailscale foi pausado por causa do filme: volta junto. */
     static void pausouVpn(Context c,boolean sim){prefs(c).edit().putBoolean("vpn",sim).apply();}
