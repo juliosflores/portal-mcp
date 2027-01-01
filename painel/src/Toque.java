@@ -54,7 +54,7 @@ public final class Toque extends Activity {
         topo.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
         placar=v.texto(topo,"",15,Visual.CINZA,false);
         Grade g=new Grade();
-        v.pequeno(topo,R.drawable.i_alvo,Fala.t("Recomeçar","Start over"),x -> g.limpar());
+        v.pequeno(topo,R.drawable.i_recomecar,Fala.t("Recomeçar","Start over"),x -> g.limpar());
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,0,1); lp.topMargin=v.dp(12); g.setMinimumHeight(v.dp(260)); p.addView(g,lp);
         mostrar(0,0);
     }

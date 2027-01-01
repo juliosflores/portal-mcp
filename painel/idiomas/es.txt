@@ -46,6 +46,7 @@ Battery is idle=>Batería en reposo
 Going into the battery=>Entra en la batería
 Leaving the battery even while plugged in: weak charger=>Sale de la batería aun conectado: cargador débil
 Leaving the battery=>Sale de la batería
+Charger not connected=>Cargador desconectado
 The charger has not dropped=>El cargador no se cortó
 Charger drops: =>Cortes del cargador: 
 Average: =>Media: 

@@ -26,15 +26,28 @@ public final class Som extends Activity {
         tela.postDelayed(acende,modo==CLIQUE?atraso:0);
     }};
 
-    private final class Luz extends View {
-        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG); private boolean acesa;
-        Luz(){super(Som.this);}
+    /** O Portal com o clarao no meio da tela e as ondas do lado que tem que tocar. */
+    private final class Luz extends Console {
+        private boolean acesa;
+        Luz(){super(Som.this); setContentDescription(Fala.t("Testar o som","Test the sound"));}
         void acender(boolean sim){acesa=sim; invalidate();}
-        @Override protected void onDraw(Canvas c){
-            float x=getWidth()/2f, y=getHeight()/2f, r=Math.min(x,y)*.72f;
-            if(modo==ESQUERDO)x*=.4f; else if(modo==DIREITO)x*=1.6f; // do lado que tem que tocar
-            p.setStyle(Paint.Style.FILL); p.setColor(acesa?Visual.CLARO:0x1affffff); c.drawCircle(x,y,r,p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(v.dp(3)); p.setColor(Visual.AZUL); c.drawCircle(x,y,r+v.dp(8),p);
+        @Override void vidro(Canvas c){
+            float Y=cy-1.5f*u, r=8*u;
+            if(modo==CLIQUE){
+                t.setStyle(Paint.Style.FILL); t.setColor(acesa?Visual.CLARO:0x1affffff); c.drawCircle(cx,Y,r,t);
+                t.setStyle(Paint.Style.STROKE); t.setStrokeWidth(.4f*u); t.setColor(Visual.AZUL); c.drawCircle(cx,Y,r+1.4f*u,t);
+            }else{
+                t.setStyle(Paint.Style.FILL); t.setColor(0x33ffffff); c.drawRoundRect(cx-.15f*u,Y-11*u,cx+.15f*u,Y+11*u,.1f*u,.1f*u,t);
+            }
+            t.setStyle(Paint.Style.STROKE); t.setStrokeCap(Paint.Cap.ROUND); t.setStrokeWidth(1.1f*u);
+            for(int s=-1;s<=1;s+=2){
+                boolean toca=modo!=(s<0?DIREITO:ESQUERDO);
+                for(int k=0;k<3;k++){
+                    float R=(4+k*4)*u, X=cx+s*17*u; t.setColor(!toca?0x1fffffff:acesa?Visual.AZUL:0x554da3ff);
+                    c.drawArc(X-R,Y-R,X+R,Y+R,s>0?-40:140,80,false,t);
+                }
+            }
+            t.setStrokeCap(Paint.Cap.BUTT);
         }
     }
 
@@ -45,8 +58,8 @@ public final class Som extends Activity {
         v.icone(topo,R.drawable.i_volume,Visual.CLARO,30);
         v.texto(topo,Fala.t("Testar o som","Test the sound"),26,Visual.CLARO,false).setPadding(v.dp(12),0,0,0);
         topo.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
-        v.pequeno(topo,R.drawable.i_bluetooth,Fala.t("Conectar fone","Connect headphones"),x -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
-        luz=new Luz(); luz.setMinimumHeight(v.dp(150)); p.addView(luz,new LinearLayout.LayoutParams(-1,0,1));
+        v.pequeno(topo,R.drawable.i_fone,Fala.t("Conectar fone","Connect headphones"),x -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        luz=new Luz(); luz.setMinimumHeight(v.dp(190)); p.addView(luz,new LinearLayout.LayoutParams(-1,0,1));
         numero=meio(p,26,Visual.CLARO);
         dica=meio(p,16,Visual.CINZA); dica.setMinLines(2);
         SeekBar s=barra=new SeekBar(this); s.setMax(50); s.setContentDescription(Fala.t("Atraso do som: ","Sound delay: "));
@@ -68,9 +81,10 @@ public final class Som extends Activity {
     private TextView meio(LinearLayout p,int letra,int cor){TextView t=v.texto(p,"",letra,cor,false); t.getLayoutParams().width=-1; t.setGravity(Gravity.CENTER); t.setPadding(0,v.dp(2),0,v.dp(4)); return t;}
     private void mostrar(){
         String[] nomes={Fala.t("Atraso","Delay"),Fala.t("Só esquerdo","Left only"),Fala.t("Só direito","Right only"),Fala.t("É estéreo?","Is it stereo?")};
+        int[] icones={R.drawable.i_relogio,R.drawable.i_som_esq,R.drawable.i_volume,R.drawable.i_fone};
         for(int m=0;m<4;m++){
             boolean este=tocando&&modo==m;
-            v.rotulo(botoes[m],este?R.drawable.i_parar:R.drawable.i_volume,nomes[m]); botoes[m].setBackground(v.tocavel(este?Visual.CARTAO_ATIVO:0x1affffff,26));
+            v.rotulo(botoes[m],este?R.drawable.i_parar:icones[m],nomes[m]); botoes[m].setBackground(v.tocavel(este?Visual.CARTAO_ATIVO:0x1affffff,26));
         }
         barra.setVisibility(modo==CLIQUE?View.VISIBLE:View.INVISIBLE);
         numero.setText(modo==CLIQUE?Fala.t("Atraso do som: ","Sound delay: ")+atraso+" ms":nomes[modo]);

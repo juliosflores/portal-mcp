@@ -61,11 +61,12 @@ final class Visual {
     /** Icone e texto juntos no meio do botao. Chamar sempre no lugar de setText. */
     void rotulo(Button b,int icone,String s){rotulo(b,icone,s,b.getCurrentTextColor());}
     private void rotulo(Button b,int icone,String s,int tinta){
-        if(s.contentEquals(b.getContentDescription()==null?"":b.getContentDescription())&&Integer.valueOf(b.getCurrentTextColor()).equals(b.getTag()))return;
+        String igual=icone+" "+b.getCurrentTextColor(); // o mesmo nome pode trocar de desenho, como tocar e parar
+        if(s.contentEquals(b.getContentDescription()==null?"":b.getContentDescription())&&igual.equals(b.getTag()))return;
         Drawable d=tela.getDrawable(icone).mutate(); d.setTint(tinta); d.setBounds(0,0,dp(22),dp(22));
         android.text.SpannableString t=new android.text.SpannableString("i  "+s);
         t.setSpan(new Icone(d),0,1,0);
-        b.setText(t); b.setContentDescription(s); b.setTag(b.getCurrentTextColor());
+        b.setText(t); b.setContentDescription(s); b.setTag(igual);
     }
     /** Botao de canto, do tamanho do texto. */
     Button pequeno(ViewGroup pai,int icone,String s,View.OnClickListener o){

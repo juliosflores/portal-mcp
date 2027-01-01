@@ -46,6 +46,7 @@ Battery is idle=>배터리 대기 중
 Going into the battery=>배터리로 들어가는 중
 Leaving the battery even while plugged in: weak charger=>연결해도 배터리가 줄어듦: 충전기가 약함
 Leaving the battery=>배터리에서 나가는 중
+Charger not connected=>충전기가 연결되지 않음
 The charger has not dropped=>충전이 끊기지 않았습니다
 Charger drops: =>충전 끊김 횟수: 
 Average: =>평균: 

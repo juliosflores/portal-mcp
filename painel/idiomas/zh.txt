@@ -46,6 +46,7 @@ Battery is idle=>电池空闲
 Going into the battery=>正在充入电池
 Leaving the battery even while plugged in: weak charger=>接着电源仍在耗电：充电器功率不足
 Leaving the battery=>正在消耗电池
+Charger not connected=>未连接充电器
 The charger has not dropped=>充电没有中断
 Charger drops: =>充电中断次数： 
 Average: =>平均： 

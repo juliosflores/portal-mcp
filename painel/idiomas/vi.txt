@@ -46,6 +46,7 @@ Battery is idle=>Pin đang nghỉ
 Going into the battery=>Đang vào pin
 Leaving the battery even while plugged in: weak charger=>Vẫn hao pin dù đang cắm: sạc yếu
 Leaving the battery=>Đang lấy từ pin
+Charger not connected=>Chưa cắm bộ sạc
 The charger has not dropped=>Sạc chưa bị ngắt
 Charger drops: =>Số lần sạc bị ngắt: 
 Average: =>Trung bình: 

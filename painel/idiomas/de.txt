@@ -46,6 +46,7 @@ Battery is idle=>Akku ruht
 Going into the battery=>Fließt in den Akku
 Leaving the battery even while plugged in: weak charger=>Kommt trotz Ladegerät aus dem Akku: zu schwach
 Leaving the battery=>Kommt aus dem Akku
+Charger not connected=>Ladegerät nicht angeschlossen
 The charger has not dropped=>Keine Aussetzer beim Laden
 Charger drops: =>Aussetzer beim Laden: 
 Average: =>Durchschnitt: 

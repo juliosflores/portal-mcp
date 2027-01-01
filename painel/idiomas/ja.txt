@@ -46,6 +46,7 @@ Battery is idle=>バッテリーは待機中
 Going into the battery=>バッテリーに充電中
 Leaving the battery even while plugged in: weak charger=>充電中でも減っています: 充電器が弱い
 Leaving the battery=>バッテリーから消費中
+Charger not connected=>充電器は未接続です
 The charger has not dropped=>充電は途切れていません
 Charger drops: =>充電が途切れた回数: 
 Average: =>平均: 

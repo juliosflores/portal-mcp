@@ -46,6 +46,7 @@ Battery is idle=>Батарея в покое
 Going into the battery=>Идёт в батарею
 Leaving the battery even while plugged in: weak charger=>Расходуется даже от сети: слабая зарядка
 Leaving the battery=>Расходуется из батареи
+Charger not connected=>Зарядка не подключена
 The charger has not dropped=>Обрывов зарядки не было
 Charger drops: =>Обрывов зарядки: 
 Average: =>В среднем: 
