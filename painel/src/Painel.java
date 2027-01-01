@@ -31,6 +31,8 @@ public final class Painel extends Activity {
     private SeekBar brilho, volume;
     private TextView vBrilho, vVolume;
     private boolean vpnMudando;
+    // O toque vale pelo que esta escrito no botao: o prazo pode vencer entre o desenho e o dedo.
+    private boolean viuPausa, viuPrazo;
 
     /** Um quadro da grade: icone, titulo, valor grande e detalhe. */
     private final class Bloco {
@@ -92,10 +94,12 @@ public final class Painel extends Activity {
         estado=v.texto(c,"",34,Visual.VERDE,true);
         explica=v.texto(c,"",14,Visual.CINZA,false);
         pausar=v.botao(c,Visual.VERDE,Visual.FUNDO,54);
-        pausar.setOnClickListener(x -> gravar(!Acesso.pausado(prefs),0));
+        pausar.setOnClickListener(x -> gravar(!viuPausa,0));
         prazo=v.botao(c,0x33000000,Visual.CLARO,44);
-        prazo.setOnClickListener(x -> gravar(false,
-            !Acesso.pausado(prefs)&&prefs.getLong("ate",0)>0?0:System.currentTimeMillis()+3_600_000L));
+        prazo.setOnClickListener(x -> {
+            if(viuPrazo&&Acesso.pausado(prefs))atualizar(); // venceu agora: mostra a pausa, nao libera
+            else gravar(false,viuPrazo?0:System.currentTimeMillis()+3_600_000L);
+        });
         TextView h=v.texto(c,"Últimos pedidos",14,Visual.CINZA,false); h.setPadding(0,v.dp(14),0,v.dp(4));
         pedidos=v.caixa(true); c.addView(pedidos);
     }
@@ -208,7 +212,7 @@ public final class Painel extends Activity {
         atualizar();
     }
     private void mudarSono(){
-        int atual=Dormir.quando(prefs)==0?0:prefs.getInt("sono",0), novo=proximo(SONO,atual);
+        int atual=Dormir.quando(this,prefs)==0?0:prefs.getInt("sono",0), novo=proximo(SONO,atual);
         prefs.edit().putInt("sono",novo).apply(); Dormir.marcar(this,prefs,novo); atualizar();
     }
     private boolean vpnLigada(){
@@ -245,6 +249,7 @@ public final class Painel extends Activity {
 
     private void atualizar(){
         boolean pausa=Acesso.pausado(prefs); long ate=prefs.getLong("ate",0); int cor=pausa?Visual.AMBAR:Visual.VERDE;
+        viuPausa=pausa; viuPrazo=!pausa&&ate>0;
         if(!estado.getText().toString().equals(pausa?"Pausado":"Permitido"))pausar.setBackground(v.tocavel(cor,16));
         estado.setText(pausa?"Pausado":"Permitido"); estado.setTextColor(cor);
         explica.setText(pausa?"O PC não faz novos pedidos.":ate>0?"Pausa sozinho às "+hora(ate)+".":"Instalar e reiniciar pedem confirmação no PC.");
@@ -253,7 +258,7 @@ public final class Painel extends Activity {
         listarPedidos(); lerBateria(); lerWifi();
         int min=minutosTela(); tela.mostrar(duracao(min),"Toque para mudar",min>=30);
         if(!vpnMudando){boolean on=vpnLigada(); vpn.mostrar(on?"Ligado":"Desligado",on?"Funciona fora de casa":"Segure para abrir o app",on);}
-        long d=Dormir.quando(prefs);
+        long d=Dormir.quando(this,prefs);
         sono.mostrar(d==0?"Desligada":"Pausa às "+hora(d),d==0?"Pausa o vídeo sozinho":"Toque para mais tempo",d>0);
         if(!brilho.isPressed()){
             int b=Settings.System.getInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,128);

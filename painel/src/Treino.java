@@ -68,7 +68,7 @@ public final class Treino extends Activity {
     }
     private final class Eixos extends View {
         final Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float x,y,z,rz;
+        float x,y,z,rz,hatX,hatY;
         String ultimo = "";
         long desde;
         int dispositivo = -1;
@@ -96,6 +96,10 @@ public final class Treino extends Activity {
             }
             x=e.getAxisValue(MotionEvent.AXIS_X); y=e.getAxisValue(MotionEvent.AXIS_Y);
             z=e.getAxisValue(MotionEvent.AXIS_Z); rz=e.getAxisValue(MotionEvent.AXIS_RZ);
+            float h=e.getAxisValue(MotionEvent.AXIS_HAT_X), v2=e.getAxisValue(MotionEvent.AXIS_HAT_Y);
+            // So quando muda: o analogico nao pode soltar um direcional que veio como tecla.
+            if (h!=hatX) direcional(hatX=h,KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT);
+            if (v2!=hatY) direcional(hatY=v2,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_DOWN);
             long agora=e.getEventTime();
             if (Math.max(Math.max(Math.abs(x),Math.abs(y)),Math.max(Math.abs(z),Math.abs(rz))) > 0.015f) {
                 if (desde==0) desde=agora;
@@ -120,25 +124,34 @@ public final class Treino extends Activity {
         eixo.desde=0;
         super.onPause();
     }
+    // No Portal o direcional chega como eixo, nao como tecla.
+    private void direcional(float valor,int menos,int mais) {
+        if (valor < -0.5f) apertar(menos); else soltar(menos);
+        if (valor > 0.5f) apertar(mais); else soltar(mais);
+    }
+    private void apertar(int codigo) {
+        if (pressionados.contains(codigo)) return;
+        if (pressionados.isEmpty()) {
+            inicio = SystemClock.uptimeMillis();
+            if (total>0) anterior.setText("Anterior   "+resultado.getText());
+        }
+        pressionados.add(codigo);
+        String nome = KeyEvent.keyCodeToString(codigo).replace("KEYCODE_","").replace("BUTTON_","").replace("DPAD_","");
+        grupo = pressionados.size() == 1 ? nome : grupo + " + " + nome;
+        resultado.setText(grupo);
+    }
+    private void soltar(int codigo) {
+        if (!pressionados.remove(codigo) || !pressionados.isEmpty()) return;
+        total++;
+        resultado.setText(grupo + "  ·  " + (SystemClock.uptimeMillis() - inicio) + " ms");
+    }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int codigo = e.getKeyCode();
         String nome = KeyEvent.keyCodeToString(codigo).replace("KEYCODE_", "");
         if (resultado == null || !(nome.startsWith("BUTTON_") || nome.startsWith("DPAD_")))
             return super.dispatchKeyEvent(e);
-        if (e.getAction() == KeyEvent.ACTION_DOWN) {
-            if (pressionados.isEmpty()) {
-                inicio = SystemClock.uptimeMillis();
-                if (total>0) anterior.setText("Anterior   "+resultado.getText());
-            }
-            if (pressionados.add(codigo)) {
-                nome=nome.replace("BUTTON_","").replace("DPAD_","");
-                grupo = pressionados.size() == 1 ? nome : grupo + " + " + nome;
-                resultado.setText(grupo);
-            }
-        } else if (e.getAction() == KeyEvent.ACTION_UP && pressionados.remove(codigo) && pressionados.isEmpty()) {
-            total++;
-            resultado.setText(grupo + "  ·  " + (SystemClock.uptimeMillis() - inicio) + " ms");
-        }
+        if (e.getAction() == KeyEvent.ACTION_DOWN) apertar(codigo);
+        else if (e.getAction() == KeyEvent.ACTION_UP) soltar(codigo);
         return true;
     }
 }

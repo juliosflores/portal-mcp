@@ -105,8 +105,8 @@ _PADROES = [
     re.compile(p)
     for p in (
         r"getprop [a-z][A-Za-z0-9_.]*",
-        r"input tap \d{1,4} \d{1,4}",
-        r"input swipe \d{1,4} \d{1,4} \d{1,4} \d{1,4} \d{1,5}",
+        r"input tap [0-9]{1,4} [0-9]{1,4}",
+        r"input swipe(?: [0-9]{1,4}){4} [0-9]{1,5}",
         r"input keyevent KEYCODE_(?!POWER\b)[A-Z0-9_]+(?: KEYCODE_(?:FORWARD_)?DEL)*",
         r"am force-stop " + _PACOTE,
         r"cmd package resolve-activity --brief -c android\.intent\.category\.LAUNCHER " + _PACOTE,
@@ -164,7 +164,7 @@ _JANELA = _PACOTE + r"/[A-Za-z0-9_.$]+"
 _NOME_CAMADA = re.compile(rf"(?:{_JANELA}|SurfaceView\[{_JANELA}\](?:\(BLAST\))?)#[0-9]{{1,12}}")
 
 
-_TESTE_REDE = re.compile(r"(?:ping -c 10 -i 0\.2 -W 1|ip route get) (\d+\.\d+\.\d+\.\d+)")
+_TESTE_REDE = re.compile(r"(?:ping -c 10 -i 0\.2 -W 1|ip route get) ([0-9]+(?:\.[0-9]+){3})")
 
 
 def da_casa(ip: str) -> str:

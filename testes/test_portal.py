@@ -473,7 +473,7 @@ class TestNovidades:
 
     def test_diagnostico(self, adb):
         erro, texto = usar(Portal(), "diagnostico")
-        assert not erro and "0.6.0" in texto and "ausente" in texto and "abcd1234" not in texto
+        assert not erro and "0.6.1" in texto and "ausente" in texto and "abcd1234" not in texto
 
 
 def test_xml_invalido_da_erro_claro(adb):

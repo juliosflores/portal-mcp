@@ -4,6 +4,7 @@ import pytest
 
 from android_pilot.device import DeviceError
 from portal_mcp import guarda, leitura
+from portal_mcp import portal as modulo
 from portal_mcp.portal import Portal
 from testes.test_jogo_direto import JOGO, _enviou, _leu_tela
 from testes.test_jogo_direto import jogo as jogo
@@ -151,3 +152,34 @@ def test_trava_recusa_variacoes(comando):
     guarda.conferir(("shell", CERTA))
     with pytest.raises(guarda.Bloqueado):
         guarda.conferir(("shell", comando))
+
+
+@pytest.mark.parametrize("comando", ["input tap \u0661 \u0662", "input swipe 1 2 3 4 \u0665"])
+def test_digito_de_outro_alfabeto_nao_passa(comando):
+    with pytest.raises(guarda.Bloqueado):
+        guarda.conferir(("shell", comando))
+
+
+@pytest.mark.parametrize("onde", ["100.101.102.103:37099", "abcd1234"])
+def test_erro_nao_mostra_ip_nem_serie(adb, monkeypatch, onde):
+    def falha(*args, timeout=15):
+        raise DeviceError(f"adb -s {onde} {args[1]} timed out after 15s")
+
+    p = Portal()
+    monkeypatch.setattr(modulo, "_run", falha)
+    texto = usar(p, "reconectar", via="tailscale")[1]
+    assert "<oculto>" in texto and onde not in texto
+
+
+def test_queda_no_meio_do_teste_de_rede_nao_vira_sem_resposta(ajustes, monkeypatch):
+    original = ajustes.responde
+
+    def responde(serie, args):
+        if args[0] == "shell" and args[1].startswith("ping "):
+            ajustes.aparelhos = []
+            raise DeviceError("device not found")
+        return original(serie, args)
+
+    monkeypatch.setattr(ajustes, "responde", responde)
+    erro, texto = usar(Portal(), "testar_rede")
+    assert erro and "saiu da conexao" in texto

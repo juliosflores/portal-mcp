@@ -1,5 +1,12 @@
 # Mudancas
 
+## 0.6.1
+- Mensagem de erro do ADB não mostra mais o IP nem o número de série.
+- `testar_rede` separa queda da conexão de "o roteador não respondeu". Mudar o volume aparece como "Sistema" no painel.
+- Toques e gestos só aceitam algarismos comuns na trava.
+- APK (fontes): "Pausar" nunca libera se o prazo vencer na hora do toque; o teste de controle mostra o direcional do Portal;
+  a hora de dormir deixa de valer depois de reiniciar.
+
 ## 0.6.0
 - `tailscale` liga e desliga a VPN já instalada, e `reconectar(via="tailscale")` acha o Portal fora de casa. Conferido no Portal.
 - `tempo_de_tela`: de 1 a 60 min sem uso até apagar. Não mexe na senha. Conferido no Portal.

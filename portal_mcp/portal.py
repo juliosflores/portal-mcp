@@ -84,13 +84,23 @@ class Portal(AdbDevice):
 
     # --- conexao -----------------------------------------------------------------------------------------------
 
+    def _rodar(self, *args: str, timeout: float = 15) -> bytes:
+        """O erro do adb repete o comando, com serie ou IP dentro. Ele vai para a conversa: sai sem os dois."""
+        try:
+            return _run(*args, timeout=timeout)
+        except DeviceError as erro:
+            texto = str(erro)
+            for segredo in filter(None, (self.serie, self.serial)):
+                texto = texto.replace(segredo, "<oculto>")
+            raise DeviceError(re.sub(r"\d+(?:\.\d+){3}(?::\d+)?", "<oculto>", texto)) from None
+
     def _adb_geral(self, *args: str) -> str:
         if args[:1] not in (("devices",), ("mdns",), ("connect",)):
             raise guarda.Bloqueado("Apenas descoberta e conexão podem usar o ADB sem aparelho selecionado.")
         guarda.conferir(args)
         if self.adb_path is None:
             self.adb_path = _resolve_adb(self._pinned_adb)
-        return _run(self.adb_path, *args, timeout=_LENTOS.get(args[0], 15)).decode(errors="replace")
+        return self._rodar(self.adb_path, *args, timeout=_LENTOS.get(args[0], 15)).decode(errors="replace")
 
     def _candidatos(self) -> list[str]:
         """Aparelhos prontos que se dizem Portal, cabo primeiro. Celular ligado no mesmo PC fica de fora."""
@@ -106,7 +116,7 @@ class Portal(AdbDevice):
     def _e_o_portal(self, endereco: str) -> bool:
         guarda.conferir(("shell", "getprop ro.serialno"))
         try:
-            return _run(self.adb_path, "-s", endereco, "shell", "getprop ro.serialno").decode().strip() == self.serie
+            return self._rodar(self.adb_path, "-s", endereco, "shell", "getprop ro.serialno").decode().strip() == self.serie
         except DeviceError:
             return False
 
@@ -300,7 +310,7 @@ class Portal(AdbDevice):
                         if guarda.foco(self.shell("dumpsys window"))[0] != antes:
                             raise guarda.Bloqueado("A janela mudou antes da cópia.")
                         try:
-                            resposta = _run(adb, "-s", serial, *args).decode().strip()
+                            resposta = self._rodar(adb, "-s", serial, *args).decode().strip()
                         except (DeviceError, UnicodeError):
                             raise guarda.Bloqueado("O painel não recebeu o texto.") from None
                         if resposta != "Result: Bundle[{portal=OK}]":
@@ -313,7 +323,7 @@ class Portal(AdbDevice):
                 finally:
                     self._lendo_tela = False
             try:
-                return _run(adb, "-s", serial, *args, timeout=_LENTOS.get(args[0], 15))
+                return self._rodar(adb, "-s", serial, *args, timeout=_LENTOS.get(args[0], 15))
             except DeviceError as erro:
                 try:
                     sumiu = serial not in self._candidatos()
@@ -370,7 +380,7 @@ class Portal(AdbDevice):
                 tipo = "arquivo"
             case ("reboot",):
                 tipo = "sistema"
-            case ("shell", cmd) if cmd.startswith(("cmd statusbar", "settings put")):
+            case ("shell", cmd) if cmd.startswith(("cmd statusbar", "settings put", guarda.VOLUME + "--set")):
                 tipo = "sistema"
             case _:
                 tipo = "ler"

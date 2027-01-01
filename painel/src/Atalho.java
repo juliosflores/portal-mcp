@@ -8,9 +8,11 @@ public final class Atalho extends TileService {
     private SharedPreferences prefs(){return getSharedPreferences(Acesso.PREF,0);}
     @Override public void onStartListening(){mostrar();}
     @Override public void onClick(){
+        // Vale o que o botao mostrava: o prazo pode ter vencido com o painel aberto.
+        boolean pausar=getQsTile()==null||getQsTile().getState()==Tile.STATE_ACTIVE;
+        Runnable acao=() -> {Acesso.mudar(prefs(),pausar,0);mostrar();};
         // Com a tela bloqueada so pausa; liberar exige destravar.
-        if(Acesso.pausado(prefs())&&isLocked())unlockAndRun(() -> {Acesso.mudar(prefs(),false,0);mostrar();});
-        else {Acesso.mudar(prefs(),!Acesso.pausado(prefs()),0);mostrar();}
+        if(!pausar&&isLocked())unlockAndRun(acao); else acao.run();
     }
     private void mostrar(){
         Tile t=getQsTile();

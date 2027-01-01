@@ -342,7 +342,9 @@ def criar(portal: Portal) -> MCPServer:
         rota = portal.shell(f"ip route get {ip}")
         try:
             r = leitura.ping(portal.shell(f"ping -c 10 -i 0.2 -W 1 {ip}"))
-        except DeviceError:  # o ping sai com erro quando ninguem responde
+        except DeviceError as erro:  # o ping sai com erro quando ninguem responde; queda da conexao e outra coisa
+            if portal.serial is None or "timed out" in str(erro):
+                raise
             r = {"perda": 100.0}
         linhas = []
         if "media" in r:
