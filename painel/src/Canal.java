@@ -34,13 +34,24 @@ public final class Canal extends ContentProvider {
         Acesso.registrar(p, TIPOS.get(metodo), pausa);
     }
 
+    /** So os numeros: dentro do app de jogo o nome termina em "-com-jogoN", e o PC aceita apenas "1.2.3". */
+    private String versaoDoApp() {
+        try {
+            String nome = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName;
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}").matcher(nome == null ? "" : nome);
+            return m.find() ? m.group() : "0.0.0";
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "0.0.0";
+        }
+    }
+
     @Override public Bundle call(String metodo, String arg, Bundle extras) {
         if (Binder.getCallingUid() != 2000 || !TIPOS.containsKey(metodo))
             throw new SecurityException("Pedido não autorizado");
         SharedPreferences p = getContext().getSharedPreferences(Acesso.PREF, 0);
         if ("teste".equals(metodo)) {
             Bundle versao = new Bundle();
-            versao.putString("portal", Acesso.pausado(p) ? "PAUSA" : "OK_1.0.0");
+            versao.putString("portal", Acesso.pausado(p) ? "PAUSA" : "OK_" + versaoDoApp());
             return versao;
         }
         boolean pausa = Acesso.pausado(p);

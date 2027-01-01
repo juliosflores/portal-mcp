@@ -44,6 +44,7 @@ public final class Painel extends Activity {
     private SeekBar brilho, volume;
     private TextView vBrilho, vVolume;
     private boolean vpnMudando, radar;
+    private Runnable conferirVpn;
     private volatile String hub="", forca="";
     private Button carga;
     private long botao;
@@ -380,7 +381,7 @@ public final class Painel extends Activity {
             if(!Filme.ligar(this,(Integer)MODOS[1][2])){v.aviso(Fala.t("O Android recusou a mudança.","Android rejected the change.")); return;}
             v.aviso(Fala.t("Modo ","")+MODOS[1][0]+Fala.t(" ligado"," mode on")); atualizar();
         });
-        ScrollView r=new ScrollView(this); r.addView(c); j.setContentView(r); j.setOnCancelListener(x -> Filme.desligar(this));
+        ScrollView r=new ScrollView(this); r.addView(c); j.setContentView(r); j.setOnCancelListener(x -> {largarVpn(); Filme.desligar(this);});
         j.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); j.show(); j.getWindow().setLayout(v.dp(600),-2); sim.requestFocus();
     }
     private String textoEconomia(){return economia()?Fala.t("Economia do Android: ligada","Android Battery Saver: on"):Fala.t("Economia do Android: desligada. Toque para abrir","Android Battery Saver: off. Tap to open");}
@@ -534,14 +535,20 @@ public final class Painel extends Activity {
         if(getPackageManager().getLaunchIntentForPackage(VPN)==null){v.aviso(Fala.t("O Tailscale não está instalado.","Tailscale is not installed."));return;}
         sendBroadcast(new Intent(VPN+(ligar?".CONNECT_VPN":".DISCONNECT_VPN")).setClassName(VPN,VPN+".IPNReceiver"));
         vpnMudando=true; vpn.mostrar(ligar?Fala.t("Ligando…","Turning on…"):Fala.t("Desligando…","Turning off…"),Fala.t("Aguarde","Please wait"),ligar);
-        relogio.postDelayed(() -> {
-            vpnMudando=false;
-            if(isDestroyed())return;
+        conferirVpn=() -> {
+            conferirVpn=null; vpnMudando=false;
             atualizar();
             // Com o app parado o comando nao chega: abre o Tailscale, que liga sozinho.
             if(vpnLigada()!=ligar){v.aviso(Fala.t("Abrindo o Tailscale para concluir.","Opening Tailscale to finish."));abrirApp(VPN);}
-        },7000);
+        };
+        relogio.postDelayed(conferirVpn,7000);
     }
+    /** Quem saiu daqui ou cancelou nao quer o Tailscale abrindo por cima do jogo. */
+    private void largarVpn(){
+        if(conferirVpn==null)return;
+        relogio.removeCallbacks(conferirVpn); conferirVpn=null; vpnMudando=false;
+    }
+    @Override protected void onPause(){largarVpn(); super.onPause();}
 
     @Override public void onStart(){super.onStart();prefs.registerOnSharedPreferenceChangeListener(mudou);relogio.post(ciclo);}
     @Override public void onStop(){

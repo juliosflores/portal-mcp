@@ -3,6 +3,10 @@
 ## 1.1.0 (ainda não publicada)
 - MCP: `tela_de_teste` também abre as abas Início, Jogar e Controle do painel. Atividade continua só com o dono.
 - App: "Antes de jogar" com nome em cima e valor grande embaixo, sempre em uma linha.
+- App: o Tailscale não abre mais por cima do jogo quando o dono sai do painel logo depois de tocar nele.
+- App: em Fora de casa, tocar no que não está instalado agora avisa, e quem usa só o PS5 desbloqueado vê o passo do endereço 100.x.
+- `diagnostico` mostra a versão certa do app (dizia sempre 1.0.0).
+- MCP: a porta guardada do Tailscale é a da conexão em uso, não a de um anúncio velho.
 - `reconectar`: acha o Portal depois que ele troca de rede (o Android anuncia de novo com "(2)" no nome).
 - App: Fora de casa pergunta o que fica ligado em casa (TV com Android, celular velho, Apple TV, PC ou só o PS5 desbloqueado) e mostra os passos.
 - App: botão grande Jogar logo no Início, já em foco. O modo de brilho, que também se chamava Jogar, virou Modo jogo.

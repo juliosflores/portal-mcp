@@ -160,8 +160,10 @@ class Portal(AdbDevice):
     def guardar_tailscale(self) -> str | None:
         """Anota IP e porta da depuracao, para achar o Portal quando o PC nao estiver na mesma rede."""
         ip = self.ip_tailscale()
-        anuncios = self.enderecos_wifi() or [self.connect()[1]]  # no cabo nao ha porta no endereco atual
-        porta = anuncios[0].rpartition(":")[2]
+        atual = self.connect()[1]
+        if ":" not in atual:  # no cabo nao ha porta no endereco atual
+            atual = next(iter(self.enderecos_wifi()), "")
+        porta = atual.rpartition(":")[2]
         if not ip or not porta.isdigit() or not 1024 <= int(porta) <= 65535:
             return None
         TAILSCALE.write_text(f"{ip}:{porta}\n", encoding="utf-8")

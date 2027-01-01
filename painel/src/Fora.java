@@ -77,7 +77,8 @@ public final class Fora extends Activity {
         linha(2,vpn,Fala.t("Tailscale ligado","Tailscale on"),vpn?Fala.t("Funcionando","Working"):tem?Fala.t("Toque para abrir o Tailscale e ligar.","Tap to open Tailscale and turn it on."):Fala.t("O Tailscale não está instalado.","Tailscale is not installed."));
         linha(3,marcado(3),Fala.t("PS5 pronto para acordar","PS5 ready to wake up"),Fala.t("No PS5: ligue o Remote Play e, na economia de energia, deixe o repouso conectado à internet e ligar pela rede.","On the PS5: turn on Remote Play and, under power saving, let rest mode stay online and be turned on from the network."));
         linha(4,marcado(4),Fala.t("Um aparelho em casa faz a ponte","A device at home is the bridge"),Fala.t("Serve uma TV com Android, um celular velho ou um PC ligado em casa. Toque para ver como.","An Android TV, an old phone or a PC left on at home will do. Tap to see how."));
-        linha(5,marcado(5),Fala.t("PS5 adicionado pelo IP de casa","PS5 added by its home IP"),Fala.t("Longe de casa o app não acha o PS5 sozinho. Cadastre antes, em casa, e digite o IP dele.","Away from home the app cannot find the PS5 by itself. Register it at home first and type its IP."));
+        if(prefs.getInt("ponte",0)==4)linha(5,marcado(5),Fala.t("PS5 adicionado pelo endereço 100.x","PS5 added by its 100.x address"),Fala.t("O ps5-tailscale mostra o endereço. Cadastre o PS5 antes, em casa, e digite esse endereço no app.","ps5-tailscale shows the address. Register the PS5 at home first and type that address in the app."));
+        else linha(5,marcado(5),Fala.t("PS5 adicionado pelo IP de casa","PS5 added by its home IP"),Fala.t("Longe de casa o app não acha o PS5 sozinho. Cadastre antes, em casa, e digite o IP dele.","Away from home the app cannot find the PS5 by itself. Register it at home first and type its IP."));
         boolean[] ok={net,!jogo.isEmpty(),vpn,marcado(3),marcado(4),marcado(5)}; int primeiro=-1;
         for(int n=PASSOS-1;n>=0;n--)if(!ok[n])primeiro=n;
         chamada.setText(primeiro<0?Fala.t("Tudo marcado. Falta o teste.","All set. Only the test is left."):Fala.t("Parou no passo ","Stopped at step ")+(primeiro+1)); chamada.setTextColor(primeiro<0?0xff35d39a:Visual.AMBAR);
@@ -127,7 +128,7 @@ public final class Fora extends Activity {
         if(n==1&&jogoDentro(this)!=null){startActivity(jogoDentro(this)); return;}
         String app=n==1?(jogo.isEmpty()?"":jogo.substring(0,jogo.indexOf('\n'))):Painel.VPN;
         Intent i=n==0?new Intent(Settings.ACTION_WIFI_SETTINGS):app.isEmpty()?null:getPackageManager().getLaunchIntentForPackage(app);
-        if(i==null)return;
+        if(i==null){v.aviso(n==1?Fala.t("Não achei nenhum. O Chiaki é um deles.","None found. Chiaki is one of them."):Fala.t("O Tailscale não está instalado.","Tailscale is not installed.")); return;}
         try{startActivity(i);}catch(ActivityNotFoundException e){v.aviso(Fala.t("O Portal não tem essa tela.","This Portal does not have that screen."));}
     }
     @Override protected void onStart(){super.onStart(); relogio.post(ciclo);}
