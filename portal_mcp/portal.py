@@ -549,7 +549,7 @@ class Portal(AdbDevice):
             raise guarda.Bloqueado("MCP pausado. Retome o acesso no painel do Portal.")
         if resposta != "Result: Bundle[{portal=OK}]":
             raise DeviceError("esta versao do app nao tem o jogo dentro; use abrir_app com o app de Remote Play")
-        return self._esperar(lambda: guarda.JOGO_NO_PAINEL in self.shell("dumpsys window | grep -F mCurrentFocus="), 8)
+        return self._esperar(lambda: re.search(r"mCurrentFocus=.*" + re.escape(guarda.JOGO_NO_PAINEL), self.shell("dumpsys window")) is not None, 8)
 
     def fechar(self, pacote: str) -> None:
         if pacote == guarda.PAINEL:

@@ -37,7 +37,7 @@ TELAS_DO_JOGO = {
 }
 # O que o painel faz a pedido do PC. Calibrar, liberar a pausa e o historico de pedidos ficam de fora: sao do dono.
 IDIOMAS_DO_APP = ("portal", "en", "pt-BR", "es", "fr", "de", "ja", "ko", "zh", "vi", "ru")
-TELAS_DO_PAINEL = {"som": ".Som", "toque": ".Toque", "vibracao": ".Testar", "fora": ".Fora", "bateria": ".Carga"}
+TELAS_DO_PAINEL = {"som": ".Som", "toque": ".Toque", "vibracao": ".Testar", "fora": ".Fora", "bateria": ".Carga", "inicio": ".Painel", "jogar": ".Painel", "controle": ".Painel"}
 AJUSTES_DO_PAINEL = {
     pedido: f"content call --uri content://{PAINEL} --method ajuste --arg {pedido}"
     for pedido in (

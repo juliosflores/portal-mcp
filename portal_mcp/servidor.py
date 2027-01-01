@@ -276,8 +276,10 @@ def criar(portal: Portal) -> MCPServer:
         return "; ".join(feito) or "Nada pedido: escolha uma opcao"
 
     @ferramenta(MEXE)
-    def tela_de_teste(tela: Literal["som", "toque", "vibracao", "fora", "bateria"]) -> str:
+    def tela_de_teste(tela: Literal["inicio", "jogar", "controle", "som", "toque", "vibracao", "fora", "bateria"]) -> str:
         """Portal: abre no app a tela de som, toque, vibracao e gatilhos, jogar fora de casa ou bateria e cabo.
+
+        inicio, jogar e controle sao as abas do painel; abrir uma delas fecha o jogo que estiver por cima. Pergunte antes.
 
         So abre: quem toca, ouve e sente e o dono. Calibrar fica so com ele.
         """

@@ -279,7 +279,7 @@ class TestAppsEArquivos:
         monkeypatch.setattr(Portal, "abrir", lambda self, pacote: feitos.append(pacote) or True)
         janela = "mCurrentFocus=Window{1 u0 " + guarda.JOGO_NO_PAINEL + "main.MainActivity}"
         respostas = iter(["Result: Bundle[{portal=OK}]", janela, "Result: Bundle[{portal=PAUSA}]", "Error: sem o metodo"])
-        monkeypatch.setattr(Portal, "shell", lambda self, cmd: feitos.append(cmd) or next(respostas))
+        monkeypatch.setattr(Portal, "shell", lambda self, cmd: guarda.conferir(("shell", cmd)) or feitos.append(cmd) or next(respostas))
         assert usar(Portal(), "jogar", tela="consoles") == (False, "Aberto: consoles. Veja com screenshot.")
         assert feitos[:2] == [guarda.PAINEL, guarda.TELAS_DO_JOGO["consoles"]]
         erro, texto = usar(Portal(), "jogar")
@@ -289,7 +289,7 @@ class TestAppsEArquivos:
 
     def test_funcoes_do_app(self, adb, monkeypatch):
         feitos, respostas = [], ["OK", "OK", "OK 1.5;30:80:0:0,15:81:1:1", "OK", "OK", "PAUSA", "SEM_PERMISSAO", "RECUSADO"]
-        monkeypatch.setattr(Portal, "shell", lambda self, cmd: feitos.append(cmd) or "Result: Bundle[{portal=" + respostas.pop(0) + "}]")
+        monkeypatch.setattr(Portal, "shell", lambda self, cmd: guarda.conferir(("shell", cmd)) or feitos.append(cmd) or "Result: Bundle[{portal=" + respostas.pop(0) + "}]")
         assert usar(Portal(), "modo_filme", ligar=True, brilho=30) == (False, "Modo filme ligado, brilho em 30%")
         assert usar(Portal(), "hora_de_dormir", minutos=30) == (False, "Vai pausar daqui a 30 min")
         erro, texto = usar(Portal(), "historico_bateria")
@@ -302,7 +302,7 @@ class TestAppsEArquivos:
             assert erro and trecho in texto
         assert usar(Portal(), "hora_de_dormir", minutos=7)[0]
 
-    @pytest.mark.parametrize("pedido", ["abrir-calibrar", "pausa-nao", "historico", "filme-5", "dormir-999", "filme-30; reboot", ""])
+    @pytest.mark.parametrize("pedido", ["abrir-calibrar", "abrir-atividade", "pausa-nao", "historico", "filme-5", "dormir-999", "filme-30; reboot", ""])
     def test_o_dono_guarda_calibrar_e_a_pausa(self, pedido):
         with pytest.raises(guarda.Bloqueado):
             guarda.conferir(("shell", f"content call --uri content://{guarda.PAINEL} --method ajuste --arg {pedido}"))

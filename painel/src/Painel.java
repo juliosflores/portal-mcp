@@ -92,10 +92,12 @@ public final class Painel extends Activity {
         FrameLayout palco=new FrameLayout(this); raiz.addView(palco,new LinearLayout.LayoutParams(-1,0,1));
         for(int n=0;n<4;n++){paginas[n]=v.caixa(true); palco.addView(paginas[n],new FrameLayout.LayoutParams(-1,-1));}
         inicio(paginas[0]); jogar(paginas[1]); controle(paginas[2]); atividade(paginas[3]);
-        ir(salvo==null?0:salvo.getInt("aba",0));
+        ir(salvo==null?pedida(getIntent(),0):salvo.getInt("aba",0));
         fundo.execute(this::listarApps);
         Registro.ligar(this);
     }
+    @Override protected void onNewIntent(Intent i){super.onNewIntent(i); setIntent(i); ir(pedida(i,aba));}
+    private static int pedida(Intent i,int senao){int n=i.getIntExtra("aba",senao); return n<0||n>3?senao:n;}
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("aba",aba);}
     @Override protected void onDestroy(){fundo.shutdownNow();super.onDestroy();}
     /** L1 e R1 trocam de aba, como nos menus de console. */
@@ -198,7 +200,7 @@ public final class Painel extends Activity {
         LinearLayout heroi=cartao(cima,1.75f); heroi.setOrientation(LinearLayout.HORIZONTAL); heroi.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout fala=v.caixa(true); heroi.addView(fala,new LinearLayout.LayoutParams(0,-2,1));
         chamada=v.texto(fala,"",30,Visual.CLARO,false);
-        motivo=v.texto(fala,"",16,Visual.CINZA,false); motivo.setMaxLines(2); motivo.setPadding(0,v.dp(4),v.dp(8),v.dp(4));
+        motivo=v.texto(fala,"",16,Visual.CINZA,false); motivo.setMaxLines(3); motivo.setPadding(0,v.dp(4),v.dp(8),v.dp(4));
         detalhes=v.botao(fala,Visual.CLARO,Visual.FUNDO,46); v.rotulo(detalhes,R.drawable.i_certo,Fala.t("Ver a checagem","See the checklist")); detalhes.setPadding(v.dp(24),0,v.dp(24),0);
         detalhes.getLayoutParams().width=-2; detalhes.setOnClickListener(x -> ir(1));
         anel=new Medidor(this); heroi.addView(anel,new LinearLayout.LayoutParams(v.dp(316),v.dp(157)));

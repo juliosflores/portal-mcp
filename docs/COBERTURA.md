@@ -19,7 +19,7 @@ Atualizar quando nascer uma tela no app ou uma ferramenta. "Precisa do app" est�
 | Jogar fora de casa | `pronto_para_jogar(fora_de_casa=true)`, `ps5_na_rede` |
 | Bateria e cabo | `testar_cabo` (quedas, tensão, calor; sem watts ao vivo) |
 | Teste do controle | `treino` abre; apertar é com o dono |
-| Vibração e gatilhos, Som, Toque | `tela_de_teste` abre; tocar e sentir é com o dono |
+| Vibração e gatilhos, Som, Toque | `tela_de_teste` abre (e também as abas Início, Jogar e Controle); tocar e sentir é com o dono |
 | Calibrar | só o dono, de propósito fora do alcance do PC |
 | Copiar relatório | `diagnostico(relatorio=true)` |
 | Hora de dormir | `hora_de_dormir`; `midia("pausar")` pausa agora |

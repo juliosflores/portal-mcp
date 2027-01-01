@@ -104,6 +104,11 @@ public final class Canal extends ContentProvider {
                         case "vibracao": tela = Testar.class; break;
                         case "fora": tela = Fora.class; break;
                         case "bateria": tela = Carga.class; break;
+                        // As abas do painel. Atividade fica de fora: o historico de pedidos e so do dono.
+                        case "inicio": case "jogar": case "controle":
+                            c.startActivity(new Intent(c, Painel.class).putExtra("aba", "inicio".equals(valor) ? 0 : "jogar".equals(valor) ? 1 : 2)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                            return "OK";
                         default: throw new IllegalArgumentException();
                     }
                     c.startActivity(new Intent(c, tela).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return "OK";
