@@ -14,6 +14,8 @@
 - [ ] `bluetooth` com um fone ligado.
 - [ ] Ideias dos foruns, ainda sem fazer: impedir que app de Remote Play abra sozinho ao acordar (disputa o sinal com o
       Portal Launcher e precisa de teste no aparelho); touchpad no teste. Instalar APK pelo celular ficou fora: exigiria INTERNET no app.
+- [x] Consumo no Crunchyroll, fora da tomada, trechos de ~1 min (medida curta, oscila): brilho 255 gastou de 4,0 a 4,8 W; brilho 128,
+      com o processador limitado, 3,3 W. Com o brilho igual, limitar o processador rendeu pouco e exige root: nao entra no app.
 - [ ] Modo Filme: medir fora da tomada, mesmo video e mesmo tempo, com e sem; ver se a economia do Android mantem 1920x1080 sem travar;
       reiniciar com ele ligado e conferir se brilho e tempo de tela voltam.
 - [ ] Aviso de 80%: ver chegar de verdade.
