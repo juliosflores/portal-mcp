@@ -16,7 +16,7 @@ from testes.base.fakes import FakeDevice
 
 SO_LEEM = {
     "snapshot", "screenshot", "diagnostico", "estado", "video", "quadros", "apps", "ver_pasta", "testar_rede",
-    "pronto_para_jogar", "erros_recentes", "bluetooth",
+    "pronto_para_jogar", "erros_recentes", "por_que_fechou", "bluetooth",
 }  # fmt: skip
 
 

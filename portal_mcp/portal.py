@@ -387,7 +387,7 @@ class Portal(AdbDevice):
         if not self._painel:
             return
         match args:
-            case ("shell", cmd) if cmd.startswith(("input ", guarda.COPIAR, guarda.EIXO)):
+            case ("shell", cmd) if cmd.startswith(("input ", guarda.COPIAR, guarda.EIXO)) or cmd in guarda.MIDIA.values():
                 tipo = "tela"
             case ("shell", cmd) if cmd.startswith("am "):
                 tipo = "apps"
@@ -573,17 +573,30 @@ class Portal(AdbDevice):
 
     def enviar(self, origem: str, pasta: str) -> str:
         arquivo = Path(origem).resolve()
-        if not arquivo.is_file():
-            raise ValueError(f"nao achei o arquivo no PC: {arquivo}")
+        if not arquivo.is_file() and not arquivo.is_dir() or not arquivo.name:
+            raise ValueError(f"nao achei o arquivo ou a pasta no PC: {arquivo}")
         destino = guarda.caminho_portal(f"{guarda.caminho_portal(pasta)}/{arquivo.name}")
         if self.existe(destino):
             raise ValueError(f"ja existe no Portal e eu nao passo por cima: {destino}")
-        self._adb("push", str(arquivo), destino)
+        itens = [arquivo] if arquivo.is_file() else [f for f in arquivo.rglob("*") if f.is_file()]
+        if not itens:
+            raise ValueError(f"a pasta esta vazia: {arquivo}")
+        precisa = sum(f.stat().st_size for f in itens) / 1024**3
+        disco = "/sdcard/Extra" if destino.startswith("/sdcard/Extra/") else "/sdcard"
+        livre = leitura.espaco(self.shell(f"df -k {disco}"))["livre_gb"]
+        if precisa > livre - 0.2:  # o Android passa mal com o disco cheio
+            raise ValueError(f"nao cabe: sao {precisa:.1f} GB e o Portal tem {livre} GB livres")
+        try:
+            self._adb("push", str(arquivo), destino)
+        except DeviceError as erro:
+            raise DeviceError(f"{erro}. Pode ter ficado um pedaco em {destino}: confira com ver_pasta.") from erro
         return destino
 
-    def buscar(self, caminho: str, pasta_pc: str | None = None) -> Path:
+    def buscar(self, caminho: str, pasta_pc: str | None = None, com_data: bool = False) -> Path:
         origem = guarda.caminho_portal(caminho)
         pasta = Path(pasta_pc).resolve() if pasta_pc else RECEBIDOS
+        if com_data:
+            pasta /= time.strftime("%Y-%m-%d_%H%M%S")
         # Nome vindo do Android pode ter caractere que o Windows nao aceita (ou ':' que vira outro fluxo do arquivo).
         destino = pasta / (re.sub(r'[<>:"|?*\\]', "_", origem.rsplit("/", 1)[-1]).rstrip(". ") or "arquivo")
         if destino.exists():

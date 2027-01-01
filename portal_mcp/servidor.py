@@ -12,7 +12,7 @@ from pydantic import ConfigDict, Field
 from typing_extensions import TypedDict
 
 from android_pilot.device import DeviceError
-from android_pilot.server import INSTRUCTIONS, create_server
+from android_pilot.server import INSTRUCTIONS, SCREENSHOT_SCALE, create_server
 
 from . import __version__, guarda, leitura
 from .portal import (
@@ -120,7 +120,7 @@ def criar(portal: Portal) -> MCPServer:
 
         def bateria() -> str:
             b = leitura.bateria(bat)
-            return f"{b['nivel']}%, {b['situacao']}"
+            return f"{b['nivel']}%, {b['situacao']}" + (f", saude {b['saude']}" if b["saude"] else "")
 
         def temperaturas() -> str:
             t = leitura.temperaturas(term)
@@ -278,13 +278,17 @@ def criar(portal: Portal) -> MCPServer:
 
     @ferramenta(MEXE)
     def enviar_arquivo(arquivo_no_pc: str, pasta: str = "/sdcard/Download") -> str:
-        """Portal: copia um arquivo do PC para uma pasta de /sdcard. Nunca passa por cima de arquivo que ja existe."""
+        """Portal: copia um arquivo ou uma pasta inteira do PC para uma pasta de /sdcard. Confere o espaco. Nunca passa por cima de arquivo que ja existe."""
         return f"Enviado para {portal.enviar(arquivo_no_pc, pasta)}"
 
     @ferramenta(MEXE)
-    def buscar_arquivo(caminho: str, pasta_no_pc: str | None = None) -> str:
-        """Portal: copia um arquivo ou pasta de /sdcard para o PC (padrao: pasta 'recebidos' do projeto)."""
-        return f"Salvo em {portal.buscar(caminho, pasta_no_pc)}"
+    def buscar_arquivo(caminho: str, pasta_no_pc: str | None = None, com_data: bool = False) -> str:
+        """Portal: copia um arquivo ou pasta de /sdcard para o PC (padrao: pasta 'recebidos' do projeto).
+
+        com_data guarda numa pasta com dia e hora: use para copia de saves, como /sdcard/PSP/SAVEDATA do PPSSPP. Save que o
+        jogo guarda na area interna dele nao da para copiar.
+        """
+        return f"Salvo em {portal.buscar(caminho, pasta_no_pc, com_data)}"
 
     @ferramenta(FIXA)
     def usb_hub(modo: Literal["DualSense", "USB-C"], aceito_perder_o_cabo: bool = False) -> str:
@@ -474,7 +478,7 @@ def criar(portal: Portal) -> MCPServer:
             r = testar_rede()
             return "" if "Bom para streaming" in r else r.replace("\n", " ")
 
-        avisos, falhas = [], []
+        avisos, falhas, onde = [], [], set()
         for nome, ver in [
             ("controles", controles),
             ("bateria", bateria),
@@ -487,12 +491,15 @@ def criar(portal: Portal) -> MCPServer:
             try:
                 if aviso := ver():
                     avisos.append(aviso)
+                    onde.add("rede" if nome in ("Wi-Fi", "rede") else "aparelho")
             except (ValueError, DeviceError, ToolError) as erro:
                 # Pausa do dono e queda da conexao param tudo; testar_rede chega embrulhado em ToolError.
                 if portal.serial is None or isinstance(erro, guarda.Bloqueado) or isinstance(erro.__cause__, guarda.Bloqueado):
                     raise
                 falhas.append(nome)
         linhas = ["Ver antes de jogar:", *(f"- {a}" for a in avisos)] if avisos else []
+        if len(onde) == 1 and not falhas:
+            linhas.append(f"Se a imagem engasgar, a causa mais provavel e {'a rede' if onde == {'rede'} else 'o aparelho'}.")
         if falhas:
             linhas.append(f"Nao consegui conferir: {', '.join(falhas)}.")
         return "\n".join(linhas) or "Pronto para jogar"
@@ -507,6 +514,34 @@ def criar(portal: Portal) -> MCPServer:
         for hora, app, tipo in achados:
             conta.setdefault((app, tipo), []).append(hora)
         return "\n".join(f"{NOMES.get(a, a)}: {t}, {len(h)}x, ultimo em {h[-1]}" for (a, t), h in conta.items())
+
+    @ferramenta(LE)
+    def por_que_fechou(app: str) -> str:
+        """Portal: as ultimas vezes que um app fechou e o motivo: falta de memoria, travamento, erro ou fechado pelo dono."""
+        pacote = portal.resolver(app, portal.instalados())
+        achados = leitura.saidas(portal.shell(guarda.SAIDAS_DO_APP + pacote))[:8]
+        if not achados:
+            return f"O Android nao guardou nenhum fechamento de {NOMES.get(pacote, pacote)}"
+        return "\n".join(f"{hora}: {motivo}" + (f", usando {mb} MB" if mb else "") for hora, motivo, mb in achados)
+
+    @ferramenta(MEXE)
+    def midia(acao: Literal["pausar", "continuar", "proximo", "anterior", "voltar", "avancar"]) -> str:
+        """Portal: pausa, continua ou pula o video ou a musica que esta tocando, sem ler a tela. Use quando snapshot falhar por causa
+        do video em movimento. Nem todo app obedece: confira com screenshot."""
+        portal.shell(guarda.MIDIA[acao])
+        return f"Mandei {acao}. Confira com screenshot se o app obedeceu."
+
+    @ferramenta(SERIO)
+    def arrastar(
+        x1: int, y1: int, x2: int, y2: int, app_esperado: str, ms: Annotated[int, Field(ge=100, le=5000)] = 800
+    ) -> str:
+        """Portal: arrasta o dedo de um ponto a outro, nos pixels do screenshot. Para barra de video, mapa ou controle deslizante."""
+        pontos = [round(n / SCREENSHOT_SCALE) for n in (x1, y1, x2, y2)]
+        if min(pontos) < 0 or max(pontos[::2]) >= 1920 or max(pontos[1::2]) >= 1080:
+            raise ValueError("ponto fora da tela: use os pixels do screenshot, ate 1151 x 647")
+        with portal.alvo(app_esperado):
+            portal.swipe(*pontos, ms)
+        return f"Arrastei de ({x1}, {y1}) ate ({x2}, {y2})"
 
     @ferramenta(MEXE)
     def gravar_tela(segundos: Annotated[int, Field(ge=2, le=30)] = 8) -> str:

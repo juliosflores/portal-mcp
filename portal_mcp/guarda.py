@@ -61,6 +61,15 @@ TAILSCALE = {
 VOLUME = "cmd media_session volume --stream 3 "
 BRILHO = "settings put system screen_brightness "
 BRILHO_MANUAL = "settings put system screen_brightness_mode 0"
+# Vai para a sessao de midia ativa, sem tocar na tela: funciona com o video em movimento, quando a tela nao pode ser lida.
+MIDIA = {
+    nome: f"cmd media_session dispatch {acao}"
+    for nome, acao in (
+        ("pausar", "pause"), ("continuar", "play"), ("proximo", "next"),
+        ("anterior", "previous"), ("voltar", "rewind"), ("avancar", "fast-forward"),
+    )
+}  # fmt: skip
+SAIDAS_DO_APP = "dumpsys activity exit-info "
 ERROS = "logcat -b crash -d -t 400"
 CONTROLES = "dumpsys input | grep -F vendor=0x054c || true"
 ROTEADOR = "ip route show table all"
@@ -107,6 +116,7 @@ _LEITURA = {
 _ACAO = {
     *TEMPO_TELA.values(),
     *TAILSCALE.values(),
+    *MIDIA.values(),
     BRILHO_MANUAL,
     *(f"{BRILHO}{n}" for n in range(5, 256)),
     *(f"{VOLUME}--set {n}" for n in range(0, 26)),
@@ -124,6 +134,7 @@ _PADROES = [
         r"input swipe(?: [0-9]{1,4}){4} [0-9]{1,5}",
         r"input keyevent KEYCODE_(?!POWER\b)[A-Z0-9_]+(?: KEYCODE_(?:FORWARD_)?DEL)*",
         r"am force-stop " + _PACOTE,
+        SAIDAS_DO_APP + _PACOTE,
         r"cmd package resolve-activity --brief -c android\.intent\.category\.LAUNCHER " + _PACOTE,
     )
 ]

@@ -8,6 +8,28 @@ _RET = rf"\[{_NUM},? {_NUM},? {_NUM},? {_NUM}\]"
 _CAMADA = re.compile(r"^\s*- Output Layer 0x[0-9a-f]+\((?P<nome>.*)\)\s*$", re.M)
 _CARGA = {"1": "desconhecido", "2": "carregando", "3": "gastando bateria", "4": "ligado, sem carregar", "5": "cheia"}
 
+_SAUDE = {"2": "boa", "3": "quente demais", "4": "no fim", "5": "tensao alta demais", "6": "com defeito", "7": "fria demais"}
+# Numeros do Android (ApplicationExitInfo). O texto livre "description" nao e mostrado: pode trazer dado do app.
+_SAIDA = {
+    "1": "fechou sozinho", "2": "encerrado pelo sistema", "3": "faltou memoria", "4": "erro no app", "5": "erro no app (codigo nativo)",
+    "6": "travou e parou de responder", "7": "nao conseguiu abrir", "8": "uma permissao mudou", "9": "gastou recursos demais",
+    "10": "fechado pelo dono", "11": "o usuario saiu", "12": "outro app de que ele dependia fechou", "13": "fechado pelo sistema",
+    "14": "congelado pelo sistema", "15": "o app foi alterado", "16": "o app foi atualizado",
+}  # fmt: skip
+
+
+def saidas(texto: str) -> list[tuple[str, str, int | None]]:
+    """(hora, motivo, memoria em MB) das ultimas vezes que o app fechou, da mais nova para a mais velha."""
+    achados = []
+    for bloco in texto.split("ApplicationExitInfo #")[1:]:
+        hora = re.search(r"\btimestamp=(\d{4}-\d\d-\d\d \d\d:\d\d)", bloco)
+        motivo = re.search(r"\breason=(\d+)", bloco)
+        if hora and motivo:
+            mb = re.search(r"\brss=([\d.]+)([KMG]B)", bloco)
+            memoria = round(float(mb[1]) * {"KB": 1 / 1024, "MB": 1, "GB": 1024}[mb[2]]) if mb else None
+            achados.append((hora[1], _SAIDA.get(motivo[1], "motivo desconhecido"), memoria or None))
+    return sorted(achados, key=lambda a: a[0], reverse=True)
+
 
 def bateria(texto: str) -> dict:
     campo = dict(re.findall(r"^\s*([A-Za-z ]+): (\S+)\s*$", texto, re.M))
@@ -17,6 +39,7 @@ def bateria(texto: str) -> dict:
         "nivel": int(campo["level"]),
         "situacao": _CARGA.get(campo.get("status", ""), "desconhecido"),
         "temperatura": int(campo["temperature"]) / 10 if "temperature" in campo else None,
+        "saude": _SAUDE.get(campo.get("health", "")),
         "cabo": campo.get("USB powered") == "true" or campo.get("AC powered") == "true",
     }
 

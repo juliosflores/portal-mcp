@@ -79,6 +79,8 @@ class AdbFalso:
                 return f"package:{guarda.PAINEL}" if guarda.PAINEL in self.apps else ""
             case ("shell", c) if c in guarda.CANAL.values():
                 return self.resposta
+            case ("shell", c) if c.startswith("df -k "):
+                return "Filesystem 1K-blocks Used Available Use% Mounted on\n/dev/x 7000000 1000000 6000000 15% /storage/emulated\n"
             case ("shell", "pm list packages -3"):
                 return "".join(f"package:{a}\n" for a in sorted(self.apps))
             case ("shell", c) if c.startswith("cmd package query-activities"):
@@ -294,7 +296,7 @@ class TestAppsEArquivos:
             "fechar_app", "instalar_apk", "desinstalar_app", "ver_pasta", "enviar_arquivo", "buscar_arquivo",
             "usb_hub", "desempenho", "reconectar", "ligar_depuracao_wifi", "reiniciar", "controle", "treino", "diagnostico", "analogico", "quadros", "tailscale", "tempo_de_tela",
             "brilho", "volume", "testar_rede", "erros_recentes", "sequencia", "pronto_para_jogar",
-            "gravar_tela", "bluetooth",
+            "gravar_tela", "bluetooth", "por_que_fechou", "midia", "arrastar",
         }  # fmt: skip
 
 

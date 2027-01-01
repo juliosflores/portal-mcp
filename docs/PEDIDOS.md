@@ -26,7 +26,8 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | App em outros idiomas, russo também | feito, 10 idiomas |
 | Lugar para trocar o idioma no app | feito; falta ver no Portal |
 | Bluetooth: fone, atraso do som | feito; falta testar com um fone |
-| Melhorias do MCP por pesquisa | 8 feitas; segunda rodada em andamento |
+| Melhorias do MCP por pesquisa | 8 da primeira rodada e 7 da segunda feitas; ver "Do MCP" |
+| Driver Turnip no projeto, para o pessoal baixar | feito: `extras/turnip`; falta testar num jogo |
 | Procurar pedidos em fóruns de vários países | feito em parte, ver abaixo |
 | Página do GitHub mais bonita, com tudo o que o app faz | em andamento |
 | Versão 1.0 no GitHub, com instalador em destaque | falta; só depois de ver as telas |
@@ -41,7 +42,13 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Carga lenta, cabo ruim | [oficina no Japão](https://kikuchi-repair.jp/column/2026/10/12/), [TechRadar](https://www.techradar.com/gaming/the-playstation-portal-has-been-my-favorite-ps5-accessory-since-it-launched-here-are-8-ways-sony-could-make-a-new-version-even-better) | feito: tela Bateria e cabo |
 | App de jogo abre sozinho ao acordar | [Portal Launcher](https://github.com/kyozxx/Portal-Launcher#optional) | feito, desligado de fábrica; falta ver no Portal |
 | Atraso e engasgos no jogo pela rede | [Reddit](https://old.reddit.com/r/PlaystationPortal/comments/1rlnrn3/super_frustrated/) | feito: teste de 30 s, canal e dica de faixa |
-| É a rede ou é o aparelho? | mesma oficina no Japão | falta: o MCP dizer "provável rede" ou "provável aparelho" |
+| É a rede ou é o aparelho? | mesma oficina no Japão | visto: `pronto_para_jogar` diz a causa mais provável |
+| Jogar fora de casa não conecta | [EOL](https://www.elotrolado.net/hilo_playstation-portal_2478808_s8600), [Clien](https://www.clien.net/service/board/park/19032001), cerca de 8 pessoas | falta: passo a passo que mostra onde parou. Tailscale já tem |
+| Quanto tempo a bateria ainda dura | [DTF](https://dtf.ru/playstation/5243156-obzor-playstation-portal-gemepad-s-ekranom), [Hatena](https://babblegum.hatenablog.com/entry/2026/06/18/144820) | falta: "dura mais X horas neste ritmo" |
+| O analógico piorou com o tempo? | [EOL](https://www.elotrolado.net/hilo_playstation-portal_2478808_s8800), [DTF](https://dtf.ru/flood/2516076-moi-vyvody-o-ps-portal) | falta: guardar o resultado do teste por data |
+| PS5 ligado, em repouso ou fora da rede | [EOL](https://www.elotrolado.net/hilo_playstation-portal_2478808_s8600), [DTF](https://dtf.ru/flood/2516076-moi-vyvody-o-ps-portal) | falta, no MCP. Acordar o PS5 fica com o app de Remote Play |
+| Liga sozinho no carregador e fica ligado | [ResetEra](https://www.resetera.com/threads/playstation-portal-has-a-pretty-obnoxious-design-flaw.1498813/), 2 pessoas | falta estudar: apagar a tela exige permissão forte |
+| Mais qualidade de imagem no Remote Play | [Bilibili](https://www.bilibili.com/video/BV1QXHx6EETf/), [portal-boost](https://github.com/Talgold3/portal-boost/issues) | não aqui: já há projetos próprios para isso |
 | Fone Bluetooth com atraso | [Reddit](https://old.reddit.com/r/PlaystationPortal/comments/1t1r8iy/) | feito: tela Som; falta testar com fone |
 | Analógico torto ou com folga | [Reddit](https://old.reddit.com/r/PlaystationPortal/comments/1thybqi/) | visto: teste de giro e Calibrar |
 | Gatilhos adaptativos funcionando | [Q-HEN #4](https://github.com/TheOfficialFloW/Q-HEN/issues/4), [PS5Upload #1435](https://github.com/phantomptr/ps5upload/issues/1435) | visto: três efeitos no teste |
@@ -56,10 +63,29 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Touchpad no teste | Japão e Coreia | não dá: no Android a tela não vira touchpad para o app |
 | Tela OLED, bateria maior, carga rápida | TechRadar | não dá: é do aparelho |
 
+## Do MCP
+
+| Melhoria | Situação |
+|---|---|
+| Dizer por que um app fechou (memória, travamento, erro) | visto: `por_que_fechou` |
+| Pausar e pular vídeo sem ler a tela | feito: `midia`; falta testar com um vídeo |
+| Arrastar de um ponto a outro | feito: `arrastar`; falta testar no Portal |
+| Mandar pasta inteira, conferindo o espaço | feito; falta testar no Portal |
+| Cópia dos saves com data | feito; falta testar com um save |
+| Saúde da bateria | visto em `estado` |
+| Nunca desligar o pacote que trava no logo | feito: teste garante a recusa |
+| Analógico direito | falta: exige criar um controle virtual, que o jogo pode ver como jogador 2 |
+| Abrir um vídeo ou jogo direto | falta: lista fechada de sites e apps |
+| Criar pasta, mover e renomear | falta |
+| Tamanho de cada app | falta |
+
 ## Onde já foi procurado
 
+- **Lidos em 01/01/2027, segunda rodada:** DTF e Habr (Rússia), EOL (Espanha), ResetEra, Hacker News, Clien (Coreia), SMZDM e Bilibili
+  (China), Hatena (Japão).
 - **Lidos:** Reddit, Ruliweb (Coreia), GitHub (Q-HEN, Portal Launcher, PS5Upload, PS Portal Console e outros), Logic-Sunrise (França),
   Yahoo Chiebukuro e oficina no Japão, TechRadar, Notebookcheck.
-- **Recusaram acesso:** 5ch, Kakaku, Bahamut, PTT, DCInside, Zhihu, GBAtemp.
+- **Recusaram acesso:** 5ch, Kakaku, Bahamut, PTT, DCInside, Zhihu, GBAtemp, 4PDA, XDA, Quasarzone. O 4PDA tem um
+  [tópico longo do Portal](https://4pda.to/forum/index.php?showtopic=1082486&st=1980) que só dá para ler à mão.
 - **Nada sobre o Android no Portal na busca:** NGA, Tieba, V2EX, A9VG, Qiita, note.
-- **Ainda não lidos:** fóruns russos (4PDA e outros), EOL (Espanha), XDA. Pesquisa em andamento em 01/01/2027.
+- **Repetir em fevereiro de 2027:** o Android no Portal saiu em 29/12/2026 e quase ninguém tinha escrito sobre ele ainda.

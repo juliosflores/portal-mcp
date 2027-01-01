@@ -1,0 +1,1 @@
+f77c4e57e1e7b7ad791e3ec9ae4b05d82b618c913d9de208fd25c17083bdcfc3 *turnip-adreno610-bengal-27.0.0-devel.zip

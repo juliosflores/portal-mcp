@@ -16,6 +16,11 @@
 - App: mostra o erro do giro de antes da calibração e avisa quando o Portal reiniciou depois dela. Botões do Calibrar não saem mais cortados.
 - Teste do controle: L1, L2, R1 e R2 redesenhados, com a forma de um gatilho de verdade. O L2 e o R2 enchem conforme o aperto e mostram a
   porcentagem. O teste de texto abre o teclado ao tocar, conta os caracteres e tem botão de limpar.
+- MCP: `por_que_fechou` diz o motivo de cada fechamento de um app. Testado no Portal.
+- MCP: `midia` pausa e pula sem ler a tela; `arrastar` leva o dedo de um ponto a outro; `enviar_arquivo` aceita pasta inteira e
+  confere o espaço; `buscar_arquivo` guarda cópias com data. Ainda não testados no Portal.
+- MCP: `estado` mostra a saúde da bateria e `pronto_para_jogar` diz se o problema parece ser a rede ou o aparelho.
+- Driver Turnip do autor do Q-HEN em `extras/turnip`, com o passo a passo para o PPSSPP.
 - Botão de idioma no topo: dez idiomas ou o mesmo do Portal. Ainda não visto no Portal.
 - Tela Bateria e cabo: watts entrando ou saindo agora, média, gráfico e quantas vezes o carregador caiu. Ainda não vista no Portal.
 - Opção, desligada de fábrica, para nenhum app abrir sozinho quando o Portal acorda. Ainda não testada no Portal.

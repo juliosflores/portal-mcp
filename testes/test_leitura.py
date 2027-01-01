@@ -23,7 +23,7 @@ def test_menu_na_tela_nao_e_confundido_com_video():
 
 def test_bateria():
     texto = "  AC powered: false\n  USB powered: true\n  status: 2\n  level: 57\n  temperature: 333\n"
-    assert leitura.bateria(texto) == {"nivel": 57, "situacao": "carregando", "temperatura": 33.3, "cabo": True}
+    assert leitura.bateria(texto) == {"nivel": 57, "situacao": "carregando", "temperatura": 33.3, "saude": None, "cabo": True}
     with pytest.raises(ValueError):
         leitura.bateria("")
 
