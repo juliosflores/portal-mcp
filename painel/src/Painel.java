@@ -223,7 +223,8 @@ public final class Painel extends Activity {
         LinearLayout l=v.caixa(false); p.addView(l,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout c=cartao(l,1.1f);
         LinearLayout cima=v.caixa(false); cima.setGravity(Gravity.CENTER_VERTICAL); c.addView(cima);
-        v.texto(cima,Fala.t("Antes de jogar","Before you play"),22,Visual.CLARO,false).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        // Com o jogo dentro sao tres botoes, e o titulo ficava espremido em pe.
+        if(Fora.jogoDentro(this)==null)v.texto(cima,Fala.t("Antes de jogar","Before you play"),22,Visual.CLARO,false).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         v.pequeno(cima,R.drawable.i_jogar,Fora.jogoDentro(this)!=null?Fala.t("Jogar","Play"):Fala.t("Em casa","At home"),x -> jogarEmCasa());
         if(Fora.jogoDentro(this)!=null)v.pequeno(cima,R.drawable.i_controle,Fala.t("Consoles","Consoles"),x -> abrir(new Intent().setClassName(this,"com.metallic.chiaki.main.MainActivity")));
         v.pequeno(cima,R.drawable.i_sair_casa,Fala.t("Fora de casa","Away from home"),x -> abrir(new Intent(this,Fora.class)));
