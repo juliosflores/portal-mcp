@@ -31,6 +31,23 @@ CANAL = {
     for tipo in ("ler", "tela", "apps", "arquivo", "sistema", "teste")
 }
 DESCOBRIR = f"pm list packages {PAINEL}"
+# So o proprio app abre estas telas, e so se o dono nao pausou o acesso. Nada alem destas tres.
+TELAS_DO_JOGO = {
+    tela: f"content call --uri content://{PAINEL} --method jogo --arg {tela}" for tela in ("consoles", "ajustes", "jogar")
+}
+# O que o painel faz a pedido do PC. Calibrar, liberar a pausa e o historico de pedidos ficam de fora: sao do dono.
+IDIOMAS_DO_APP = ("portal", "en", "pt-BR", "es", "fr", "de", "ja", "ko", "zh", "vi", "ru")
+TELAS_DO_PAINEL = {"som": ".Som", "toque": ".Toque", "vibracao": ".Testar", "fora": ".Fora", "bateria": ".Carga"}
+AJUSTES_DO_PAINEL = {
+    pedido: f"content call --uri content://{PAINEL} --method ajuste --arg {pedido}"
+    for pedido in (
+        "bateria", "filme-desligar", "alerta-sim", "alerta-nao", "segurar-sim", "segurar-nao",
+        *(f"filme-{n}" for n in range(10, 101)),
+        *(f"dormir-{n}" for n in range(0, 181, 5)),
+        *(f"idioma-{i}" for i in IDIOMAS_DO_APP),
+        *(f"abrir-{t}" for t in TELAS_DO_PAINEL),
+    )
+}  # fmt: skip
 TREINO = f"{PAINEL}/.Treino"
 # Na versao com o jogo dentro, as telas do Chiaki moram no mesmo app. O painel continua so do dono.
 JOGO_NO_PAINEL = f"{PAINEL}/com.metallic.chiaki."
@@ -117,8 +134,12 @@ _LEITURA = {
     ROTEADOR,
     BLUETOOTH,
     *SOM,
+    # So a versao do Q-HEN e aproveitada, no relatorio de teste.
+    "dumpsys package com.qhen",
 }
 _ACAO = {
+    *TELAS_DO_JOGO.values(),
+    *AJUSTES_DO_PAINEL.values(),
     *TEMPO_TELA.values(),
     *TAILSCALE.values(),
     *MIDIA.values(),
@@ -159,6 +180,11 @@ def caminho_portal(caminho: str) -> str:
     if limpo != "/sdcard" and not limpo.startswith("/sdcard/"):
         raise Bloqueado("no Portal so mexo em arquivos dentro de /sdcard")
     return limpo
+
+
+def tamanhos(caminho: str) -> str:
+    """Quanto cada subpasta ocupa. So le, um nivel, dentro de /sdcard."""
+    return f"du -k -d 1 -- {shlex.quote(caminho_portal(caminho))}"
 
 
 def criar_pasta(caminho: str) -> str:
@@ -368,6 +394,8 @@ def _shell(comando: str) -> None:
     if len(partes) == 4 and partes[0] == "ls" and partes[1] in ("-lLd", "-lAL") and partes[2] == "--":
         if caminho_portal(partes[3]) == partes[3] and comando == " ".join(partes[:3]) + " " + shlex.quote(partes[3]):
             return
+    if len(partes) == 6 and partes[:5] == ["du", "-k", "-d", "1", "--"] and comando == tamanhos(partes[5]):
+        return
     if len(partes) == 3 and partes[:2] == ["mkdir", "--"] and comando == criar_pasta(partes[2]):
         return
     if len(partes) == 5 and partes[:3] == ["mv", "-n", "--"] and comando == mover(*partes[3:]):

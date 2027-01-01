@@ -35,3 +35,22 @@
 - [x] Botão com `app_esperado` medido na tela de treino: cerca de 0,7 s.
 - [ ] Testar botão num jogo de verdade.
 - [ ] Analógico direito. O painel mede Z/RZ, mas o MCP só envia X/Y.
+
+## Ferramentas novas do MCP (só com adb de mentira)
+
+- [ ] `diagnostico(relatorio=true)` num Portal: conferir o formato da versão do Q-HEN (`dumpsys package com.qhen`), se alguma linha sai
+      "not reported" à toa, e ler o relatório inteiro procurando dado pessoal.
+- [ ] `ver_pasta(tamanhos=true)`: ver se o `du` do Portal aceita `-d 1` e se dá erro em `/sdcard` por causa de `/sdcard/Android`.
+- [ ] `testar_cabo` por Wi-Fi com o carregador da tomada, mexendo no cabo.
+- [ ] `testar_rede(ip="ps5")` e `pronto_para_jogar(fora_de_casa=true)` com um PS5 e o Chiaki.
+- [ ] Ver o primeiro teste do GitHub Actions passar depois do push.
+
+## Precisa de mudança no app (não dá só pelo PC)
+
+- [ ] Ler o gráfico de 24 h da bateria e o gasto em espera (ficam nas preferências do app; o `Canal` teria que entregar).
+- [ ] Marcar a hora de dormir e ligar o alerta de 80% a pedido do PC.
+- [ ] Ligar e desligar o modo Filme com a devolução dos ajustes.
+- [ ] Watts ao vivo, como na tela Bateria e cabo (o PC não lê a corrente pelos comandos liberados).
+- [ ] Resultado do teste do controle (botões que responderam, erro do giro) para entrar no relatório.
+- [ ] Trocar o idioma do app a partir do PC, para quem confere traduções. Existe `cmd locale` no Android; falta decidir e testar num Portal.
+

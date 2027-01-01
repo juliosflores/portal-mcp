@@ -40,6 +40,9 @@ Open Claude Code on Windows and paste this.
 7. Ask for a new Claude conversation and test with "show me the state of my Portal".
 8. At the end, set "USB Hub" back to "DualSense". The Portal's controls do not work in "USB-C".
 
+## Sending a test report
+After installing, ask Claude for "a Portal MCP test report". It runs `diagnostico(relatorio=true)`: read-only, in English, built to carry no personal data. Read it, then paste it in a [GitHub issue](https://github.com/juliosflores/portal-mcp/issues/new/choose). Claude should not post it without your yes. To change the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Calibrating the sticks
 For replaced sticks or an uneven circle. Only the owner does this, by touch; the PC cannot reach that screen.
 1. "USB Hub" on "DualSense". In the app, open Controls, rotate both sticks and read the error of each one.

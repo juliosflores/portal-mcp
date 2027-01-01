@@ -64,6 +64,8 @@ def _prazo(args: tuple[str, ...]) -> float:
     """Gravar a tela leva o tempo do video mais o envio, que pelo Tailscale pode ser lento."""
     if args[0] == "shell" and args[1].startswith("ping -c 150 "):
         return 60
+    if args[0] == "shell" and args[1].startswith("du "):
+        return 60
     gravando = next((s for s, c in guarda.GRAVAR.items() if args == ("exec-out", c)), 0)
     return gravando + 90 if gravando else _LENTOS.get(args[0], 15)
 
@@ -390,8 +392,10 @@ class Portal(AdbDevice):
         match args:
             case ("shell", cmd) if cmd.startswith(("input ", guarda.COPIAR, guarda.EIXO)) or cmd in guarda.MIDIA.values():
                 tipo = "tela"
-            case ("shell", cmd) if cmd.startswith("am "):
+            case ("shell", cmd) if cmd.startswith("am ") or cmd in guarda.TELAS_DO_JOGO.values():
                 tipo = "apps"
+            case ("shell", cmd) if cmd in guarda.AJUSTES_DO_PAINEL.values() and not cmd.endswith(" bateria"):
+                tipo = "sistema"
             case ("install" | "uninstall", *_):
                 tipo = "apps"
             case ("push" | "pull", *_):
@@ -515,6 +519,38 @@ class Portal(AdbDevice):
             raise DeviceError(saida.strip())
         return self._esperar(lambda: self.na_frente() == pacote, 8)
 
+    def _painel_na_frente(self) -> None:
+        if guarda.PAINEL not in self.menu():
+            raise DeviceError("o app Portal MCP nao esta instalado")
+        if not self.abrir(guarda.PAINEL):
+            raise DeviceError("o Portal MCP nao veio para a frente; a tela esta ligada e desbloqueada?")
+
+    def ajuste_do_painel(self, pedido: str) -> str:
+        """Pede ao app uma funcao dele. Devolve o que vier depois do OK, ou ''."""
+        if pedido.startswith("abrir-"):
+            self._painel_na_frente()
+        resposta = self.shell(guarda.AJUSTES_DO_PAINEL[pedido]).strip()
+        m = re.fullmatch(r"Result: Bundle\[\{portal=([A-Z_]+)(?: ([0-9:;,.\-]*))?\}\]", resposta)
+        if not m:
+            raise DeviceError("esta versao do app Portal MCP ainda nao faz isso; atualize o app")
+        if m[1] == "PAUSA":
+            raise guarda.Bloqueado("MCP pausado. Retome o acesso no painel do Portal.")
+        if m[1] == "SEM_PERMISSAO":
+            raise DeviceError("falta uma permissao do Android; o dono libera ao tocar nessa funcao uma vez, no app")
+        if m[1] != "OK":
+            raise DeviceError("o Android recusou a mudanca; nada garantido. Confira antes de repetir")
+        return m[2] or ""
+
+    def abrir_jogo(self, tela: str) -> bool:
+        """Pede ao app a tela do jogo. Com ele na frente, o Android deixa o app abrir outra tela dele."""
+        self._painel_na_frente()
+        resposta = self.shell(guarda.TELAS_DO_JOGO[tela]).strip()
+        if resposta == "Result: Bundle[{portal=PAUSA}]":
+            raise guarda.Bloqueado("MCP pausado. Retome o acesso no painel do Portal.")
+        if resposta != "Result: Bundle[{portal=OK}]":
+            raise DeviceError("esta versao do app nao tem o jogo dentro; use abrir_app com o app de Remote Play")
+        return self._esperar(lambda: guarda.JOGO_NO_PAINEL in self.shell("dumpsys window | grep -F mCurrentFocus="), 8)
+
     def fechar(self, pacote: str) -> None:
         if pacote == guarda.PAINEL:
             raise guarda.Bloqueado("Feche o painel pelo próprio Portal.")
@@ -571,6 +607,9 @@ class Portal(AdbDevice):
 
     def listar(self, pasta: str) -> str:
         return self.shell(f"ls -lAL -- {shlex.quote(guarda.caminho_portal(pasta))}")
+
+    def tamanhos(self, pasta: str) -> str:
+        return self.shell(guarda.tamanhos(pasta))
 
     def criar_pasta(self, caminho: str) -> str:
         comando, certo = guarda.criar_pasta(caminho), guarda.caminho_portal(caminho)

@@ -105,13 +105,17 @@ It works without a PC and without AI. It has no internet permission, so the app 
 
 ## What the MCP server does
 
-It runs on your PC and gives Claude Code **43 tools** for the Portal, by cable, Wi-Fi or Tailscale. You just talk:
+It runs on your PC and gives Claude Code **50 tools** for the Portal, by cable, Wi-Fi or Tailscale. You just talk:
 
 | You say | What happens |
 |---|---|
 | "Is my Portal ready to play?" | Checks controls, battery, heat, Wi-Fi, storage and network. Says if the likely problem is the network or the Portal |
 | "The image stutters sometimes" | Measures the network for 30 seconds, counts the stutters and suggests a better band or channel |
 | "Why did that app close?" | Lists the last times it closed and why: memory, freeze, error or closed by you |
+| "Can I play away from home?" | Checks the Remote Play app and Tailscale, then lists what only you can check on the PS5 and at home |
+| "Is the charger or cable bad?" | Watches the charge for up to 60 seconds and counts how many times it dropped while you move the cable |
+| "What is filling my storage?" | Lists how much each subfolder takes, largest first |
+| "Make a test report" | Writes a report with no personal data, ready to paste in a GitHub issue |
 | "Is my PS5 on?" | Asks on your home network and says on, resting or no answer. It does not wake the PS5 |
 | "Open this YouTube link on the Portal" | Opens that video. Also works with Crunchyroll and Netflix titles |
 | "Open YouTube" | Opens the app and checks that it is on screen |
@@ -124,17 +128,17 @@ It runs on your PC and gives Claude Code **43 tools** for the Portal, by cable, 
 | "Give me the controls back" | Switches USB Hub to DualSense |
 
 <details>
-<summary><b>All 43 tools</b></summary>
+<summary><b>All 50 tools</b></summary>
 
 | Area | Tools |
 |---|---|
 | Status | `estado`, `diagnostico`, `pronto_para_jogar`, `bluetooth` |
-| Problems | `testar_rede`, `ps5_na_rede`, `erros_recentes`, `por_que_fechou` |
+| Problems | `testar_rede`, `testar_cabo`, `ps5_na_rede`, `erros_recentes`, `por_que_fechou` |
 | Video | `video`, `quadros`, `midia` |
 | Screen | `snapshot`, `screenshot`, `gravar_tela`, `tap`, `swipe`, `arrastar`, `type`, `key` |
 | Games | `controle`, `analogico`, `sequencia`, `treino` |
-| Settings | `brilho`, `volume`, `tempo_de_tela`, `tailscale` |
-| Apps | `apps`, `abrir_app`, `abrir_link`, `fechar_app`, `instalar_apk`*, `desinstalar_app`* |
+| Settings | `brilho`, `volume`, `tempo_de_tela`, `tailscale`, `modo_filme`, `hora_de_dormir`, `historico_bateria`, `ajuste_app`, `tela_de_teste` |
+| Apps | `apps`, `jogar`, `abrir_app`, `abrir_link`, `fechar_app`, `instalar_apk`*, `desinstalar_app`* |
 | Files | `ver_pasta`, `criar_pasta`, `mover_arquivo`, `enviar_arquivo`, `buscar_arquivo` |
 | Q-HEN | `usb_hub`, `desempenho` |
 | Connection | `reconectar`, `ligar_depuracao_wifi`*, `reiniciar`* |
@@ -224,6 +228,10 @@ The full lists are in [docs/PENDENCIAS.md](docs/PENDENCIAS.md) and [docs/PEDIDOS
 ## Ideas and problems
 
 Tried it on another Portal? [Tell me what happened](https://github.com/juliosflores/portal-mcp/issues/new/choose), good or bad. There is one form for ideas and one for problems. Any language is fine.
+
+**Help test it:** with Claude Code, ask for "a Portal MCP test report" (`diagnostico(relatorio=true)`). It only reads, and is built to leave out serial number, IP address, Wi-Fi name, accounts and file names. Read it, then paste it in an issue.
+
+**Change it:** [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, how to test without a Portal and how to add a tool.
 
 For a problem, open Activity in the app, tap **Copy report** and paste it. Do not post serial numbers, IP addresses or pictures that show accounts.
 

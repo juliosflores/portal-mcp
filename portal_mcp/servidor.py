@@ -15,6 +15,7 @@ from android_pilot.device import DeviceError
 from android_pilot.server import INSTRUCTIONS, SCREENSHOT_SCALE, create_server
 
 from . import __version__, guarda, leitura, ps5
+from . import relatorio as relatorio_teste
 from .portal import (
     LAUNCHER,
     NOMES,
@@ -42,6 +43,9 @@ class Passo(TypedDict):
     espera: NotRequired[int]
 
 
+# Trechos de pacote dos apps de jogo a distancia (a tela "Fora de casa" do app procura pelo nome).
+_REMOTE_PLAY = ("chiaki", "remoteplay", "psplay", "pxplay", "qmaster")
+
 # Quem usa so o MCP nao recebe a skill: o essencial vai aqui. O Claude Code corta em 4096 caracteres.
 INSTRUCOES = (
     """\
@@ -49,6 +53,8 @@ Operates the owner's PlayStation Portal running Android (Q-HEN), over Wi-Fi or U
 see the screen, open apps, play, move files, check battery, Wi-Fi or stream quality.
 
 - Start with estado. Before a game or a stream, pronto_para_jogar. If the image stutters, testar_rede(demorado=true).
+- Bug report or "help me test": diagnostico(relatorio=true) gives text with no personal data to paste in a GitHub issue. Show it to
+  the owner; never post it yourself without their yes.
 - The owner may be watching something. Tell them before taking the screen (abrir_app, treino, gravar_tela, tap).
 - In a game always pass app_esperado with the exact package (see apps). A=cross, B=circle, X=square, Y=triangle.
 - Controls and light dead: USB Hub is in USB-C. usb_hub("DualSense") brings them back; the cable then drops, so connect by Wi-Fi first.
@@ -81,8 +87,13 @@ def criar(portal: Portal) -> MCPServer:
         return registrar
 
     @ferramenta(LE)
-    def diagnostico() -> str:
-        """Mostra versão do MCP, conexão, painel e suporte a controles. Não retorna série, IP ou nome da rede."""
+    def diagnostico(relatorio: bool = False) -> str:
+        """Mostra versão do MCP, conexão, painel e suporte a controles. Não retorna série, IP ou nome da rede.
+
+        relatorio: testa tudo o que dá para testar pelo PC, só lendo, e devolve um texto em inglês, sem dado pessoal, para colar
+        numa issue do GitHub. Leva alguns segundos."""
+        if relatorio:
+            return relatorio_teste.gerar(portal, testar_rede)
         linhas = [f"Portal MCP {__version__}", f"Conexão: {portal.conexao()}"]
         ajuda = portal.shell("cmd input help")
         linhas.append("Segurar botão: " + ("sim" if "--duration" in ajuda else "não detectado"))
@@ -92,12 +103,7 @@ def criar(portal: Portal) -> MCPServer:
         linhas.append("Controle Sony: " + (", ".join(f"054c:{m}" for m in modelos) or "não apareceu"))
         painel = "ausente nesta sessão"
         if portal._painel:
-            info = portal.shell(guarda.CANAL["teste"]).strip()
-            if info == "Result: Bundle[{portal=PAUSA}]":
-                raise guarda.Bloqueado("MCP pausado no painel.")
-            painel = "conectado, versão não informada"
-            if m := re.fullmatch(r"Result: Bundle\[\{portal=OK_([0-9]+\.[0-9]+\.[0-9]+)\}\]", info):
-                painel = m[1]
+            painel = relatorio_teste.versao_painel(portal) or "conectado, versão não informada"
             linhas.append("Canal de pausa: " + ("rápido" if portal._rapido else "compatível"))
         return "\n".join([*linhas, f"Painel: {painel}"])
 
@@ -220,6 +226,65 @@ def criar(portal: Portal) -> MCPServer:
         )
 
     @ferramenta(MEXE)
+    def jogar(tela: Literal["jogar", "consoles", "ajustes"] = "jogar") -> str:
+        """Portal: abre o PS5, a lista de consoles ou os ajustes do jogo, na versao do app que traz o jogo. Toma a tela.
+
+        'jogar' conecta de verdade e pode acordar o PS5; avise o dono antes.
+        """
+        if portal.abrir_jogo(tela):
+            return f"Aberto: {tela}. Veja com screenshot."
+        return f"Pedi {tela}, mas a tela do jogo nao apareceu. Veja a tela; nao repita."
+
+    @ferramenta(MEXE)
+    def modo_filme(ligar: bool, brilho: Annotated[int, Field(ge=10, le=100)] = 50) -> str:
+        """Portal: modo filme do app. Baixa o brilho, apaga a tela em 1 min e, ao desligar ou reiniciar, devolve tudo como estava."""
+        portal.ajuste_do_painel(f"filme-{brilho}" if ligar else "filme-desligar")
+        return f"Modo filme ligado, brilho em {brilho}%" if ligar else "Modo filme desligado; os ajustes voltaram"
+
+    @ferramenta(MEXE)
+    def hora_de_dormir(minutos: Annotated[int, Field(ge=0, le=180, multiple_of=5)]) -> str:
+        """Portal: pausa o video ou a musica daqui a tantos minutos (de 5 em 5). 0 desmarca."""
+        portal.ajuste_do_painel(f"dormir-{minutos}")
+        return f"Vai pausar daqui a {minutos} min" if minutos else "Hora de dormir desmarcada"
+
+    @ferramenta(LE)
+    def historico_bateria() -> str:
+        """Portal: bateria das ultimas 24 h (de 15 em 15 min) e quanto gasta por hora com a tela apagada."""
+        espera, _, pontos = portal.ajuste_do_painel("bateria").partition(";")
+        linhas = []
+        for ponto in pontos.split(",") if pontos else []:
+            atras, nivel, carga, tela = ponto.split(":")
+            linhas.append(f"{atras} min atras: {nivel}%" + (" carregando" if carga == "1" else "") + (" tela acesa" if tela == "1" else ""))
+        gasto = "ainda sem 1 h anotada" if not espera or float(espera) < 0 else f"{espera}% por hora"
+        return "\n".join([f"Com a tela apagada: {gasto}", *(linhas or ["Nada anotado ainda"])])
+
+    @ferramenta(MEXE)
+    def ajuste_app(
+        alerta_80: bool | None = None,
+        segurar_apps_ao_acordar: bool | None = None,
+        idioma: Literal["portal", "en", "pt-BR", "es", "fr", "de", "ja", "ko", "zh", "vi", "ru"] | None = None,
+    ) -> str:
+        """Portal: opcoes do app Portal MCP. Aviso de carga em 80%, segurar apps que abrem sozinhos ao acordar, idioma."""
+        feito = []
+        for nome, valor in (("alerta", alerta_80), ("segurar", segurar_apps_ao_acordar)):
+            if valor is not None:
+                portal.ajuste_do_painel(f"{nome}-{'sim' if valor else 'nao'}")
+                feito.append(f"{nome}: {'ligado' if valor else 'desligado'}")
+        if idioma is not None:
+            portal.ajuste_do_painel(f"idioma-{idioma}")
+            feito.append(f"idioma: {idioma}")
+        return "; ".join(feito) or "Nada pedido: escolha uma opcao"
+
+    @ferramenta(MEXE)
+    def tela_de_teste(tela: Literal["som", "toque", "vibracao", "fora", "bateria"]) -> str:
+        """Portal: abre no app a tela de som, toque, vibracao e gatilhos, jogar fora de casa ou bateria e cabo.
+
+        So abre: quem toca, ouve e sente e o dono. Calibrar fica so com ele.
+        """
+        portal.ajuste_do_painel(f"abrir-{tela}")
+        return f"Pedi a tela {tela}. Veja com screenshot; o teste e com o dono."
+
+    @ferramenta(MEXE)
     def abrir_app(app: str) -> str:
         """Portal: abre um app pelo nome ('YouTube') ou pacote. Toma a tela: se o dono estiver usando, avise antes."""
         pacote = portal.resolver(app, set(portal.menu()))
@@ -285,10 +350,12 @@ def criar(portal: Portal) -> MCPServer:
 
     @ferramenta(LE)
     def ver_pasta(
-        pasta: str = "/sdcard/Download", buscar: str = "", limite: Annotated[int, Field(ge=1, le=500)] = 100
+        pasta: str = "/sdcard/Download", buscar: str = "", limite: Annotated[int, Field(ge=1, le=500)] = 100, tamanhos: bool = False
     ) -> str:
-        """Portal: lista uma pasta de /sdcard, com tamanho e data. buscar filtra pelo nome."""
-        itens = leitura.pasta(portal.listar(pasta))
+        """Portal: lista uma pasta de /sdcard, com tamanho e data. buscar filtra pelo nome.
+
+        tamanhos: em vez disso, quanto cada subpasta ocupa, da maior para a menor. Para achar o que enche o disco."""
+        itens = leitura.tamanhos(portal.tamanhos(pasta), guarda.caminho_portal(pasta)) if tamanhos else leitura.pasta(portal.listar(pasta))
         achados = [i for i in itens if buscar.casefold() in i.casefold()]
         if not achados:
             return "Nada com esse nome" if itens else "Pasta vazia"
@@ -376,13 +443,17 @@ def criar(portal: Portal) -> MCPServer:
         return "Tailscale ligado" + ("; endereco anotado para reconectar de fora" if anotado else "; nao consegui anotar a porta")
 
     @ferramenta(FIXA)
-    def tempo_de_tela(minutos: Literal[1, 2, 5, 10, 15, 30, 60]) -> str:
-        """Portal: quanto tempo sem uso ate a tela apagar (e pedir a senha, se houver). Nao mexe na senha.
+    def tempo_de_tela(minutos: Literal[1, 2, 5, 10, 15, 30, 60] | None = None) -> str:
+        """Portal: le (sem minutos) ou muda quanto tempo sem uso ate a tela apagar (e pedir a senha, se houver). Nao mexe na senha.
 
         Tempo longo gasta bateria e deixa o Portal aberto para quem pegar.
         """
         consulta = "settings get system screen_off_timeout"
         antes = portal.shell(consulta).strip()
+        if minutos is None:
+            if not antes.isdigit():
+                raise DeviceError("o Android nao informou o tempo de tela")
+            return f"A tela apaga depois de {int(antes) // 60000} min sem uso"
         portal.shell(guarda.TEMPO_TELA[minutos])
         if portal.shell(consulta).strip() != str(minutos * 60000):
             raise DeviceError("o Android nao aceitou o novo tempo de tela")
@@ -390,8 +461,13 @@ def criar(portal: Portal) -> MCPServer:
         return f"A tela apaga depois de {minutos} min sem uso (antes: {era})"
 
     @ferramenta(FIXA)
-    def brilho(porcento: Annotated[int, Field(ge=2, le=100)]) -> str:
-        """Portal: brilho da tela de 2 a 100%. Abaixar economiza bateria."""
+    def brilho(porcento: Annotated[int, Field(ge=2, le=100)] | None = None) -> str:
+        """Portal: le o brilho da tela (sem porcento) ou muda, de 2 a 100%. Abaixar economiza bateria."""
+        if porcento is None:
+            atual = portal.shell("settings get system screen_brightness").strip()
+            if not atual.isdigit():
+                raise DeviceError("o Android nao informou o brilho")
+            return f"Brilho em {round(int(atual) * 100 / 255)}%"
         if not 2 <= porcento <= 100:
             raise ValueError("use de 2 a 100")
         alvo = max(5, round(porcento * 255 / 100))
@@ -417,7 +493,8 @@ def criar(portal: Portal) -> MCPServer:
 
     @ferramenta(LE)
     def testar_rede(ip: str | None = None, demorado: bool = False) -> str:
-        """Portal: mede o atraso ate o roteador ou ate um IP da casa (ex.: o PS5), e avisa se passa pelo Tailscale.
+        """Portal: mede o atraso ate o roteador, ate o PS5 (ip="ps5", o PC acha o endereco sozinho) ou ate um IP da casa, e avisa se
+        passa pelo Tailscale.
 
         demorado: mede por 30 s e conta os engasgos. Use quando a imagem trava so de vez em quando.
         Use antes de culpar o streaming. So aceita IP da rede local ou do Tailscale; nao fala com a internet.
@@ -427,6 +504,10 @@ def criar(portal: Portal) -> MCPServer:
             if not m:
                 raise DeviceError("nao achei o roteador; o Portal esta no Wi-Fi?")
             ip, nome = m[1], "roteador"
+        elif ip.strip().casefold() == "ps5":
+            ip, nome = ps5.endereco(), "PS5"
+            if not ip:
+                raise DeviceError("nenhum PS5 respondeu na rede do PC; confira com ps5_na_rede ou passe o IP dele")
         else:
             nome = "IP informado"
         ip = guarda.da_casa(ip)
@@ -465,8 +546,10 @@ def criar(portal: Portal) -> MCPServer:
         return "\n".join(linhas)
 
     @ferramenta(LE)
-    def pronto_para_jogar() -> str:
-        """Portal: uma checagem so antes de jogar: controles, bateria, calor, Wi-Fi, espaco, tempo de tela e rede. So le, nao muda nada."""
+    def pronto_para_jogar(fora_de_casa: bool = False) -> str:
+        """Portal: uma checagem so antes de jogar: controles, bateria, calor, Wi-Fi, espaco, tempo de tela e rede. So le, nao muda nada.
+
+        fora_de_casa: confere tambem o que o PC enxerga para jogar longe de casa (app de Remote Play e Tailscale) e lista o resto."""
         partes = [t.strip() for t in portal.shell(guarda.ESTADO).split(guarda.SEPARADOR)]
         if len(partes) != len(guarda.CONSULTAS):
             raise DeviceError("Resposta de estado incompleta.")
@@ -527,12 +610,56 @@ def criar(portal: Portal) -> MCPServer:
                 if portal.serial is None or isinstance(erro, guarda.Bloqueado) or isinstance(erro.__cause__, guarda.Bloqueado):
                     raise
                 falhas.append(nome)
+        longe = []
+        if fora_de_casa:
+            try:
+                menu = portal.menu()
+                achado = next((p for p in sorted(menu) if any(n in p.casefold() for n in _REMOTE_PLAY)), None)
+                if not achado:
+                    avisos.append("nenhum app de Remote Play (o Chiaki e um deles)")
+                if "com.tailscale.ipn" not in menu:
+                    avisos.append("Tailscale nao instalado")
+                elif not portal.ip_tailscale():
+                    avisos.append("Tailscale desligado; ligue com tailscale(ligado=true)")
+                longe = [
+                    "O PC nao confere, pergunte ao dono:",
+                    "- no PS5: Remote Play ligado e, no repouso, conectado a internet e ligando pela rede",
+                    "- um aparelho ligado em casa dividindo a rede no Tailscale (subnet router)",
+                    "- PS5 cadastrado no app pelo IP de casa",
+                    "Teste antes de sair: Portal na internet do celular e abra o jogo.",
+                ]
+            except (ValueError, DeviceError) as erro:
+                if portal.serial is None or isinstance(erro, guarda.Bloqueado):
+                    raise
+                falhas.append("fora de casa")
         linhas = ["Ver antes de jogar:", *(f"- {a}" for a in avisos)] if avisos else []
         if len(onde) == 1 and not falhas:
             linhas.append(f"Se a imagem engasgar, a causa mais provavel e {'a rede' if onde == {'rede'} else 'o aparelho'}.")
         if falhas:
             linhas.append(f"Nao consegui conferir: {', '.join(falhas)}.")
-        return "\n".join(linhas) or "Pronto para jogar"
+        return "\n".join([*(linhas or ["Pronto para jogar"]), *longe])
+
+    @ferramenta(LE)
+    def testar_cabo(segundos: Annotated[int, Field(ge=5, le=60)] = 20) -> str:
+        """Portal: acompanha a carga por 5 a 60 s e conta quantas vezes o carregador caiu. Para cabo ou carregador ruim: peca ao dono
+        para mexer no cabo durante o teste. Para testar o carregador da tomada, conecte antes por Wi-Fi."""
+        if not 5 <= segundos <= 60:
+            raise ValueError("Escolha de 5 a 60 segundos.")
+        pelo_cabo = portal.conexao() == "cabo"
+        fim = time.monotonic() + segundos
+        leituras = []
+        try:
+            while True:
+                leituras.append(leitura.carga(portal.shell("dumpsys battery")))
+                if time.monotonic() >= fim:
+                    break
+                time.sleep(1)
+        except DeviceError as erro:
+            if pelo_cabo and portal.serial is None:
+                raise DeviceError("o cabo do PC caiu durante o teste. Conecte por Wi-Fi com reconectar(via='wifi') e repita.") from erro
+            raise
+        texto = leitura.relatorio_carga(leituras)
+        return texto + ("\nO PC esta no cabo: isto mede o cabo do PC, nao o carregador da tomada." if pelo_cabo else "")
 
     @ferramenta(LE)
     def erros_recentes() -> str:

@@ -15,8 +15,8 @@ from portal_mcp.servidor import criar
 from testes.base.fakes import FakeDevice
 
 SO_LEEM = {
-    "snapshot", "screenshot", "diagnostico", "estado", "video", "quadros", "apps", "ver_pasta", "testar_rede",
-    "pronto_para_jogar", "erros_recentes", "por_que_fechou", "bluetooth", "ps5_na_rede",
+    "historico_bateria", "snapshot", "screenshot", "diagnostico", "estado", "video", "quadros", "apps", "ver_pasta", "testar_rede",
+    "pronto_para_jogar", "erros_recentes", "por_que_fechou", "bluetooth", "ps5_na_rede", "testar_cabo",
 }  # fmt: skip
 
 

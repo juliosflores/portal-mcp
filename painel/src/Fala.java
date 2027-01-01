@@ -36,6 +36,8 @@ final class Fala {
             case "Controle da tela": return t("Controle da tela","Screen control");
             case "Aplicativos": return t("Aplicativos","Apps");
             case "Transferência": return t("Transferência","File transfer");
+            case "Abrir o jogo": return t("Abrir o jogo","Open the game");
+            case "Ajuste do app": return t("Ajuste do app","App setting");
             case "Sistema": return t("Sistema","System");
             default: return s;
         }

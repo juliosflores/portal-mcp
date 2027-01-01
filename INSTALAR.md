@@ -42,6 +42,9 @@ Abra o Claude Code no Windows e cole isto.
 7. Peça uma conversa nova no Claude e teste com "mostra o estado do meu Portal".
 8. No fim, o "USB Hub" volta para "DualSense". Em "USB-C" os controles do Portal ficam parados.
 
+## Mandar um relatório de teste
+Depois de instalar, peça ao Claude "um relatório de teste do Portal MCP". Ele roda `diagnostico(relatorio=true)`: só lê, sai em inglês e é montado para não levar dado pessoal. Leia e cole numa [issue do GitHub](https://github.com/juliosflores/portal-mcp/issues/new/choose). O Claude não publica sem o seu sim. Para mexer no código, veja o [CONTRIBUTING.md](CONTRIBUTING.md#em-português).
+
 ## Calibrar os analógicos
 Para quem trocou a peça ou vê o giro torto. Precisa do app 0.7.0 ou mais novo.
 Num Portal com analógicos trocados, a sobra com ele solto caiu de 5 a 7% para 1% (esquerdo) e de 4 a 5% para 2% (direito).

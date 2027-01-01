@@ -272,6 +272,48 @@ class TestAppsEArquivos:
     def test_abre_pelo_apelido(self, adb):
         assert usar(Portal(), "abrir_app", app="youtube") == (False, "YouTube aberto e na frente")
 
+    def test_jogar_pede_ao_app_e_respeita_a_pausa(self, adb, monkeypatch):
+        adb.apps.add(guarda.PAINEL)
+        feitos = []
+        monkeypatch.setattr(Portal, "menu", lambda self: {guarda.PAINEL: f"{guarda.PAINEL}/.Painel"})
+        monkeypatch.setattr(Portal, "abrir", lambda self, pacote: feitos.append(pacote) or True)
+        janela = "mCurrentFocus=Window{1 u0 " + guarda.JOGO_NO_PAINEL + "main.MainActivity}"
+        respostas = iter(["Result: Bundle[{portal=OK}]", janela, "Result: Bundle[{portal=PAUSA}]", "Error: sem o metodo"])
+        monkeypatch.setattr(Portal, "shell", lambda self, cmd: feitos.append(cmd) or next(respostas))
+        assert usar(Portal(), "jogar", tela="consoles") == (False, "Aberto: consoles. Veja com screenshot.")
+        assert feitos[:2] == [guarda.PAINEL, guarda.TELAS_DO_JOGO["consoles"]]
+        erro, texto = usar(Portal(), "jogar")
+        assert erro and "pausado" in texto
+        erro, texto = usar(Portal(), "jogar")
+        assert erro and "nao tem o jogo dentro" in texto
+
+    def test_funcoes_do_app(self, adb, monkeypatch):
+        feitos, respostas = [], ["OK", "OK", "OK 1.5;30:80:0:0,15:81:1:1", "OK", "OK", "PAUSA", "SEM_PERMISSAO", "RECUSADO"]
+        monkeypatch.setattr(Portal, "shell", lambda self, cmd: feitos.append(cmd) or "Result: Bundle[{portal=" + respostas.pop(0) + "}]")
+        assert usar(Portal(), "modo_filme", ligar=True, brilho=30) == (False, "Modo filme ligado, brilho em 30%")
+        assert usar(Portal(), "hora_de_dormir", minutos=30) == (False, "Vai pausar daqui a 30 min")
+        erro, texto = usar(Portal(), "historico_bateria")
+        assert not erro and "1.5% por hora" in texto and "15 min atras: 81% carregando tela acesa" in texto
+        assert usar(Portal(), "ajuste_app", alerta_80=True, idioma="pt-BR") == (False, "alerta: ligado; idioma: pt-BR")
+        pedidos = ("filme-30", "dormir-30", "bateria", "alerta-sim", "idioma-pt-BR")
+        assert feitos == [guarda.AJUSTES_DO_PAINEL[p] for p in pedidos]
+        for trecho in ("pausado", "permissao", "recusou"):
+            erro, texto = usar(Portal(), "modo_filme", ligar=False)
+            assert erro and trecho in texto
+        assert usar(Portal(), "hora_de_dormir", minutos=7)[0]
+
+    @pytest.mark.parametrize("pedido", ["abrir-calibrar", "pausa-nao", "historico", "filme-5", "dormir-999", "filme-30; reboot", ""])
+    def test_o_dono_guarda_calibrar_e_a_pausa(self, pedido):
+        with pytest.raises(guarda.Bloqueado):
+            guarda.conferir(("shell", f"content call --uri content://{guarda.PAINEL} --method ajuste --arg {pedido}"))
+
+    def test_so_as_tres_telas_do_jogo(self):
+        base = f"content call --uri content://{guarda.PAINEL} --method jogo --arg "
+        guarda.conferir(("shell", base + "consoles"))
+        for arg in ("calibrar", "consoles; reboot", "", "consoles jogar"):
+            with pytest.raises(guarda.Bloqueado):
+                guarda.conferir(("shell", base + arg))
+
     def test_enviar_nao_passa_por_cima(self, adb, tmp_path):
         (tmp_path / "existe.txt").write_text("x")
         (tmp_path / "novo.txt").write_text("x")
@@ -292,12 +334,13 @@ class TestAppsEArquivos:
                 return {t.name for t in (await cliente.list_tools()).tools}
 
         assert asyncio.run(nomes()) == {
-            "snapshot", "screenshot", "tap", "swipe", "type", "key", "estado", "video", "apps", "abrir_app",
+            "snapshot", "screenshot", "tap", "swipe", "type", "key", "estado", "video", "apps", "abrir_app", "jogar", "modo_filme", "hora_de_dormir",
+            "historico_bateria", "ajuste_app", "tela_de_teste",
             "fechar_app", "instalar_apk", "desinstalar_app", "ver_pasta", "enviar_arquivo", "buscar_arquivo",
             "criar_pasta", "mover_arquivo", "abrir_link", "ps5_na_rede",
             "usb_hub", "desempenho", "reconectar", "ligar_depuracao_wifi", "reiniciar", "controle", "treino", "diagnostico", "analogico", "quadros", "tailscale", "tempo_de_tela",
             "brilho", "volume", "testar_rede", "erros_recentes", "sequencia", "pronto_para_jogar",
-            "gravar_tela", "bluetooth", "por_que_fechou", "midia", "arrastar",
+            "gravar_tela", "bluetooth", "por_que_fechou", "midia", "arrastar", "testar_cabo",
         }  # fmt: skip
 
 

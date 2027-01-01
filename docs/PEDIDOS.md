@@ -35,6 +35,8 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Post no GBAtemp para as pessoas conhecerem e mandarem ideias | feito em 01/01/2027: [tópico](https://gbatemp.net/threads/release-portal-mcp-1-0-0-test-and-tune-a-playstation-portal-running-android-q-hen.688294/), esperando a aprovação do moderador. Falta olhar as respostas |
 | Olhar todas as telas e melhorar os ícones do que é novo | em andamento |
 | Contador de downloads na página | feito |
+| Mais ferramentas no MCP para as funções do app, e relatório de teste | feito, sem testar num Portal; tabela em `COBERTURA.md` |
+| Facilitar testar, contribuir e mandar commit; skill atualizada | feito no ramo `mais-ferramentas`: CONTRIBUTING, modelo de PR, testes no GitHub Actions e skill `melhorar-portal`; falta publicar |
 | Menu suspenso de app comum era recusado (Chiaki) | visto: o toque abriu a tela Settings do Chiaki |
 | R1 pulava a aba Controle e a passagem ficava diferente | visto: o R1 passa por Jogar, Controle e Atividade. Próxima versão: centralizar a frase da aba |
 | Instalador com desenho bonito, usando o ChatGPT como guia | feito e visto no PC |
