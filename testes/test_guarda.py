@@ -67,15 +67,19 @@ def test_foco_desconhecido(valor):
 
 
 def _menu(pacote="com.metallic.chiaki", tela="com.metallic.chiaki/com.metallic.chiaki.main.MainActivity", appop="NONE"):
-    """Mesmo formato do dumpsys do Portal; a linha mParentWindow ainda precisa ser conferida com um menu aberto."""
+    """Copia do dumpsys do Portal com o menu do Chiaki aberto (01/01/2027), so com os numeros trocados."""
     return (
         "  Window #6 Window{5ea8bb6 u0 InputMethod}:\n"
         "    mOwnerUid=10068 showForAllUsers=false package=com.android.inputmethod.latin appop=NONE\n"
         "  Window #7 Window{aa11bb2 u0 PopupWindow:c0ffee1}:\n"
-        "    mDisplayId=0 mSession=Session{2077d35 2553:u0a10103} mClient=android.os.BinderProxy@3d665cf\n"
+        "    mDisplayId=0 taskId=150 mSession=Session{2077d35 2553:u0a10103} mClient=android.os.BinderProxy@3d665cf\n"
         f"    mOwnerUid=10103 showForAllUsers=false package={pacote} appop={appop}\n"
-        "    mAttrs={(1500,42)(420x300) gr=TOP START CENTER sim={adjust=pan} ty=APPLICATION_SUB_PANEL fmt=TRANSLUCENT\n"
-        "      fl=LAYOUT_NO_LIMITS SPLIT_TOUCH HARDWARE_ACCELERATED}\n"
+        "    mAttrs={(1556,57)(343x112) gr=TOP START CENTER DISPLAY_CLIP_VERTICAL sim={state=unchanged adjust=resize}"
+        " ty=APPLICATION_SUB_PANEL fmt=TRANSLUCENT surfaceInsets=Rect(28, 28 - 28, 28) (manual)\n"
+        "      fl=LAYOUT_NO_LIMITS ALT_FOCUSABLE_IM WATCH_OUTSIDE_TOUCH SPLIT_TOUCH HARDWARE_ACCELERATED\n"
+        "      fitTypes=STATUS_BARS NAVIGATION_BARS CAPTION_BAR IME\n"
+        "      dvrrWindowFrameRateHint=true}\n"
+        "    Requested w=343 h=112 mLayoutSeq=4585\n"
         f"    mParentWindow=Window{{53fb7b1 u0 {tela}}} mLayoutAttached=true\n"
         f"  Window #8 Window{{53fb7b1 u0 {tela}}}:\n"
         f"    mOwnerUid=10103 showForAllUsers=false package={pacote} appop=NONE\n"

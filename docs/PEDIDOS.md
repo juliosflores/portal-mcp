@@ -35,8 +35,8 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Post no GBAtemp para as pessoas conhecerem e mandarem ideias | visto como o pessoal posta (uma imagem, lista curta, link, dizer que usou IA); texto pronto, o dono mandou a IA postar pelo Chrome dele; espera a 1.0 no ar |
 | Olhar todas as telas e melhorar os ícones do que é novo | em andamento |
 | Contador de downloads na página | feito |
-| Menu suspenso de app comum era recusado (Chiaki) | feito no código; falta conferir com um menu aberto no Portal |
-| R1 pulava a aba Controle e a passagem ficava diferente | feito: virou aba de verdade; falta o dono apertar |
+| Menu suspenso de app comum era recusado (Chiaki) | visto: o toque abriu a tela Settings do Chiaki |
+| R1 pulava a aba Controle e a passagem ficava diferente | visto: o R1 passa por Jogar, Controle e Atividade. Próxima versão: centralizar a frase da aba |
 | Instalador com desenho bonito, usando o ChatGPT como guia | feito e visto no PC |
 | Parte em inglês no GitHub | feito: a página abre em inglês, com link para português; notas da 1.0 nas duas línguas em `docs/divulgacao/notas-1.0.0.md` |
 
