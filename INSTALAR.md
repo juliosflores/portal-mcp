@@ -34,13 +34,15 @@ Sem o Claude: baixe o projeto, extraia numa pasta que não vai sair do lugar e d
 
 ## Calibrar os analógicos
 Para quem trocou a peça ou vê o giro torto. Precisa do app 0.7.0 ou mais novo; o download atual ainda é o 0.6.0, sem esta tela.
-Ainda não foi confirmado num Portal com a mão.
+Num Portal com analógicos trocados, a sobra com ele solto caiu de 5 a 7% para 1% (esquerdo) e de 4 a 5% para 2% (direito).
+O giro depois da calibração ainda não foi medido.
 
 1. "USB Hub" em "DualSense". No app Portal MCP, abra o teste do controle, gire os dois analógicos e anote o erro de cada um.
 2. Toque em **Calibrar**, depois em **Começar**, e permita o uso do controle.
 3. Solte os dois analógicos enquanto ele mede o centro.
 4. Gire os dois encostando na borda, 4 voltas cada, e toque em **Terminei**.
-5. Gire de novo no teste e compare com o que anotou.
+5. Gire de novo no teste e compare com o que anotou. Zero não é o alvo: pelo projeto dualshock-tools, o controle sai de
+   fábrica com quase 10% de erro, e de 7 a 9% é o recomendado. Lado que não chega perto da borda pode ser encaixe ou peça.
 
 A calibração é provisória: reiniciar o Portal deve desfazer. O app não tem comando para gravar de forma permanente.
 Só o dono faz isto, com o dedo: o Claude explica e compara os números, mas a trava não deixa o PC tocar nessa tela.

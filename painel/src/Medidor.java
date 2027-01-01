@@ -196,7 +196,7 @@ class Console extends View {
             for(int i=-2;i<=2;i++){float m=volta[n][Math.floorMod(d*LADOS/8+i,LADOS)]; if(m>0){soma+=m;k++;}}
             if(k>0&&soma/k<menor){menor=soma/k;lado=d;}
         }
-        return (n==0?"Esquerdo":"Direito")+": erro médio "+Math.round(erro*100/q)+"%, menor alcance em "+nomes[lado]+" ("+Math.round(menor*100)+"%)";
+        return (n==0?"Esquerdo":"Direito")+": erro médio "+Math.round(erro*100/q)+"% (até 10% é normal), menor alcance em "+nomes[lado]+" ("+Math.round(menor*100)+"%)";
     }
     private void testado(Canvas c,float a,float b,int k){
         if(!testados.contains(k)||forca(k)>0)return;

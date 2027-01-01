@@ -4,7 +4,8 @@
 - [ ] No APK 0.6.0, ver as abas Jogar e Atividade (o MCP nao toca na tela principal) e tocar com a mao: L1/R1, foco, modos,
       brilho, hora de dormir, Tailscale e botao nos ajustes rapidos.
 - [x] Botoes fisicos no teste do controle: 12 de 16 responderam. Faltam Create, Options, L3 e R3.
-- [ ] Calibrar: o dono fazer com a mao e comparar com antes (esquerdo 15%, direito 9%). Conferir se reiniciar desfaz.
+- [x] Calibrar com a mao: o centro melhorou.
+- [ ] Medir o giro depois da calibracao (antes: esquerdo 15%, direito 9%; ate 10% e normal). Conferir se reiniciar desfaz.
 - [ ] Depois disso, publicar a 0.8.0 com o APK 0.7.0 e trocar as tres constantes do `instalar.py` (o download ainda e o 0.6.0).
 - [ ] Instalador: `winget` de verdade num PC sem uv e sem ADB, e cadastro de um Portal novo pelo cabo.
 - [ ] Ver se o grafico da bateria continua depois de reiniciar o Portal.
