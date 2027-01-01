@@ -21,6 +21,9 @@ base (Apache-2.0); `portal_mcp/` e o nosso. O MCP roda no PC; o painel Android ร
 - **`testar_rede` so aceita IP da casa ou do Tailscale.** Nunca vira teste para a internet.
 - **`erros_recentes` nao mostra a mensagem do erro**: pode trazer dado pessoal do app.
 - **O APK nao pede INTERNET de proposito.** Nada sai do Portal por ele; recurso que precise de rede fica no MCP.
+- **Calibracao so provisoria.** Nunca enviar ao controle `0x80 [3,1]`, `[3,2,...]` (gravar/destravar) nem `[1,1]` (reiniciar).
+  A tela `.Calibrar` fica fora do alcance do PC.
+- **`Instalar.cmd` usa o MCP para por o APK**, nunca `adb install`: senao pularia a janela do dono.
 - **Nao repetir acao que falhou no meio**: pode ter acontecido. Olhar a tela antes.
 - Nao usar `adb kill-server` nem `root`: derruba as outras sessoes e a conexao sem fio.
 - Avisar o dono antes de tomar a tela: ele pode estar vendo video.
@@ -40,7 +43,7 @@ O monitor sรณ usa estado, diagnostico, video e quadros. Verifique a interface se
 Depois de mudar o codigo, abrir uma sessao nova do Claude: a antiga continua com o MCP velho.
 
 ## Ambiente
-`uv sync --frozen --no-build`. Registrado com `claude mcp add -s user portal`. Fora do git: `.venv/`, `recebidos/`, `serie.txt`, `tailscale.txt`,
+`Instalar.cmd` (roteiro em `INSTALAR.md`). Registrado com `claude mcp add -s user portal`. Fora do git: `.venv/`, `recebidos/`, `serie.txt`, `tailscale.txt`,
 `apk-teste/saida/` (APK e a chave de teste). Atualizar biblioteca = conferir de novo em osv.dev (a base vinha com Pillow e PyJWT furados).
 
 ## Limites conhecidos

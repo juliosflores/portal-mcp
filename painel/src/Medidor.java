@@ -176,6 +176,8 @@ class Console extends View {
             c.drawText((n==0?"Esquerdo ":"Direito ")+Math.round(m*100)+"%",X,Y+r*1.18f+2.6f*u,t);
         }
     }
+    /** Posicao vinda direto do controle, durante a calibracao. */
+    void cru(float a,float b,float c,float d){x=a;y=b;z=c;rz=d;girar(0,a,b);girar(1,c,d);invalidate();}
     private void girar(int n,float h,float v){
         float m=(float)Math.hypot(h,v); if(m<.5f)return; // perto do centro o angulo nao diz nada
         int i=Math.floorMod((int)Math.round(Math.atan2(v,h)*LADOS/(Math.PI*2)),LADOS);

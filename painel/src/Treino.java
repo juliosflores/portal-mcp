@@ -34,6 +34,15 @@ public final class Treino extends Activity {
         dica.setGravity(Gravity.END);
         topo.addView(new Space(this), 2, new LinearLayout.LayoutParams(0, 1, 1));
 
+        Button calibrar = v.botao(topo, 0x1affffff, Visual.CLARO, 40);
+        calibrar.setText("Calibrar");
+        LinearLayout.LayoutParams lugar = (LinearLayout.LayoutParams) calibrar.getLayoutParams();
+        lugar.width = -2;
+        lugar.topMargin = 0; // com a margem padrao o botao sai cortado nesta fila baixa
+        lugar.leftMargin = dp(16);
+        calibrar.setPadding(dp(20), 0, dp(20), 0);
+        calibrar.setOnClickListener(x -> startActivity(new android.content.Intent(this, Calibrar.class)));
+
         // O texto fica no vidro do Portal desenhado.
         FrameLayout palco = new FrameLayout(this);
         corpo.addView(palco, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -131,6 +140,11 @@ public final class Treino extends Activity {
             return true;
         }
         return super.dispatchGenericMotionEvent(e);
+    }
+    @Override protected void onRestart() {
+        super.onRestart();
+        console.recomecar(); // voltou da calibracao: o giro antigo nao vale mais
+        giro.setText(GIRE);
     }
     @Override protected void onPause() {
         pressionados.clear();

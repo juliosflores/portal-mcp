@@ -61,6 +61,7 @@ VOLUME = "cmd media_session volume --stream 3 "
 BRILHO = "settings put system screen_brightness "
 BRILHO_MANUAL = "settings put system screen_brightness_mode 0"
 ERROS = "logcat -b crash -d -t 400"
+CONTROLES = "dumpsys input | grep -F vendor=0x054c || true"
 ROTEADOR = "ip route show table all"
 REDE_TAILSCALE = "ip -4 addr show"
 _FAIXA_TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
@@ -68,6 +69,7 @@ _LEITURA = {
     ESTADO,
     DESCOBRIR,
     "cmd input help",
+    CONTROLES,
     *RAPIDO.values(),
     *CANAL.values(),
     LER_TELA,

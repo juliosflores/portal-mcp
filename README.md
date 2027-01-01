@@ -12,7 +12,15 @@ O APK é uma versão de teste assinada pelo projeto. Confira o SHA-256 antes de 
 
 O ZIP inclui o servidor, o monitor de Windows e os fontes do APK. O APK 0.6.0 atualiza o anterior por cima. A tela inicial e o teste do controle foram abertos num Portal; as abas Jogar e Atividade ainda não foram conferidas. O painel 0.3.1 continua compatível.
 
-## Instalação no Windows
+## Instalar com o Claude
+
+Cole no Claude Code, no Windows:
+
+> Leia https://github.com/juliosflores/portal-mcp/blob/main/INSTALAR.md e instale o Portal MCP para mim.
+
+Sem o Claude: baixe o [projeto](https://github.com/juliosflores/portal-mcp/archive/refs/heads/main.zip), extraia numa pasta permanente e dê dois cliques em `Instalar.cmd`. Ele prepara o PC, cadastra o Portal e instala o app, perguntando antes. O ZIP da prévia 0.7.0 ainda não traz o instalador.
+
+## Instalação manual no Windows
 
 1. Instale Python 3.12 ou mais recente com Tcl/Tk, Android Platform Tools (`adb`) e `uv`. Para usar o agente, instale também o Claude Code. Extraia o ZIP numa pasta permanente. Abra o PowerShell na pasta de `iniciar.py`.
 2. Prepare as dependências e teste o servidor local, sem acessar o aparelho.

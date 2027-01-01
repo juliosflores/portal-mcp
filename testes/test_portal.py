@@ -475,6 +475,24 @@ class TestNovidades:
         erro, texto = usar(Portal(), "diagnostico")
         assert not erro and "0.7.0" in texto and "ausente" in texto and "abcd1234" not in texto
 
+    def test_diagnostico_mostra_so_o_modelo_do_controle(self, adb):
+        antigo = adb.responde
+
+        def responder(serie, args):
+            if args == ("shell", guarda.CONTROLES):
+                return "  Identifier: bus=0x0003, vendor=0x054c, product=0x0ce6, version=0x8111, uniqueId=aa:bb:cc:dd:ee:ff\n"
+            return antigo(serie, args)
+
+        adb.responde = responder
+        erro, texto = usar(Portal(), "diagnostico")
+        assert not erro and "054c:0ce6" in texto and "aa:bb" not in texto
+
+
+@pytest.mark.parametrize("tela", ["Painel", "Calibrar"])
+def test_pc_nao_toca_no_painel_nem_na_calibracao(tela):
+    with pytest.raises(guarda.Bloqueado):
+        guarda.foco(f"  mCurrentFocus=Window{{1a u0 {guarda.PAINEL}/{guarda.PAINEL}.{tela}}}")
+
 
 def test_xml_invalido_da_erro_claro(adb):
     adb.tela = "<hierarchy>"

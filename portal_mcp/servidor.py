@@ -54,6 +54,9 @@ def criar(portal: Portal) -> MCPServer:
         ajuda = portal.shell("cmd input help")
         linhas.append("Segurar botão: " + ("sim" if "--duration" in ajuda else "não detectado"))
         linhas.append("Combinar botões: " + ("sim" if "keycombination" in ajuda else "não detectado"))
+        # So o modelo: a mesma linha traz o identificador unico do controle.
+        modelos = sorted(set(re.findall(r"product=0x([0-9a-f]{4})\b", portal.shell(guarda.CONTROLES))))
+        linhas.append("Controle Sony: " + (", ".join(f"054c:{m}" for m in modelos) or "não apareceu"))
         painel = "ausente nesta sessão"
         if portal._painel:
             info = portal.shell(guarda.CANAL["teste"]).strip()

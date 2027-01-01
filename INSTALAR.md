@@ -1,0 +1,56 @@
+# Instalar com o Claude
+
+Para pessoas: abra o Claude Code no Windows e cole isto.
+
+> Leia https://github.com/juliosflores/portal-mcp/blob/main/INSTALAR.md e instale o Portal MCP para mim.
+
+Sem o Claude: baixe o projeto, extraia numa pasta que não vai sair do lugar e dê dois cliques em `Instalar.cmd`.
+
+## O que precisa antes
+- Windows 10 ou 11 e o Claude Code.
+- Um PlayStation Portal que **já tenha** Android com Q-HEN. Este projeto não instala nenhum dos dois.
+- Um cabo USB-C, com a depuração USB ligada no Portal.
+
+## Passos para o Claude
+1. Conte ao dono o que será instalado e espere o sim: esta pasta, o `uv` (astral-sh.uv) e o ADB (Google.PlatformTools) pelo
+   winget se faltarem, o registro `portal` no Claude Code, a skill `usar-portal` e o app Portal MCP (cerca de 1 MB) no Portal.
+2. Pergunte em que pasta permanente deixar. Se ela já tiver o projeto, atualize sem apagar `serie.txt`, `tailscale.txt` nem
+   `painel/saida`. Para baixar:
+   `git clone https://github.com/juliosflores/portal-mcp`, ou o
+   [ZIP](https://github.com/juliosflores/portal-mcp/archive/refs/heads/main.zip).
+3. Sem `uv`: `winget install --id astral-sh.uv -e --source winget`.
+4. Na pasta do projeto, a parte do PC:
+   ```powershell
+   .\Instalar.cmd --so-windows --sim
+   ```
+5. Peça ao dono: cabo no PC, botão "USB Hub" do Q-HEN em "USB-C" e permitir a depuração na tela do Portal. Depois:
+   ```powershell
+   .\Instalar.cmd --so-portal --sim
+   ```
+   Abre uma janela do Windows por 60 segundos. **Só o dono responde.** Avise antes de rodar.
+6. Cada linha sai com `[ok]` ou `[falta]`. Resolva o que faltou e rode de novo: o que já está pronto é mantido.
+7. Peça uma conversa nova no Claude e teste com "mostra o estado do meu Portal".
+8. No fim, o "USB Hub" volta para "DualSense". Em "USB-C" os controles do Portal ficam parados.
+
+## Calibrar os analógicos
+Para quem trocou a peça ou vê o giro torto. Precisa do app 0.7.0 ou mais novo; o download atual ainda é o 0.6.0, sem esta tela.
+Ainda não foi confirmado num Portal com a mão.
+
+1. "USB Hub" em "DualSense". No app Portal MCP, abra o teste do controle, gire os dois analógicos e anote o erro de cada um.
+2. Toque em **Calibrar**, depois em **Começar**, e permita o uso do controle.
+3. Solte os dois analógicos enquanto ele mede o centro.
+4. Gire os dois encostando na borda, 4 voltas cada, e toque em **Terminei**.
+5. Gire de novo no teste e compare com o que anotou.
+
+A calibração é provisória: reiniciar o Portal deve desfazer. O app não tem comando para gravar de forma permanente.
+Só o dono faz isto, com o dedo: o Claude explica e compara os números, mas a trava não deixa o PC tocar nessa tela.
+
+## O que o Claude não faz
+- Não clica na janela de confirmação nem instala por `adb install` para fugir dela.
+- Não usa root, fastboot, flash ou partições, e não desbloqueia nada. O Portal não tem recuperação pública.
+- Não publica `serie.txt` nem `tailscale.txt`.
+- Não troca um servidor `portal` que já exista em outra pasta sem o dono pedir.
+
+## Para tirar
+`claude mcp remove portal -s user`, apagar a skill `usar-portal` da pasta `.claude/skills` do usuário, desinstalar o app
+Portal MCP no próprio Portal e apagar a pasta do projeto.
