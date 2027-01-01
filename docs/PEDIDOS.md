@@ -32,7 +32,7 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Procurar pedidos em fóruns de vários países | feito em parte, ver abaixo |
 | Página do GitHub mais bonita, com tudo o que o app faz | feita; sobe junto com a 1.0 |
 | Versão 1.0 no GitHub, com instalador em destaque | falta; só depois de ver as telas |
-| Post no GBAtemp para as pessoas conhecerem e mandarem ideias | depois de tudo pronto e da 1.0 no ar: ver como o pessoal posta lá, mostrar o texto ao dono e postar |
+| Post no GBAtemp para as pessoas conhecerem e mandarem ideias | visto como o pessoal posta (uma imagem, lista curta, link, dizer que usou IA); texto pronto, espera a 1.0 no ar e o sim do dono |
 | Olhar todas as telas e melhorar os ícones do que é novo | em andamento |
 | Contador de downloads na página | feito |
 
