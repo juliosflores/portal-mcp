@@ -42,7 +42,7 @@ public final class Canal extends ContentProvider {
         SharedPreferences p = getContext().getSharedPreferences(PREF, 0);
         if ("teste".equals(metodo)) {
             Bundle versao = new Bundle();
-            versao.putString("portal", p.getBoolean("pausa", false) ? "PAUSA" : "OK_0.3.1");
+            versao.putString("portal", p.getBoolean("pausa", false) ? "PAUSA" : "OK_0.4.0");
             return versao;
         }
         boolean pausa = p.getBoolean("pausa", false);

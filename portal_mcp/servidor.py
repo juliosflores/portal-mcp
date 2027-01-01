@@ -264,9 +264,40 @@ def criar(portal: Portal) -> MCPServer:
         return f"Desempenho {'ligado' if ligado else 'desligado'}"
 
     @ferramenta(MEXE)
-    def reconectar(via: Literal["auto", "cabo", "wifi"] = "auto") -> str:
-        """Portal: refaz a conexao. 'auto' tenta o cabo e depois o Wi-Fi."""
-        return f"Conectado por {portal.usar(via)}"
+    def reconectar(via: Literal["auto", "cabo", "wifi", "tailscale"] = "auto", porta: int | None = None) -> str:
+        """Portal: refaz a conexao. 'auto' tenta o cabo, o Wi-Fi e depois o Tailscale.
+
+        porta: so para tailscale, quando a porta da Depuracao por Wi-Fi mudou (o dono le na tela do Portal).
+        """
+        if porta is not None and via != "tailscale":
+            raise ValueError("porta so vale com via='tailscale'")
+        return f"Conectado por {portal.usar(via, porta)}"
+
+    @ferramenta(MEXE)
+    def tailscale(ligado: bool) -> str:
+        """Portal: liga ou desliga o Tailscale que ja esta instalado e com a conta aberta. Se o app estiver parado, aparece na tela e volta."""
+        if not ligado and portal.conexao() == "Tailscale":
+            raise ValueError("estou conectado pelo Tailscale; use antes reconectar(via='wifi')")
+        if not portal.mudar_tailscale(ligado):
+            raise DeviceError("o Tailscale nao mudou; o dono precisa abrir o app e conferir a conta ou a permissao de VPN")
+        if not ligado:
+            return "Tailscale desligado"
+        anotado = portal.guardar_tailscale()
+        return "Tailscale ligado" + ("; endereco anotado para reconectar de fora" if anotado else "; nao consegui anotar a porta")
+
+    @ferramenta(MEXE)
+    def tempo_de_tela(minutos: Literal[1, 2, 5, 10, 15, 30, 60]) -> str:
+        """Portal: quanto tempo sem uso ate a tela apagar (e pedir a senha, se houver). Nao mexe na senha.
+
+        Tempo longo gasta bateria e deixa o Portal aberto para quem pegar.
+        """
+        consulta = "settings get system screen_off_timeout"
+        antes = portal.shell(consulta).strip()
+        portal.shell(guarda.TEMPO_TELA[minutos])
+        if portal.shell(consulta).strip() != str(minutos * 60000):
+            raise DeviceError("o Android nao aceitou o novo tempo de tela")
+        era = f"{int(antes) // 60000} min" if antes.isdigit() else "desconhecido"
+        return f"A tela apaga depois de {minutos} min sem uso (antes: {era})"
 
     @ferramenta(SERIO)
     def ligar_depuracao_wifi() -> str:

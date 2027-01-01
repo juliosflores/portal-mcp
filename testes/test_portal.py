@@ -106,7 +106,7 @@ class AdbFalso:
 
 
 @pytest.fixture
-def adb(monkeypatch):
+def adb(monkeypatch, tmp_path):
     falso = AdbFalso()
     falso.avisos = []
     falso.aceitar = False
@@ -118,6 +118,7 @@ def adb(monkeypatch):
     monkeypatch.setattr(modulo.confirmar, "perguntar", perguntar)
     monkeypatch.setattr(modulo, "_run", falso)
     monkeypatch.setattr(modulo, "SERIE", "abcd1234")
+    monkeypatch.setattr(modulo, "TAILSCALE", tmp_path / "tailscale.txt")
     monkeypatch.setattr(modulo, "_resolve_adb", lambda _: "adb")
     monkeypatch.setattr(modulo.time, "sleep", lambda _: None)
     relogio = iter(range(10**6))
@@ -291,7 +292,7 @@ class TestAppsEArquivos:
         assert asyncio.run(nomes()) == {
             "snapshot", "screenshot", "tap", "swipe", "type", "key", "estado", "video", "apps", "abrir_app",
             "fechar_app", "instalar_apk", "desinstalar_app", "ver_pasta", "enviar_arquivo", "buscar_arquivo",
-            "usb_hub", "desempenho", "reconectar", "ligar_depuracao_wifi", "reiniciar", "controle", "treino", "diagnostico", "analogico", "quadros",
+            "usb_hub", "desempenho", "reconectar", "ligar_depuracao_wifi", "reiniciar", "controle", "treino", "diagnostico", "analogico", "quadros", "tailscale", "tempo_de_tela",
         }  # fmt: skip
 
 

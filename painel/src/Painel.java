@@ -15,7 +15,8 @@ public final class Painel extends Activity {
         CLARO=0xfff4f9ff, CINZA=0xffb3c8df;
     SharedPreferences prefs;
     TextView estado, pedido, horario;
-    Button botao;
+    Button botao, tela, vpn;
+    static final int CURTO = 60_000, LONGO = 1_800_000;
     final SharedPreferences.OnSharedPreferenceChangeListener mudou = (p,k) -> atualizar();
 
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -44,7 +45,7 @@ public final class Painel extends Activity {
         raiz.setGravity(Gravity.CENTER_VERTICAL); raiz.setPadding(dp(36),dp(24),dp(36),dp(24));
         scroll.addView(raiz); setContentView(scroll);
         texto(raiz,"Portal MCP",30,CLARO,true);
-        texto(raiz,"Controle pelo PC   /   0.3.1",15,CINZA,false);
+        texto(raiz,"Controle pelo PC   /   0.4.0",15,CINZA,false);
         LinearLayout linha=new LinearLayout(this); raiz.addView(linha,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout a=bloco(linha), b=bloco(linha);
         texto(a,"ACESSO DO MCP",13,CINZA,true);
@@ -65,7 +66,51 @@ public final class Painel extends Activity {
         treino.setBackground(caixa(CARTAO));
         treino.setOnClickListener(v -> startActivity(new android.content.Intent(this,Treino.class)));
         raiz.addView(treino,new LinearLayout.LayoutParams(-1,dp(48)));
+        LinearLayout extras=new LinearLayout(this); raiz.addView(extras,new LinearLayout.LayoutParams(-1,-2));
+        tela=extra(extras); tela.setOnClickListener(v -> mudarTela());
+        vpn=extra(extras); vpn.setOnClickListener(v -> mudarVpn());
         texto(raiz,"Ações sensíveis também exigem sua confirmação no Windows.",15,CINZA,false);
+    }
+    Button extra(LinearLayout pai){
+        Button b=new Button(this); b.setAllCaps(false); b.setTextSize(16); b.setTextColor(CLARO); b.setBackground(caixa(CARTAO));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);
+        lp.setMargins(dp(6),dp(10),dp(6),dp(4)); pai.addView(b,lp); return b;
+    }
+    int tempo(){ return android.provider.Settings.System.getInt(getContentResolver(),
+        android.provider.Settings.System.SCREEN_OFF_TIMEOUT, CURTO); }
+    void mudarTela(){
+        if(!android.provider.Settings.System.canWrite(this)){
+            Toast.makeText(this,"Permita uma vez e volte para cá.",Toast.LENGTH_LONG).show();
+            startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                android.net.Uri.parse("package:"+getPackageName())));
+            return;
+        }
+        if(!android.provider.Settings.System.putInt(getContentResolver(),
+            android.provider.Settings.System.SCREEN_OFF_TIMEOUT, tempo()>=LONGO?CURTO:LONGO))
+            Toast.makeText(this,"O Android recusou a mudança.",Toast.LENGTH_LONG).show();
+        atualizar();
+    }
+    boolean vpnLigada(){
+        android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
+        for(android.net.Network n:cm.getAllNetworks()){
+            android.net.NetworkCapabilities c=cm.getNetworkCapabilities(n);
+            if(c!=null&&c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN))return true;
+        }
+        return false;
+    }
+    // O Tailscale oferece estes dois comandos para outros apps. Entrar na conta continua sendo nele.
+    void mudarVpn(){
+        boolean ligar=!vpnLigada();
+        if(getPackageManager().getLaunchIntentForPackage("com.tailscale.ipn")==null){
+            Toast.makeText(this,"O Tailscale não está instalado.",Toast.LENGTH_LONG).show(); return;
+        }
+        sendBroadcast(new android.content.Intent("com.tailscale.ipn."+(ligar?"CONNECT_VPN":"DISCONNECT_VPN"))
+            .setClassName("com.tailscale.ipn","com.tailscale.ipn.IPNReceiver"));
+        vpn.setText(ligar?"Ligando o Tailscale…":"Desligando o Tailscale…");
+        vpn.postDelayed(() -> {
+            atualizar();
+            if(vpnLigada()!=ligar)Toast.makeText(this,"Não mudou. Abra o Tailscale e confira a conta.",Toast.LENGTH_LONG).show();
+        },6000);
     }
     @Override public void onStart(){super.onStart();prefs.registerOnSharedPreferenceChangeListener(mudou);atualizar();}
     @Override public void onStop(){prefs.unregisterOnSharedPreferenceChangeListener(mudou);super.onStop();}
@@ -74,6 +119,11 @@ public final class Painel extends Activity {
         int cor=pausa?AMBAR:VERDE;
         estado.setText(pausa?"Pausado":"Permitido"); estado.setTextColor(cor);
         botao.setText(pausa?"Retomar acesso":"Pausar acesso"); botao.setBackground(caixa(cor));
+        int ms=tempo();
+        tela.setText(ms>=LONGO?"Tela acesa: "+ms/60000+" min":"Tela apaga em "+Math.max(1,ms/60000)+" min");
+        tela.setTextColor(ms>=LONGO?VERDE:CLARO);
+        boolean rede=vpnLigada();
+        vpn.setText(rede?"VPN ligada (Tailscale)":"Ligar Tailscale"); vpn.setTextColor(rede?VERDE:CLARO);
         long t=prefs.getLong("quando",0);
         pedido.setText(prefs.getString("tipo","Sem pedidos"));
         horario.setText(t==0?"Aguardando o PC":new SimpleDateFormat("dd/MM  HH:mm:ss", Locale.ROOT).format(new Date(t))

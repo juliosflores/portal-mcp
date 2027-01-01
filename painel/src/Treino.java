@@ -52,7 +52,7 @@ public final class Treino extends Activity {
         corpo.setPadding(dp(30), dp(18), dp(30), dp(18));
         scroll.addView(corpo);
         setContentView(scroll);
-        linha(corpo, "PORTAL MCP    /    TREINO    0.3.1", 14, Painel.VERDE);
+        linha(corpo, "PORTAL MCP    /    TREINO    0.4.0", 14, Painel.VERDE);
         linha(corpo, "Teste de controle", 28, Painel.CLARO).setTypeface(Typeface.DEFAULT_BOLD);
         LinearLayout lado = new LinearLayout(this);
         corpo.addView(lado, new LinearLayout.LayoutParams(-1,-2));

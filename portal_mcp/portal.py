@@ -17,6 +17,7 @@ from . import confirmar, guarda, leitura
 
 RAIZ = Path(__file__).resolve().parent.parent
 RECEBIDOS = RAIZ / "recebidos"
+TAILSCALE = RAIZ / "tailscale.txt"  # ultimo endereco do Portal; fora do git
 
 
 def _ler_serie() -> str:
@@ -123,6 +124,60 @@ class Portal(AdbDevice):
                     return endereco
         raise DeviceError("nao achei o Portal no Wi-Fi: a 'Depuracao por Wi-Fi' esta ligada nele e na mesma rede do PC?")
 
+    def ip_tailscale(self) -> str | None:
+        """O IP do Portal no Tailscale agora; None se a VPN esta desligada."""
+        ips = re.findall(r"^\s+inet (\d+\.\d+\.\d+\.\d+)[/ ]", self.shell(guarda.REDE_TAILSCALE), re.M)
+        return next((ip for ip in ips if guarda.do_tailscale(ip)), None)
+
+    def guardar_tailscale(self) -> str | None:
+        """Anota IP e porta da depuracao, para achar o Portal quando o PC nao estiver na mesma rede."""
+        ip = self.ip_tailscale()
+        anuncios = self.enderecos_wifi() or [self.connect()[1]]  # no cabo nao ha porta no endereco atual
+        porta = anuncios[0].rpartition(":")[2]
+        if not ip or not porta.isdigit() or not 1024 <= int(porta) <= 65535:
+            return None
+        TAILSCALE.write_text(f"{ip}:{porta}\n", encoding="utf-8")
+        return ip
+
+    def mudar_tailscale(self, ligado: bool) -> bool:
+        """Comando do proprio Tailscale. Com o app parado ele nao responde: ai abre o app e volta para onde estava."""
+
+        def certo() -> bool:
+            return bool(self.ip_tailscale()) == ligado
+
+        if certo():
+            return True
+        self.shell(guarda.TAILSCALE[ligado])
+        if self._esperar(certo, 8):
+            return True
+        menu, antes = self.menu(), self.na_frente()
+        if not ligado or "com.tailscale.ipn" not in menu:
+            return False
+        self.abrir("com.tailscale.ipn")
+        try:
+            if self._esperar(certo, 6):
+                return True
+            self.shell(guarda.TAILSCALE[ligado])
+            return self._esperar(certo, 10)
+        finally:
+            if antes in menu and antes != "com.tailscale.ipn":
+                self.abrir(antes)
+
+    def conectar_tailscale(self, porta: int | None = None) -> str:
+        with self._trava_conexao:
+            endereco = TAILSCALE.read_text(encoding="utf-8").strip() if TAILSCALE.is_file() else ""
+            if not endereco:
+                raise DeviceError("ainda nao sei o endereco: ligue o Tailscale do Portal uma vez com o PC na mesma rede")
+            if porta is not None:
+                endereco = f"{endereco.rpartition(':')[0]}:{porta}"
+            self._adb_geral("connect", endereco)
+            if self._e_o_portal(endereco):
+                return endereco
+        raise DeviceError(
+            "o Portal nao respondeu pelo Tailscale. Confira o Tailscale nos dois e a 'Depuracao por Wi-Fi' no Portal; a porta "
+            "muda quando ela religa: leia o numero na tela dele e passe em 'porta'"
+        )
+
     def connect(self) -> tuple[str, str]:
         with self._trava_conexao:
             if self.serial is None:
@@ -131,19 +186,26 @@ class Portal(AdbDevice):
                     try:
                         achado = self.conectar_wifi()
                     except DeviceError as erro:
-                        raise DeviceError(SEM_PORTAL) from erro
+                        try:
+                            achado = self.conectar_tailscale()
+                        except (DeviceError, ValueError):
+                            raise DeviceError(SEM_PORTAL) from erro
                 self.serial = achado
                 if self._painel is False:
                     self._painel = None
             return self.adb_path, self.serial
 
-    def usar(self, via: str) -> str:
-        """Troca a conexao: 'cabo', 'wifi' ou 'auto'."""
+    def usar(self, via: str, porta: int | None = None) -> str:
+        """Troca a conexao: 'cabo', 'wifi', 'tailscale' ou 'auto'."""
         with self._trava_conexao:
             if via == "wifi":
                 self._adb_geral("devices", "-l")  # acha o adb e acorda o servidor
-                novo = next((s for s in self._candidatos() if s != self.serie and self._e_o_portal(s)), None)
+                outros = (s for s in self._candidatos() if s != self.serie and not guarda.do_tailscale(s.partition(":")[0]))
+                novo = next((s for s in outros if self._e_o_portal(s)), None)
                 self.serial = novo or self.conectar_wifi()
+            elif via == "tailscale":
+                self._adb_geral("devices", "-l")
+                self.serial = self.conectar_tailscale(porta)
             elif via == "cabo":
                 if self.serie not in self._candidatos() or not self._e_o_portal(self.serie):
                     raise DeviceError(SEM_PORTAL)
@@ -156,7 +218,10 @@ class Portal(AdbDevice):
             return self.conexao()
 
     def conexao(self) -> str:
-        return "cabo" if self.connect()[1] == self.serie else "Wi-Fi"
+        atual = self.connect()[1]
+        if atual == self.serie:
+            return "cabo"
+        return "Tailscale" if guarda.do_tailscale(atual.partition(":")[0]) else "Wi-Fi"
 
     @contextlib.contextmanager
     def alvo(self, app: str | None, digitando: bool = False):

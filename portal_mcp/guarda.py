@@ -52,6 +52,13 @@ CONSULTAS = (
     "getprop sys.qhen.perf_mode",
 )
 ESTADO = f"; echo {SEPARADOR}; ".join(CONSULTAS)
+TEMPO_TELA = {m: f"settings put system screen_off_timeout {m * 60000}" for m in (1, 2, 5, 10, 15, 30, 60)}
+TAILSCALE = {
+    liga: f"am broadcast -a com.tailscale.ipn.{acao}_VPN -n com.tailscale.ipn/.IPNReceiver"
+    for liga, acao in ((True, "CONNECT"), (False, "DISCONNECT"))
+}
+REDE_TAILSCALE = "ip -4 addr show"
+_FAIXA_TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 _LEITURA = {
     ESTADO,
     DESCOBRIR,
@@ -69,8 +76,13 @@ _LEITURA = {
     "pm list packages -3",
     "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER",
     "settings get global adb_wifi_enabled",
+    "settings get system screen_off_timeout",
+    "settings get global stay_on_while_plugged_in",
+    REDE_TAILSCALE,
 }
 _ACAO = {
+    *TEMPO_TELA.values(),
+    *TAILSCALE.values(),
     "cmd statusbar expand-settings",
     "cmd statusbar collapse",
     "settings put global adb_wifi_enabled 1",
@@ -146,6 +158,14 @@ def latencia(nome: str) -> str:
     return LATENCIA + shlex.quote(nome)
 
 
+def do_tailscale(ip: str) -> bool:
+    """Faixa 100.64.0.0/10. A serie do Portal ainda e conferida depois de conectar."""
+    try:
+        return ipaddress.IPv4Address(ip) in _FAIXA_TAILSCALE
+    except ValueError:
+        return False
+
+
 def _shell(comando: str) -> None:
     if comando.startswith(LATENCIA):
         nome = comando[len(LATENCIA):].strip("'")
@@ -216,7 +236,7 @@ def conferir(args: tuple[str, ...]) -> None:
         case ("connect", endereco):
             ip, _, porta = endereco.partition(":")
             try:
-                if ipaddress.IPv4Address(ip).is_private and 1024 <= int(porta) <= 65535:
+                if (ipaddress.IPv4Address(ip).is_private or do_tailscale(ip)) and 1024 <= int(porta) <= 65535:
                     return
             except ValueError:
                 pass
