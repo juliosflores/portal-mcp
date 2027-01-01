@@ -17,7 +17,7 @@ import java.util.*;
 
 public final class Painel extends Activity {
     private static final int[] TEMPOS={1,5,15,30,60}, SONO={0,30,60,90};
-    private static final String VPN="com.tailscale.ipn";
+    static final String VPN="com.tailscale.ipn";
     private final Handler relogio=new Handler(Looper.getMainLooper());
     private final Runnable ciclo=new Runnable(){public void run(){atualizar();relogio.postDelayed(this,3000);}};
     private final SharedPreferences.OnSharedPreferenceChangeListener mudou=(p,k) -> atualizar();
@@ -227,7 +227,9 @@ public final class Painel extends Activity {
     private void jogar(LinearLayout p){
         LinearLayout l=v.caixa(false); p.addView(l,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout c=cartao(l,1.1f);
-        v.texto(c,Fala.t("Antes de jogar","Before you play"),22,Visual.CLARO,false).setPadding(0,0,0,v.dp(4));
+        LinearLayout cima=v.caixa(false); cima.setGravity(Gravity.CENTER_VERTICAL); c.addView(cima);
+        v.texto(cima,Fala.t("Antes de jogar","Before you play"),22,Visual.CLARO,false).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        v.pequeno(cima,R.drawable.i_sair_casa,Fala.t("Fora de casa","Away from home"),x -> abrir(new Intent(this,Fora.class)));
         for(int i=0;i<6;i++){
             LinearLayout q=v.caixa(false); q.setGravity(Gravity.CENTER_VERTICAL); LinearLayout.LayoutParams vao=new LinearLayout.LayoutParams(-1,0,1); vao.topMargin=v.dp(6); c.addView(q,vao);
             q.setMinimumHeight(v.dp(44)); marcas[i]=v.icone(q,R.drawable.i_certo,Visual.AZUL,28);

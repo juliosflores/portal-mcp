@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.portalmcp.painel" android:versionCode="19" android:versionName="1.0.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.portalmcp.painel" android:versionCode="20" android:versionName="1.0.0">
   <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="35"/>
   <!-- Tempo de tela e brilho: o dono libera uma vez em "Modificar configuracoes do sistema". -->
   <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
@@ -31,6 +31,7 @@
     <activity android:name=".Testar" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"/>
     <activity android:name=".Som" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"/>
     <activity android:name=".Toque" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"/>
+    <activity android:name=".Fora" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"/>
     <activity android:name=".Carga" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"/>
     <!-- Desligado de fabrica; o dono liga na janela do idioma. Recebe o aviso do controle para outro app nao abrir sozinho. -->
     <activity android:name=".Acordar" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay"/>
