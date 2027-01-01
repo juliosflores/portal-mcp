@@ -179,18 +179,19 @@ Tudo foi usado em **um** Portal, com Q-HEN e Android 15.
 
 - A tela inicial do app e o teste do controle. 12 dos 16 botões responderam. Falta conferir Create, Options, L3 e R3.
 - A calibração. O erro médio do giro foi de 15% para 6% no esquerdo e de 9% para 5% no direito.
-- Os três efeitos de gatilho, o teste de teclado e ligar o modo Filme.
-- O servidor por cabo e Wi-Fi: situação, checagem antes de jogar, por que um app fechou, toques, texto, arquivos avulsos, instalar apps, USB Hub, Tailscale, brilho e tempo de tela.
+- Os três efeitos de gatilho, o teste de teclado, o teste do toque e ligar o modo Filme.
+- O botão de idioma (do português para o inglês e de volta) e a tela Bateria sem o carregador.
+- O servidor por cabo e Wi-Fi: situação, checagem antes de jogar, por que um app fechou, toques, texto, mandar arquivo e pasta inteira, cópia com data, instalar apps, USB Hub, Tailscale, brilho e tempo de tela.
 
 **Ainda não conferido**
 
 - Se reiniciar desfaz a calibração, ou devolve os ajustes quando o modo Filme estava ligado.
 - A economia de bateria do modo Filme.
 - As telas redesenhadas da 1.0.0 no conjunto. Pode haver texto cortado.
-- Botão de idioma, tela Bateria e cabo, teste do toque, aviso de 80%, histórico dos analógicos e a opção que barra apps ao acordar.
+- Os outros idiomas na tela, a Bateria carregando, aviso de 80%, histórico dos analógicos e a opção que barra apps ao acordar.
 - Tudo com fone Bluetooth, inclusive o teste de som.
 - Botões enviados pelo Claude num jogo de verdade, e reiniciar pelo Claude.
-- Pausar e pular (`midia`), arrastar (`arrastar`), mandar pasta inteira e cópia de saves com data.
+- Pausar e pular (`midia`) e arrastar (`arrastar`).
 - O driver Turnip num jogo.
 - O instalador com um Portal nunca cadastrado, e num PC que nunca teve Python.
 

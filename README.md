@@ -194,18 +194,19 @@ Everything was tried on **one** Portal, with Q-HEN and Android 15.
 
 - The app's home screen and the controller test. 12 of the 16 buttons responded. Create, Options, L3 and R3 still need a check.
 - Stick calibration. Average circle error went from 15% to 6% on the left and from 9% to 5% on the right.
-- The three trigger effects, the keyboard test and turning on Movie mode.
-- The server by cable and Wi-Fi: status, ready-to-play check, why an app closed, taps, typing, single files, installing apps, USB Hub, Tailscale, brightness and screen timeout.
+- The three trigger effects, the keyboard test, the touch test and turning on Movie mode.
+- The language button (Portuguese to English and back) and the battery screen without the charger.
+- The server by cable and Wi-Fi: status, ready-to-play check, why an app closed, taps, typing, sending files and whole folders, dated backups, installing apps, USB Hub, Tailscale, brightness and screen timeout.
 
 **Not checked yet**
 
 - Whether a restart undoes the calibration, or restores your settings if Movie mode was on.
 - Battery savings in Movie mode.
 - The redesigned screens of 1.0.0 as a whole. Some text may be cut off.
-- Language button, battery and cable screen, touch test, 80% alert, stick history and the option that stops apps on wake.
+- The other languages on screen, the battery screen while charging, 80% alert, stick history and the option that stops apps on wake.
 - Anything with Bluetooth headphones, including the sound test.
 - Button presses sent by Claude inside a real game, and restarting through Claude.
-- Pause and skip (`midia`), dragging (`arrastar`), sending whole folders and dated save backups.
+- Pause and skip (`midia`) and dragging (`arrastar`).
 - The Turnip driver in a game.
 - The installer with a Portal that was never registered, and on a PC that never had Python.
 

@@ -26,7 +26,7 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | App em outros idiomas, russo também | feito, 10 idiomas |
 | Lugar para trocar o idioma no app | visto: foi para inglês e voltou |
 | Bluetooth: fone, atraso do som | feito; falta testar com um fone |
-| Som só de um lado não sai só de um lado | em investigação: o Android manda os dois separados; teste "É estéreo?" vai dizer se o alto-falante junta |
+| Som só de um lado não sai só de um lado | o dono ouviu os dois apitos do "É estéreo?": o Portal não junta os lados. Falta ele ouvir de novo os lados com o som novo, de preferência com fone |
 | Melhorias do MCP por pesquisa | 8 da primeira rodada e 7 da segunda feitas; ver "Do MCP" |
 | Driver Turnip no projeto, para o pessoal baixar | feito: `extras/turnip`; falta testar num jogo |
 | Procurar pedidos em fóruns de vários países | feito em parte, ver abaixo |
@@ -73,8 +73,8 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Dizer por que um app fechou (memória, travamento, erro) | visto: `por_que_fechou` |
 | Pausar e pular vídeo sem ler a tela | feito: `midia`; falta testar com um vídeo |
 | Arrastar de um ponto a outro | feito: `arrastar`; falta testar no Portal |
-| Mandar pasta inteira, conferindo o espaço | feito; falta testar no Portal |
-| Cópia dos saves com data | feito; falta testar com um save |
+| Mandar pasta inteira, conferindo o espaço | testado no Portal: a pasta foi e voltou idêntica |
+| Cópia dos saves com data | a cópia com data funcionou com uma pasta; falta testar com um save de verdade |
 | Saúde da bateria | visto em `estado` |
 | Nunca desligar o pacote que trava no logo | feito: teste garante a recusa |
 | Analógico direito | falta: exige criar um controle virtual, que o jogo pode ver como jogador 2 |
