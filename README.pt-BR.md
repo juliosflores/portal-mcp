@@ -1,150 +1,308 @@
-<img src="painel/arte/icone-pequeno.png" width="96" alt="">
+<img src="docs/imagens/banner.jpg" width="100%" alt="Desenho de um PlayStation Portal com a tela inicial do Portal MCP: pronto para jogar, bateria em 82%, modos Jogar, Filme e Economizar, Wi-Fi, Tailscale, hora de dormir e Bluetooth.">
 
 # Portal MCP
 
-[English](README.md) · **[⬇ Baixar](https://github.com/juliosflores/portal-mcp/releases/latest)** · [Ideias e problemas](https://github.com/juliosflores/portal-mcp/issues/new/choose)
+Um app que testa e ajusta um PlayStation Portal que **já roda Android (Q-HEN)**. Se você quiser, um servidor no PC deixa o Claude operar o Portal por você.
 
-Controle um PlayStation Portal com Android e Q-HEN pelo Claude Code. O servidor MCP roda no PC e usa ADB para ler a tela, abrir apps, enviar arquivos e consultar informações de vídeo. O projeto não instala Android nem Q-HEN.
+**[⬇ Baixar](https://github.com/juliosflores/portal-mcp/releases/latest)** · [English](README.md) · [Mudanças](CHANGELOG.md) · [Ideias e problemas](https://github.com/juliosflores/portal-mcp/issues/new/choose)
 
-## Downloads da 1.0.0
+Ele não instala Android, não desbloqueia nada e não mexe nas partições do sistema. Projeto pessoal, sem garantia. Sem ligação com a Sony nem com o autor do Q-HEN.
 
-[Servidor, monitor e instalador para Windows](https://github.com/juliosflores/portal-mcp/releases/download/v1.0.0/portal-mcp-1.0.0.zip) · [APK 1.0.0](https://github.com/juliosflores/portal-mcp/releases/download/v1.0.0/Portal-MCP-1.0.0.apk) · [Hashes SHA-256](https://github.com/juliosflores/portal-mcp/releases/download/v1.0.0/SHA256-1.0.0.txt)
+<sub>As imagens desta página são desenhos feitos com a arte e os textos do app em inglês, com números de exemplo. Não são fotos nem capturas de tela.</sub>
 
-O `Instalar.cmd` baixa o APK e confere o SHA-256 sozinho. Para conferir à mão, use `Get-FileHash .\Portal-MCP-1.0.0.apk` no PowerShell e compare com o arquivo de hashes.
+## Instalar em 3 passos
 
-O APK é uma versão de teste assinada pelo projeto e atualiza o anterior por cima. A tela inicial, o teste do controle, a calibração e o teste de vibração e gatilhos foram usados num Portal; as abas Jogar e Atividade ainda não foram conferidas.
+1. **Baixe** o ZIP da [última versão](https://github.com/juliosflores/portal-mcp/releases/latest) e extraia numa pasta que não vai mudar de lugar.
+2. **Dê dois cliques em `Instalar.cmd`.** Abre uma janela com botões. Se faltar o ADB, a ferramenta do Google, ela pergunta antes de baixar.
+3. **Ligue o Portal no cabo** e siga a janela. Ela acha o Portal, pede o seu sim e instala o app.
 
-## Instalar com o Claude
+No fim, toque em "USB Hub" até aparecer "DualSense". Os controles do Portal param enquanto estiver em "USB-C".
 
-Cole no Claude Code, no Windows:
+**O que precisa antes**
+
+- Um PlayStation Portal que já roda Android com Q-HEN.
+- Depuração USB ligada no Portal e um cabo USB-C que passe dados.
+- Windows 10 ou 11.
+- Claude Code, só se você quiser a parte de IA. Marque essa opção no instalador.
+
+**Outros jeitos**
+
+- **Só o app, sem PC:** copie o APK da mesma página para o Portal e abra lá. Android 13 ou mais novo. Os hashes SHA-256 estão junto.
+- **Deixar o Claude instalar:** abra o Claude Code no Windows e cole isto.
 
 > Leia https://github.com/juliosflores/portal-mcp/blob/main/INSTALAR.md e instale o Portal MCP para mim.
 
-Sem o Claude: baixe o [ZIP](https://github.com/juliosflores/portal-mcp/releases/download/v1.0.0/portal-mcp-1.0.0.zip), extraia numa pasta permanente e dê dois cliques em `Instalar.cmd`. Uma janela com botões baixa o que falta, acha o Portal no cabo e instala o app.
+Se o Windows bloquear o `Instalar.cmd`, não desligue a proteção: use o APK. O guia completo está em [INSTALAR.md](INSTALAR.md).
 
-## Instalação manual no Windows
+## O que o app faz
 
-1. Instale Python 3.12 ou mais recente com Tcl/Tk, Android Platform Tools (`adb`) e `uv`. Para usar o agente, instale também o Claude Code. Extraia o ZIP numa pasta permanente. Abra o PowerShell na pasta de `iniciar.py`.
-2. Prepare as dependências e teste o servidor local, sem acessar o aparelho.
+Funciona sem PC e sem IA. Ele não tem permissão de internet, então o app não manda nada para fora.
+
+### Jogar
+
+<img src="docs/imagens/play.jpg" width="100%" alt="Desenho da aba Jogar: lista com controles, bateria, temperatura, Wi-Fi, espaço e tempo de tela, ao lado de brilho, volume e atalhos dos testes.">
+
+- Uma checagem só antes do jogo: controles, bateria e quanto ela ainda dura, calor, Wi-Fi, espaço e tempo de tela. Quase todo item abre o lugar onde se resolve.
+- Os modos Jogar e Economizar ajustam brilho e tempo de tela com um toque.
+- Atalhos para os seus apps na aba Início.
+
+### Filme
+
+<img src="docs/imagens/movie.jpg" width="100%" alt="Desenho da janela do modo Filme: brilho em 50%, economia do Android, Bluetooth, Tailscale e os botões Cancelar e Ligar.">
+
+- Põe o brilho que você escolher, começando em 50%, e deixa a tela acesa por até 60 minutos sem toque.
+- Ao desligar, o brilho e o tempo de tela de antes voltam. Ele foi feito para devolver os ajustes também depois de reiniciar.
+- Oferece a economia do Android, desligar o Bluetooth e pausar o Tailscale. Você decide cada um.
+- Quanto de bateria ele economiza **ainda não foi medido**.
+
+### Controle
+
+<img src="docs/imagens/controls.jpg" width="100%" alt="Desenho do teste do controle: botão xis aceso, R2 em 64%, analógico esquerdo inclinado e o círculo desenhado por cada analógico.">
+
+- **Botões e analógicos:** aperte algo e ele acende no desenho do Portal. Conta 16 botões e mostra por quanto tempo você segurou.
+- **Outros botões:** mostra o nome e o número que o Android dá, inclusive ao PS.
+- **Giro do analógico:** gire cada um para ver o erro médio, o lado mais curto e quanto ele sobra do centro quando solto.
+- **Desgaste com o tempo:** guarda um resultado por dia. Depois de uma semana, mostra como os analógicos estavam.
+- **Vibração:** fraca e forte.
+- **Gatilhos adaptativos:** duro, de arma e pulsando. O efeito é desligado no fim.
+- **Movimento:** um nível que acompanha a inclinação do Portal.
+- **Calibração provisória:** ajusta o centro e o alcance de analógico trocado ou torto. Nunca grava na memória permanente do controle. Reiniciar deve desfazer, mas isso ainda não foi confirmado.
+- **Teclado:** um campo de texto para testar a escrita.
+
+### Tela e Som
+
+- Brilho, volume e tempo até a tela apagar. No Portal testado, o Android ignorou a mudança de volume: use os botões físicos.
+- Teste do toque: passe o dedo pela grade inteira. O quadrado que ficar escuro não sentiu o toque.
+- Teste de som: junte o clique com o clarão e leia o atraso do fone em milissegundos. Também toca só o lado esquerdo ou só o direito.
+
+### Bateria e cabo
+
+- Watts entrando ou saindo agora, a média e um gráfico ao vivo.
+- Conta quantas vezes o carregador caiu enquanto você mexe no cabo.
+- Gráfico da bateria de 24 horas e quanto ela perde por hora com a tela apagada.
+- Aviso opcional em 80%. Ele só avisa. Cortar a carga exigiria root.
+
+### Wi-Fi
+
+- Sinal, faixa e canal.
+- Avisa quando o sinal está fraco ou em 2,4 GHz. Se o canal é dividido com radar, sugere outros para quando o jogo engasgar.
+
+### Bluetooth
+
+- Mostra se há fone conectado e o nome dele. Um toque abre os ajustes de Bluetooth.
+
+### E mais
+
+- **Hora de dormir:** pausa o vídeo ou a música depois de 30, 60 ou 90 minutos.
+- **Segurar apps que abrem sozinhos ao acordar:** opcional e desligado de fábrica. Serve para barrar app de jogo que abre toda vez que o Portal acorda.
+- **10 idiomas:** um botão no topo troca entre português, inglês, espanhol, francês, alemão, japonês, coreano, chinês, vietnamita e russo, ou segue o Portal.
+- **Relatório:** copia modelo, versão do Android, bateria, sinal do Wi-Fi e dados do controle para colar quando pedir ajuda. Sem número de série, conta, nome da rede ou endereço.
+- **Tailscale:** liga e desliga a VPN que você já tem.
+- **Acesso do PC:** veja os últimos pedidos, pause tudo ou libere por uma hora.
+
+## O que o MCP faz
+
+Ele roda no seu PC e dá ao Claude Code **39 ferramentas** para o Portal, por cabo, Wi-Fi ou Tailscale. É só falar:
+
+| Você diz | O que acontece |
+|---|---|
+| "Meu Portal está pronto para jogar?" | Confere controles, bateria, calor, Wi-Fi, espaço e rede. Diz se o problema parece ser a rede ou o aparelho |
+| "A imagem trava de vez em quando" | Mede a rede por 30 segundos, conta os engasgos e sugere outra faixa ou canal |
+| "Por que aquele app fechou?" | Lista os últimos fechamentos e o motivo: memória, travamento, erro ou fechado por você |
+| "Abre o YouTube" | Abre o app e confere se ele está na tela |
+| "Pausa o vídeo" | Manda pausar ou pular sem ler a tela |
+| "Qual a resolução desse vídeo?" | Mede a camada de vídeo na tela |
+| "Manda esta pasta para o Portal" | Confere o espaço, copia e nunca passa por cima de um arquivo |
+| "Faz uma cópia dos meus saves do PPSSPP" | Copia a pasta de saves para o PC com dia e hora |
+| "Grava a tela por 10 segundos" | Salva um MP4 no PC, sem som |
+| "Põe o brilho em 40%" | Muda e confere o resultado |
+| "Volta os controles do Portal" | Põe o USB Hub em DualSense |
+
+<details>
+<summary><b>As 39 ferramentas</b></summary>
+
+| Assunto | Ferramentas |
+|---|---|
+| Situação | `estado`, `diagnostico`, `pronto_para_jogar`, `bluetooth` |
+| Problemas | `testar_rede`, `erros_recentes`, `por_que_fechou` |
+| Vídeo | `video`, `quadros`, `midia` |
+| Tela | `snapshot`, `screenshot`, `gravar_tela`, `tap`, `swipe`, `arrastar`, `type`, `key` |
+| Jogos | `controle`, `analogico`, `sequencia`, `treino` |
+| Ajustes | `brilho`, `volume`, `tempo_de_tela`, `tailscale` |
+| Apps | `apps`, `abrir_app`, `fechar_app`, `instalar_apk`*, `desinstalar_app`* |
+| Arquivos | `ver_pasta`, `enviar_arquivo`, `buscar_arquivo` |
+| Q-HEN | `usb_hub`, `desempenho` |
+| Conexão | `reconectar`, `ligar_depuracao_wifi`*, `reiniciar`* |
+
+\* Abre uma janela no PC e espera você responder.
+
+</details>
+
+**Sem o Claude:** o `Monitor.cmd` abre uma janela no Windows com situação, temperatura, teste de rede e erros recentes.
+
+## Extra: driver Turnip para emuladores
+
+Um driver de vídeo feito para a GPU do Portal. Pode ajudar emuladores que aceitam driver próprio, como o PPSSPP.
+
+**[Baixar e ver o passo a passo](extras/turnip/README.md#em-português)**
+
+Foi feito e publicado por **TheFloW**, autor do Q-HEN, em [TheOfficialFloW/mesa](https://github.com/TheOfficialFloW/mesa). Aqui está uma cópia sem alteração. **Não testamos em jogo**, e o resultado varia. Ele não muda streaming, outros apps nem o sistema.
+
+## Segurança
+
+Não existe jeito público de recuperar um Portal travado. Por isso o servidor tem limites fixos:
+
+| Ele nunca | Por quê |
+|---|---|
+| Faz root, grava sistema, usa fastboot ou escreve em partição | Um erro ali pode matar o Portal |
+| Roda comando livre | Só passa o que está numa [lista fechada](portal_mcp/guarda.py). O resto é recusado |
+| Toca dentro das Configurações do Android | Um toque errado ali pode mudar ou apagar algo importante |
+| Desativa pacote do sistema | Pelo menos dois donos ficaram [presos no logo](INSTALL.md#a-package-you-should-never-disable) assim |
+| Instala, desinstala, reinicia ou liga a depuração por Wi-Fi sozinho | Abre uma janela no seu PC. Sem resposta em 60 segundos, é não |
+| Grava a calibração na memória do controle | Um valor ruim ficaria para sempre |
+
+Nos outros apps, ele também recusa tocar em telas que parecem restauração ou atualização.
+
+Você pode pausar o acesso do PC pelo app a qualquer hora. Uma ação que já começou ainda termina.
+
+O seu cliente de IA pode mandar fotos e textos da tela para o modelo. Não deixe nada pessoal aparecendo.
+
+Essas travas diminuem o risco. Não acabam com ele.
+
+## O que foi testado e o que não foi
+
+Tudo foi usado em **um** Portal, com Q-HEN e Android 15.
+
+**Conferido no Portal**
+
+- A tela inicial do app e o teste do controle. 12 dos 16 botões responderam. Falta conferir Create, Options, L3 e R3.
+- A calibração. O erro médio do giro foi de 15% para 6% no esquerdo e de 9% para 5% no direito.
+- Os três efeitos de gatilho, o teste de teclado e ligar o modo Filme.
+- O servidor por cabo e Wi-Fi: situação, checagem antes de jogar, por que um app fechou, toques, texto, arquivos avulsos, instalar apps, USB Hub, Tailscale, brilho e tempo de tela.
+
+**Ainda não conferido**
+
+- Se reiniciar desfaz a calibração, ou devolve os ajustes quando o modo Filme estava ligado.
+- A economia de bateria do modo Filme.
+- As telas redesenhadas da 1.0.0 no conjunto. Pode haver texto cortado.
+- Botão de idioma, tela Bateria e cabo, teste do toque, aviso de 80%, histórico dos analógicos e a opção que barra apps ao acordar.
+- Tudo com fone Bluetooth, inclusive o teste de som.
+- Botões enviados pelo Claude num jogo de verdade, e reiniciar pelo Claude.
+- Pausar e pular (`midia`), arrastar (`arrastar`), mandar pasta inteira e cópia de saves com data.
+- O driver Turnip num jogo.
+- O instalador com um Portal nunca cadastrado, e num PC que nunca teve Python.
+
+As listas completas estão em [docs/PENDENCIAS.md](docs/PENDENCIAS.md) e [docs/PEDIDOS.md](docs/PEDIDOS.md).
+
+## Ideias e problemas
+
+Testou em outro Portal? [Conte o que aconteceu](https://github.com/juliosflores/portal-mcp/issues/new/choose), bom ou ruim. Há um formulário para ideias e outro para problemas. Pode escrever em qualquer idioma.
+
+Para um problema, abra Atividade no app, toque em **Copiar relatório** e cole lá. Não publique número de série, IP nem imagem em que apareça uma conta.
+
+Para corrigir uma tradução, veja [painel/TRADUZIR.txt](painel/TRADUZIR.txt).
+
+## Detalhes técnicos
+
+<details>
+<summary><b>Instalar à mão no Windows</b></summary>
+
+1. Instale Python 3.12 ou mais novo com Tcl/Tk, Android Platform Tools (`adb`) e `uv`. Extraia o ZIP numa pasta permanente e abra o PowerShell nela.
+2. Prepare as dependências e teste o servidor, sem tocar no aparelho:
 
 ```powershell
 uv sync --frozen --no-build
 .venv/Scripts/python.exe configurar.py --local
 ```
 
-3. No primeiro cadastro, conecte um único Portal via cabo, selecione USB-C no Q-HEN e autorize a depuração apenas no seu PC. O comando abaixo verifica o modelo e a identidade e cria o arquivo privado `serie.txt`. Ele recusa cadastros ambíguos e preserva arquivos existentes.
+3. Ligue um único Portal no cabo, ponha o USB Hub em USB-C e autorize a depuração. Este comando confere o modelo e cria o arquivo privado `serie.txt`, que não deve ser publicado:
 
 ```powershell
 .venv/Scripts/python.exe configurar.py --vincular
 ```
 
-4. Para testar um aparelho já cadastrado pelo cabo ou Wi-Fi, use `.venv/Scripts/python.exe configurar.py`. Confira também se o painel está pausado. Não publique `serie.txt`.
-5. Para usar o Claude Code, registre uma vez e abra uma nova sessão.
+4. Registre no Claude Code uma vez e abra uma sessão nova:
 
 ```powershell
 claude mcp add -s user portal -- "$PWD/.venv/Scripts/python.exe" "$PWD/iniciar.py"
 ```
 
-**Atualização** — Preserve `serie.txt` e, se compilar o APK, a chave em `painel/saida`. Atualize a pasta registrada, rode `uv sync --frozen --no-build` e abra uma nova sessão do Claude Code. O monitor também precisa ser reaberto.
+Para conferir um Portal já cadastrado, rode `.venv/Scripts/python.exe configurar.py`.
 
-## Monitor de Windows
+Para atualizar, guarde `serie.txt`, `tailscale.txt` e `painel/saida`, troque os arquivos da pasta, rode `uv sync --frozen --no-build` e abra uma sessão nova.
 
-Dê dois cliques em `Monitor.cmd` depois de preparar o ambiente e cadastrar o Portal. O monitor consulta o MCP local diretamente. Não precisa abrir o Claude. Pressione F5 para atualizar. Se marcar a atualização a cada 10 segundos, uma recusa interrompe o temporizador. A linha do gráfico registra até 60 amostras de temperatura da CPU, em ordem de coleta. O histórico termina quando a janela fecha.
+</details>
 
-Os botões **Diagnóstico**, **Quadros** e **Vídeo** leem informações do aparelho. Não mandam toques, não instalam nada e não gravam capturas. O nome do app na tela pode aparecer. Para ver o monitor com dados de exemplo, use `.venv/Scripts/python.exe monitor.py --demo`.
+<details>
+<summary><b>Monitor de Windows</b></summary>
 
-## Painel opcional para o Portal
+Dê dois cliques em `Monitor.cmd` depois de cadastrar o Portal. F5 atualiza. O gráfico guarda até 60 leituras de temperatura da CPU e some ao fechar a janela.
 
-O app funciona sozinho, sem PC e sem IA:
+O monitor só lê: não manda toques, não instala nada e não guarda capturas. O nome do app na tela pode aparecer. Para ver com dados de exemplo, use `.venv/Scripts/python.exe monitor.py --demo`.
 
-- Teste do controle no desenho do Portal, com calibração **provisória** dos analógicos.
-- Teste de vibração, gatilhos, movimento, toque na tela e som (atraso do fone e os dois lados). Toque e som ainda não foram conferidos num Portal.
-- Checagem antes de jogar: controles, bateria, calor, Wi-Fi com canal, espaço e tempo de tela.
-- Modo Filme: baixa o brilho e devolve os ajustes depois. A economia real ainda não foi medida.
-- Aviso de 80% de carga, hora de dormir, botão do Tailscale e gráfico da bateria de 24 horas.
+</details>
 
-Instale o APK Portal MCP no Android 13 ou posterior e abra uma nova sessão do Claude. O servidor detecta o painel ao iniciar o uso. O app mostra a categoria e a hora do último pedido, sem gravar o texto digitado ou capturas. A indicação “Permitido” descreve a permissão local e não garante conexão contínua nem sucesso do comando.
+<details>
+<summary><b>Usar fora de casa</b></summary>
 
-Toque em **Pausar acesso** para bloquear novos comandos e leituras desta versão. Para voltar, toque em **Liberar acesso** no próprio Portal. A pausa persiste ao fechar o app. Ela não cancela uma ação em curso, não impede a descoberta do aparelho e não controla outros clientes ADB ou sessões antigas. Sem o APK, o servidor funciona sozinho.
+Tenha o Tailscale com a conta aberta no Portal e no PC. Em casa, peça uma vez para ligar o Tailscale: o MCP anota o endereço em `tailscale.txt`, fora do Git. Fora de casa, `reconectar(via="tailscale")` usa esse endereço.
 
-Para compilar localmente, use PowerShell 7.4+, execute `./painel/montar.ps1 CAMINHO` e aponte para uma pasta com `jdk/<versão>/bin`, `bt/<versão>/` e `pl/<versão>/android.jar`. Usamos JDK 21, Build Tools 36 e API 35. Guarde a chave de teste gerada em `painel/saida` fora do Git. Para atualizar o APK, use a mesma chave.
+A depuração por Wi-Fi do Android desliga ao trocar de rede e volta com outra porta. Nesse caso, leia a porta na tela do Portal e use `reconectar(via="tailscale", porta=...)`. Este caminho ainda não foi testado com o PC fora da rede de casa.
 
-## Teste rápido do painel Android 0.3.1
+</details>
 
-1. Peça “Rode o diagnóstico do Portal”. Confira a versão do PC e do painel, a conexão e os recursos de controle.
-2. Abra “Treino de botões, analógicos e texto” no APK ou peça ao Claude para chamar `treino`.
-3. Peça “Escreva Olá, João! no campo de teste”. O recurso Unicode substitui a área de transferência do Portal. Não use senhas nem dados pessoais. Aceita uma linha de até 3072 bytes UTF-8 em campo EditText comum com foco, sem limpeza automática. Alguns apps recusam colagem.
-4. Experimente `controle(botoes=["L1", "X"], duracao_ms=350)`. A tela mostra os botões recebidos e o intervalo medido pelo app. O controle envia de um a quatro botões digitais por 20 a 2000 ms. Alguns jogos exigem um controle físico.
-5. Experimente `analogico(x=-40, y=70, duracao_ms=300, botoes=["L1", "X"])`. O eixo X vai da esquerda (−100) à direita (+100). Y vai de cima (−100) para baixo (+100). O movimento começa antes dos botões e o Android envia o centro depois de soltá-los. Os botões são opcionais. A duração aceita vai de 40 a 1500 ms. Para centralizar, use `analogico(x=0, y=0)`.
-6. Peça `snapshot(buscar="botoes")`. A busca ignora acentos e maiúsculas e preserva as referências da tela. Voltar encerra o treino.
+<details>
+<summary><b>Botões, toques e texto</b></summary>
 
-O painel Android é necessário para colar Unicode e abrir a tela de treino. A combinação de botões depende do suporte do Android, que você pode conferir em `diagnostico`. A verificação da tela antes de cada comando adiciona latência.
+- `app_esperado` leva o nome exato do pacote, que `apps` mostra. Se outro app estiver na frente, o comando é recusado. Em jogo, informe sempre: a resposta fica bem mais rápida.
+- `controle(botoes=["L1", "X"], duracao_ms=350)` segura de 1 a 4 botões por 20 a 2000 ms. Alguns jogos só aceitam controle físico.
+- `analogico(x=-40, y=70, duracao_ms=300)` move só o analógico esquerdo, de -100 a 100, e volta ao centro. Cima é Y negativo.
+- `sequencia` manda de 2 a 6 passos de botão num envio só, em app baixado.
+- `tap(texto="Continuar")` exige um único resultado visível e habilitado. `snapshot(buscar="continuar", aguardar_segundos=10)` espera o texto aparecer.
+- Texto com acento precisa do app instalado e substitui a área de transferência do Portal. Não use para senhas.
+- Se uma ação falhar no meio, olhe a tela antes de repetir.
 
-### Localizar sem repetir comandos
+</details>
 
-- `snapshot(buscar="continuar", aguardar_segundos=10)` aguarda o texto visível, sem repetir a ação anterior. A última leitura pode terminar depois do prazo.
-- `tap(texto="Continuar", app_esperado="org.exemplo.app")` exige um resultado visível, único e habilitado. Use o pacote real retornado por `apps`. A busca ignora acentos e maiúsculas.
-- `app_esperado` é opcional em `tap`, `swipe`, `type`, `key`, `controle` e `analogico`. Quando informado, o MCP recusa outro pacote no primeiro plano. Digitação, limpeza e envio exigem um campo comum em foco. Se a janela mudar durante a digitação, a sequência para. O que já foi enviado pode permanecer no campo.
+<details>
+<summary><b>Medir vídeo e quadros</b></summary>
 
-O toque por referência usa uma leitura nova para localizar e validar a ação. No treino por Wi-Fi, duas chamadas por versão deram média de 5,56 s na 0.3.1 e 3,20 s na 0.4.0. O resultado depende do aparelho e da tela.
+- `estado()` esconde IP e nome do Wi-Fi. Eles só aparecem com `estado(incluir_rede=True)`.
+- `video(segundos=25)` mede o recorte da camada de vídeo e a área que ela ocupa. Não confirma a resolução original do stream. App que desenha o vídeo na própria janela pode não aparecer.
+- `quadros(segundos=3)` estima os FPS e os intervalos entre quadros apresentados. Não mede a taxa do servidor nem o atraso do controle. Sem dados suficientes, ele não chuta.
+- Foto ou gravação de vídeo protegido pode sair preta.
 
-### Usar fora de casa
+</details>
 
-Com o Tailscale instalado e com a conta aberta no Portal e no PC, peça uma vez, em casa, para ligar o Tailscale. O MCP anota o endereço em `tailscale.txt`, fora do Git. Fora de casa, `reconectar(via="tailscale")` usa esse endereço. A Depuração por Wi-Fi do Android desliga ao trocar de rede e volta com outra porta: nesse caso, leia a porta na tela do Portal e use `reconectar(via="tailscale", porta=...)`.
+<details>
+<summary><b>Limites das travas</b></summary>
 
-### Como interpretar o treino
+- As travas procuram sinais de restauração e atualização na janela e nos textos em português e inglês. Podem barrar telas comuns e podem deixar passar avisos em outro idioma, desenhados como imagem ou que surgem depois da leitura.
+- No YouTube, Crunchyroll, Netflix e Prime Video os textos não contam, porque um título pode ter qualquer palavra. A janela continua sendo conferida.
+- `controle` e `analogico` com `app_esperado` de um app baixado conferem só a janela, sem ler os textos.
+- HOME, BACK, WAKEUP e SLEEP continuam disponíveis, menos durante a pausa.
+- A pausa do app não controla outros programas que usem ADB.
+- A janela de confirmação do Windows não impede um programa que controle a sua área de trabalho.
 
-O painel exibe X/Y e Z/RZ recebidos. O MCP envia apenas X/Y, correspondentes ao analógico esquerdo. O tempo no app mede o intervalo entre eventos, enquanto o tempo total da chamada inclui a verificação da tela. Em dois testes por versão no Wi-Fi, o botão A de 150 ms levou em média 5,69 s na 0.2.1 e 3,32 s na 0.3.1. Essas medições não garantem desempenho em jogos. O retorno ao centro pode demorar mais que o solicitado. Depois de falha ou desconexão, confira o estado antes de mandar outra ação.
+</details>
 
-### Estado e vídeo
+<details>
+<summary><b>Compilar o app e pastas do projeto</b></summary>
 
-`estado()` reúne as leituras em uma consulta e omite IP e nome do Wi-Fi. Use `estado(incluir_rede=True)` só se precisar compartilhar esses detalhes. O painel consulta a pausa em um canal local rápido e mantém compatibilidade com o canal anterior.
+No PowerShell 7.4 ou mais novo, rode `./painel/montar.ps1 CAMINHO`. O caminho é uma pasta com `jdk/<versão>/bin`, `bt/<versão>/` e `pl/<versão>/android.jar`. Usamos JDK 21, Build Tools 36 e API 35. Guarde fora do Git a chave criada em `painel/saida`: só ela atualiza o app já instalado.
 
-`video(segundos=25)` informa mudanças de tamanho, mínimo, máximo e número de leituras com uma única superfície identificada. Mede o recorte que a camada apresenta e a área que ocupa na tela. Não confirma a resolução original do stream. Superfícies simultâneas são separadas. Apps com TextureView podem não mostrar nenhuma.
+`android_pilot/` base adaptada · `portal_mcp/` parte do Portal · `painel/` app · `apk-teste/` app de treino de vídeo · `extras/` driver Turnip · `testes/` testes
 
-### Cadência dos quadros
+</details>
 
-`quadros(segundos=3)` compara as apresentações novas de uma camada durante 1 a 10 segundos. Prefere uma SurfaceView. A opção `janela=True` mede a janela do app, incluindo menus, cursor e animações. O valor em Hz indica a frequência de atualização da tela. Os FPS são estimados entre a primeira e a última apresentação nova. O intervalo p95 indica o tempo até o qual chegaram 95% dos intervalos entre quadros. Se não houver dados suficientes ou o histórico for sobrescrito, o MCP não estima a taxa.
+## Feito com ajuda de IA
 
-A leitura não mede a taxa original de um arquivo, a taxa do servidor de streaming ou a latência do controle. O Android pode não apresentar estatísticas úteis em certas camadas.
+Boa parte do código, as traduções e esta página foram feitas com ajuda do Claude, uma IA. O dono decide o que entra e testa num Portal de verdade. O fundo de ondas do app foi feito com o ChatGPT. Pode haver erro, então os relatos ajudam.
 
-## Limites da proteção na versão 1.0.0
+## Créditos e licença
 
-O MCP bloqueia toques, gestos, digitação e teclas de ação em todo o app Configurações do Android. Em outros apps, procura sinais de restauração e atualização na janela, nos identificadores e nos textos em português e inglês. Nos apps YouTube, Crunchyroll, Netflix e Prime Video, os textos não contam, porque títulos podem ter qualquer palavra; janela e identificadores continuam valendo. `controle` e `analogico` com `app_esperado` de um app baixado conferem só a janela em foco, sem ler os textos. A entrada também é recusada se a janela mudar durante a leitura ou se a verificação falhar. Sem app de destino, HOME, BACK, WAKEUP e SLEEP continuam disponíveis. A pausa do painel também bloqueia essas teclas.
+- O servidor é baseado no [android-mcp-server](https://github.com/minhalvp/android-mcp-server) (Apache-2.0).
+- Os comandos de calibração vêm do [dualshock-tools](https://github.com/dualshock-tools/dualshock-tools.github.io) (MIT).
+- O driver Turnip é do TheFloW, baseado no Mesa ([licença](extras/turnip/LICENSE-Mesa-MIT.txt)).
 
-A verificação acrescenta tempo a cada comando. Pode bloquear telas comuns e pode deixar passar avisos desenhados como imagem, em outros idiomas ou exibidos após a última leitura. Foi testada com ADB simulado. Acompanhe o uso e evite telas de manutenção. Instalar APKs, remover apps, reiniciar e ativar a depuração por Wi-Fi exigem confirmação no Windows em até 60 segundos. Sem janela ou sem resposta, o comando é recusado. A janela não impede automação por programas com controle da área de trabalho.
-
-O servidor não precisa de acesso à nuvem para falar com o Portal. O cliente de IA pode enviar ao modelo capturas, textos e resultados das ferramentas. Evite exibir dados pessoais durante o uso.
-
-## Como usar
-1. Cabo no PC e, no Portal, tocar em "USB Hub" ate aparecer "USB-C" (os controles param enquanto isso).
-2. Abrir uma sessao nova do Claude e pedir: "como esta o Portal?", "abre o YouTube no Portal", "qual a resolucao desse video?".
-3. No fim: "volta os controles do Portal".
-
-Sem cabo: com a "Depuracao por Wi-Fi" ligada no Portal, na mesma rede, o Claude conecta sozinho e os controles seguem funcionando.
-
-## O que faz
-| Assunto | Ferramentas |
-|---|---|
-| Controle | `controle`, `analogico`, `treino`, `diagnostico` |
-| Tela | `snapshot`, `screenshot`, `gravar_tela` (até 30 s), `tap`, `swipe`, `type`, `key` |
-| Jogos | `sequencia` (2 a 6 botões seguidos, em app baixado) |
-| Ajustes | `brilho`, `volume`, `tempo_de_tela`, `tailscale` |
-| Problemas | `pronto_para_jogar` (checagem única antes de jogar), `testar_rede` (atraso na rede da casa; `demorado=True` mede 30 s e conta os engasgos), `erros_recentes` (apps que fecharam) |
-| Apresentação | `quadros` (FPS da camada e intervalos de apresentação) |
-| Situação | `estado` (bateria, temperatura, espaco, Wi-Fi com canal, app), `bluetooth` (fone conectado e codec), `video` (medidas da camada de vídeo) |
-| Apps | `apps`, `abrir_app`, `fechar_app`, `instalar_apk`*, `desinstalar_app`* |
-| Arquivos | `ver_pasta`, `enviar_arquivo`, `buscar_arquivo` (so em /sdcard, nunca por cima de outro) |
-| Q-HEN | `usb_hub`, `desempenho` |
-| Conexao | `reconectar`, `ligar_depuracao_wifi`*, `reiniciar`* |
-
-\* So com o sim do dono.
-
-## Seguranca
-Projeto pessoal, sem garantia e sem ligacao com a Sony ou com o autor do Q-HEN.
-So roda comandos de uma lista fechada (`portal_mcp/guarda.py`). Gravar sistema, root e fastboot nao existem aqui.
-
-## Pastas
-`android_pilot/` base adaptada · `portal_mcp/` parte do Portal · `apk-teste/` app de treino de vídeo · `painel/` app auxiliar · `testes/`
-
-Derivado de [android-mcp-server](https://github.com/minhalvp/android-mcp-server), Apache-2.0. Mudancas em `NOTICE`.
+Este projeto usa a licença [Apache-2.0](LICENSE). Mudanças e avisos estão em [NOTICE](NOTICE).

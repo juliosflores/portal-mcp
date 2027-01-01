@@ -34,3 +34,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+extras/turnip contains an unmodified build of the Mesa Turnip driver, built and published by TheFloW at
+https://github.com/TheOfficialFloW/mesa. Mesa is mostly under the MIT license: see extras/turnip/LICENSE-Mesa-MIT.txt.

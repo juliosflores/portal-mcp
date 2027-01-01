@@ -1,61 +1,230 @@
-<img src="painel/arte/icone-pequeno.png" width="96" alt="">
+<img src="docs/imagens/banner.jpg" width="100%" alt="Drawing of a PlayStation Portal with the Portal MCP home screen: Ready to play, battery at 82%, Play, Movie and Save power modes, Wi-Fi, Tailscale, Sleep timer and Bluetooth.">
 
 # Portal MCP
 
-Let Claude operate a PlayStation Portal that **already runs Android (Q-HEN)**, and test the Portal's own controls with a small app.
+An app that tests and tunes a PlayStation Portal **already running Android (Q-HEN)**. An optional PC server also lets Claude operate the Portal for you.
 
-[Português](README.pt-BR.md) · **[⬇ Download](https://github.com/juliosflores/portal-mcp/releases/latest)** · [Changelog](CHANGELOG.md) · [Ideas and bugs](https://github.com/juliosflores/portal-mcp/issues/new/choose)
+**[⬇ Download](https://github.com/juliosflores/portal-mcp/releases/latest)** · [Português](README.pt-BR.md) · [Changelog](CHANGELOG.md) · [Ideas and bugs](https://github.com/juliosflores/portal-mcp/issues/new/choose)
 
-It does not install Android, unlock anything or touch system partitions. Personal project, no warranty, not affiliated with Sony or with the author of Q-HEN.
+It does not install Android, unlock anything or touch system partitions. Personal project, no warranty. Not affiliated with Sony or with the author of Q-HEN.
 
-## What you get
+<sub>The pictures on this page are drawings made from the app's own art and text, with sample numbers. They are not photos or screenshots.</sub>
 
-**The app, on the Portal.** Works without a PC and without AI.
-- Controller test on a drawing of the Portal: 16 buttons, sticks, triggers, hold time.
-- Stick circularity test, plus a **temporary** center and range calibration for replaced or drifting sticks. It never writes to the controller's permanent memory.
-- Rumble, adaptive trigger and motion sensor test.
-- Touchscreen dead-area test, and a sound test for headphone delay and left/right sides. New, not checked on a Portal yet.
-- "Ready to play" check: controls, battery, heat, Wi-Fi band and channel, storage, screen timeout.
-- Movie mode: dims the screen and puts your settings back afterwards, even after a restart. Real battery savings not measured yet.
-- Optional alert at 80% charge, sleep timer for videos, brightness modes, Tailscale switch, 24-hour battery chart.
-- No internet permission: the app itself sends nothing out.
-- Languages: English, Portuguese, Spanish, French, German, Japanese, Korean, Chinese, Vietnamese and Russian. Most were translated by AI, so corrections are welcome: see [`painel/TRADUZIR.txt`](painel/TRADUZIR.txt).
+## Install in 3 steps
 
-**The MCP server, on your PC.** 36 tools for Claude Code over ADB, by cable or Wi-Fi.
-- "Is my Portal ready to play?", "why does it stutter?", "open YouTube", "what resolution is this video?", "record the screen for 10 seconds", "send this file to the Portal".
-- A 30-second network test counts stutters and points out a poor Wi-Fi band or channel.
-- Tool replies are in Portuguese for now. Claude answers in your language.
+1. **Download** the ZIP from the [latest release](https://github.com/juliosflores/portal-mcp/releases/latest) and extract it to a folder that will stay put.
+2. **Double-click `Instalar.cmd`.** A window with buttons opens. If Google's ADB tool is missing, it asks before downloading it.
+3. **Plug in the Portal** and follow the window. It finds the Portal, asks for your OK and installs the app.
 
-## Install
+When you finish, tap "USB Hub" until it says "DualSense". The Portal's controls stop while it says "USB-C".
 
-**With Claude Code, on Windows**, paste this:
+**What you need first**
+
+- A PlayStation Portal that already runs Android with Q-HEN.
+- USB debugging turned on in the Portal, and a USB-C cable that carries data.
+- Windows 10 or 11.
+- Claude Code, only if you want the AI part. Tick that box in the installer.
+
+**Other ways**
+
+- **Just the app, no PC:** copy the APK from the release to the Portal and open it there. Android 13 or newer. SHA-256 hashes are in the release.
+- **Let Claude install it:** open Claude Code on Windows and paste this.
 
 > Read https://github.com/juliosflores/portal-mcp/blob/main/INSTALL.md and install Portal MCP for me.
 
-**Without Claude:** download the ZIP from the [latest release](https://github.com/juliosflores/portal-mcp/releases/latest), extract it to a permanent folder and double-click `Instalar.cmd`. A window with buttons gets what is missing, finds your Portal and installs the app.
+If Windows blocks `Instalar.cmd`, leave the protection on and use the APK. The full guide is in [INSTALL.md](INSTALL.md).
 
-**Just the app:** copy the APK from the same page to the Portal and open it there. Android 13 or newer. SHA-256 hashes are in the release.
+## What the app does
 
-You need Windows 10 or 11, Claude Code for the AI part, and a Portal already running Android with USB or Wi-Fi debugging on.
+It works without a PC and without AI. It has no internet permission, so the app itself sends nothing out.
+
+### Play
+
+<img src="docs/imagens/play.jpg" width="100%" alt="Drawing of the Play tab: a checklist with controls, battery, temperature, Wi-Fi, storage and screen time, next to brightness, volume and the test shortcuts.">
+
+- One checklist before a game: controls, battery and time left, heat, Wi-Fi, free storage and screen timeout. Most items open the place where you fix them.
+- Play and Save power modes set brightness and screen timeout in one tap.
+- Shortcuts to your installed apps on the Home tab.
+
+### Movie
+
+<img src="docs/imagens/movie.jpg" width="100%" alt="Drawing of the Movie mode window: brightness at 50%, Android Battery Saver, Bluetooth, Tailscale, and the Cancel and Turn on buttons.">
+
+- Sets the brightness you pick, starting at 50%, and keeps the screen on for up to 60 minutes without a touch.
+- Turn it off and your old brightness and timeout come back. It is built to restore them after a restart too.
+- Offers Android Battery Saver, turning Bluetooth off and pausing Tailscale. You decide each one.
+- How much battery it saves has **not been measured yet**.
+
+### Controls
+
+<img src="docs/imagens/controls.jpg" width="100%" alt="Drawing of the controller test: the cross button lit, R2 at 64%, the left stick tilted, and the circle drawn by each stick.">
+
+- **Buttons and sticks:** press something and it lights up on a drawing of the Portal. It counts 16 buttons and shows how long you held them.
+- **Other buttons:** shows the name and number Android gives them, including PS.
+- **Stick circle:** rotate each stick to see its average error, its shortest side and how far it rests from center.
+- **Wear over time:** keeps one result per day. After a week, it shows how the sticks used to be.
+- **Rumble:** light and strong.
+- **Adaptive triggers:** stiff, gun and pulsing. The effect is turned off at the end.
+- **Motion:** a level that follows the Portal as you tilt it.
+- **Temporary calibration:** sets the center and range of replaced or drifting sticks. It never writes to the controller's permanent memory. A restart should undo it, but that is not confirmed yet.
+- **Keyboard:** a text field to test typing.
+
+### Screen and sound
+
+- Brightness, volume and time until the screen turns off. On the tested Portal, Android ignored volume changes, so use the physical buttons.
+- Touch test: paint the whole grid with your finger. Squares that stay dark did not feel it.
+- Sound test: match a click with a flash to read the headphone delay in milliseconds. It also plays the left and right sides alone.
+
+### Battery and cable
+
+- Watts going in or out right now, the average, and a live chart.
+- Counts how many times the charger dropped while you move the cable.
+- 24-hour battery chart, and how much it loses per hour with the screen off.
+- Optional alert at 80%. It only warns you. Cutting the charge would need root.
+
+### Wi-Fi
+
+- Signal, band and channel.
+- Warns about weak signal and 2.4 GHz. If the channel is shared with radar, it suggests others to try when games stutter.
+
+### Bluetooth
+
+- Shows whether headphones are connected, and their name. One tap opens the Bluetooth settings.
+
+### More
+
+- **Sleep timer:** pauses the video or music after 30, 60 or 90 minutes.
+- **Hold back apps on wake:** optional and off by default. It is meant to stop game apps that launch every time the Portal wakes up.
+- **10 languages:** a button at the top switches between English, Portuguese, Spanish, French, German, Japanese, Korean, Chinese, Vietnamese and Russian, or follows the Portal.
+- **Report:** copies model, Android version, battery, Wi-Fi signal and controller details to paste when you ask for help. No serial number, account, network name or address.
+- **Tailscale:** turns the VPN you already have on or off.
+- **PC access:** see the latest requests, pause them, or allow them for one hour.
+
+## What the MCP server does
+
+It runs on your PC and gives Claude Code **39 tools** for the Portal, by cable, Wi-Fi or Tailscale. You just talk:
+
+| You say | What happens |
+|---|---|
+| "Is my Portal ready to play?" | Checks controls, battery, heat, Wi-Fi, storage and network. Says if the likely problem is the network or the Portal |
+| "The image stutters sometimes" | Measures the network for 30 seconds, counts the stutters and suggests a better band or channel |
+| "Why did that app close?" | Lists the last times it closed and why: memory, freeze, error or closed by you |
+| "Open YouTube" | Opens the app and checks that it is on screen |
+| "Pause the video" | Sends pause or skip without reading the screen |
+| "What resolution is this video?" | Measures the video layer on screen |
+| "Send this folder to the Portal" | Checks the free space, copies it and never overwrites a file |
+| "Back up my PPSSPP saves" | Copies the save folder to the PC with date and time |
+| "Record the screen for 10 seconds" | Saves an MP4 on the PC, without sound |
+| "Set the brightness to 40%" | Changes it and checks the result |
+| "Give me the controls back" | Switches USB Hub to DualSense |
+
+<details>
+<summary><b>All 39 tools</b></summary>
+
+| Area | Tools |
+|---|---|
+| Status | `estado`, `diagnostico`, `pronto_para_jogar`, `bluetooth` |
+| Problems | `testar_rede`, `erros_recentes`, `por_que_fechou` |
+| Video | `video`, `quadros`, `midia` |
+| Screen | `snapshot`, `screenshot`, `gravar_tela`, `tap`, `swipe`, `arrastar`, `type`, `key` |
+| Games | `controle`, `analogico`, `sequencia`, `treino` |
+| Settings | `brilho`, `volume`, `tempo_de_tela`, `tailscale` |
+| Apps | `apps`, `abrir_app`, `fechar_app`, `instalar_apk`*, `desinstalar_app`* |
+| Files | `ver_pasta`, `enviar_arquivo`, `buscar_arquivo` |
+| Q-HEN | `usb_hub`, `desempenho` |
+| Connection | `reconectar`, `ligar_depuracao_wifi`*, `reiniciar`* |
+
+\* Opens a dialog on your PC and waits for you.
+
+</details>
+
+Tool names and replies are in Portuguese for now. Claude answers in your language.
+
+**Without Claude:** `Monitor.cmd` opens a small window on Windows with status, temperature, a network check and recent errors.
+
+<details>
+<summary><b>Register the server by hand</b></summary>
+
+The installer does this for you. If Claude refused it, open PowerShell in the project folder and run:
+
+```powershell
+claude mcp add -s user portal -- "$PWD/.venv/Scripts/python.exe" "$PWD/iniciar.py"
+```
+
+Then start a new Claude Code session.
+
+</details>
+
+## Extra: Turnip driver for emulators
+
+A graphics driver made for the Portal's GPU. It can help emulators that accept a custom driver, such as PPSSPP.
+
+**[Download and steps](extras/turnip/README.md)**
+
+It was built and published by **TheFloW**, author of Q-HEN, in [TheOfficialFloW/mesa](https://github.com/TheOfficialFloW/mesa). This is an unmodified copy. We have **not tested it in a game**, and results vary. It does not change streaming, other apps or the system.
 
 ## Safety
 
-- Only commands on a fixed list run ([`portal_mcp/guarda.py`](portal_mcp/guarda.py)). Root, fastboot, flashing and partition writes are not there.
-- Android Settings and screens that look like reset or update are blocked for taps and keys.
-- Installing, uninstalling, rebooting and turning on Wi-Fi debugging open a dialog on your PC. No answer in 60 seconds means no.
-- The app has a pause button that stops this server from sending new requests.
-- Your AI client may send screenshots and screen text to the model. Keep private things off the screen.
+There is no public way to recover a bricked Portal. So the server has hard limits:
 
-These checks lower the risk; they do not remove it. There is no public way to recover a bricked Portal.
+| It never | Why |
+|---|---|
+| Roots, flashes, uses fastboot or writes to partitions | One mistake there can kill the Portal |
+| Runs free commands | Only a [fixed list](portal_mcp/guarda.py) passes. Anything new is refused |
+| Taps inside Android Settings | A wrong tap there could change or erase something important |
+| Disables system packages | At least two owners got [stuck at the logo](INSTALL.md#a-package-you-should-never-disable) that way |
+| Installs, uninstalls, restarts or turns on Wi-Fi debugging by itself | A dialog opens on your PC. No answer in 60 seconds means no |
+| Saves the stick calibration in the controller | A bad value would be permanent |
+
+In other apps, it also refuses to tap on screens that look like a reset or an update.
+
+You can pause the PC's access from the app at any time. An action already running will still finish.
+
+Your AI client may send screenshots and screen text to the model. Keep private things off the screen.
+
+These checks lower the risk. They do not remove it.
 
 ## Tested, and not tested
 
-Used on one Portal (Q-HEN, Android 15). Checked there: controller test, calibration, rumble and triggers, network test, screen recording, file transfer, Tailscale.
-In that unit, average circularity error went from 15% to 6% (left) and from 9% to 5% (right) after calibration.
-Not checked yet: whether a restart undoes the calibration, button input inside a real game, Bluetooth headphones, and the installer with a Portal that was never registered. The full list is in [`docs/PENDENCIAS.md`](docs/PENDENCIAS.md).
+Everything was tried on **one** Portal, with Q-HEN and Android 15.
 
-If you try it on another Portal, [tell me what happened](https://github.com/juliosflores/portal-mcp/issues/new/choose), good or bad.
+**Checked on the Portal**
 
-## Credits
+- The app's home screen and the controller test. 12 of the 16 buttons responded. Create, Options, L3 and R3 still need a check.
+- Stick calibration. Average circle error went from 15% to 6% on the left and from 9% to 5% on the right.
+- The three trigger effects, the keyboard test and turning on Movie mode.
+- The server by cable and Wi-Fi: status, ready-to-play check, why an app closed, taps, typing, single files, installing apps, USB Hub, Tailscale, brightness and screen timeout.
 
-Based on [android-mcp-server](https://github.com/minhalvp/android-mcp-server) (Apache-2.0); changes are in [`NOTICE`](NOTICE). Calibration commands come from [dualshock-tools](https://github.com/dualshock-tools/dualshock-tools.github.io) (MIT).
+**Not checked yet**
+
+- Whether a restart undoes the calibration, or restores your settings if Movie mode was on.
+- Battery savings in Movie mode.
+- The redesigned screens of 1.0.0 as a whole. Some text may be cut off.
+- Language button, battery and cable screen, touch test, 80% alert, stick history and the option that stops apps on wake.
+- Anything with Bluetooth headphones, including the sound test.
+- Button presses sent by Claude inside a real game, and restarting through Claude.
+- Pause and skip (`midia`), dragging (`arrastar`), sending whole folders and dated save backups.
+- The Turnip driver in a game.
+- The installer with a Portal that was never registered, and on a PC that never had Python.
+
+The full lists are in [docs/PENDENCIAS.md](docs/PENDENCIAS.md) and [docs/PEDIDOS.md](docs/PEDIDOS.md), in Portuguese.
+
+## Ideas and problems
+
+Tried it on another Portal? [Tell me what happened](https://github.com/juliosflores/portal-mcp/issues/new/choose), good or bad. There is one form for ideas and one for problems. Any language is fine.
+
+For a problem, open Activity in the app, tap **Copy report** and paste it. Do not post serial numbers, IP addresses or pictures that show accounts.
+
+To fix a translation, see [painel/TRADUZIR.txt](painel/TRADUZIR.txt).
+
+## Made with help from AI
+
+Much of the code, the translations and this page were made with help from Claude, an AI. The owner decides what goes in and tries it on a real Portal. The app's wave background was made with ChatGPT. Mistakes are possible, so reports help.
+
+## Credits and license
+
+- The server is based on [android-mcp-server](https://github.com/minhalvp/android-mcp-server) (Apache-2.0).
+- The calibration commands come from [dualshock-tools](https://github.com/dualshock-tools/dualshock-tools.github.io) (MIT).
+- The Turnip driver is by TheFloW, based on Mesa ([license](extras/turnip/LICENSE-Mesa-MIT.txt)).
+
+This project uses the [Apache-2.0 license](LICENSE). Changes and notices are in [NOTICE](NOTICE).
