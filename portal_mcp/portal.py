@@ -136,8 +136,11 @@ class Portal(AdbDevice):
             return False
 
     def enderecos_wifi(self) -> list[str]:
-        """Onde o Portal anuncia a depuracao sem fio agora (a porta muda a cada vez)."""
-        padrao = rf"^adb-{re.escape(self.serie)}\S*\s+_adb-tls-connect\._tcp\.?\s+(\d+\.\d+\.\d+\.\d+:\d+)\s*$"
+        """Onde o Portal anuncia a depuracao sem fio agora (a porta muda a cada vez).
+
+        Ao trocar de rede o Android anuncia de novo com " (2)" no nome, e o anuncio velho ainda fica na lista.
+        """
+        padrao = rf"^adb-{re.escape(self.serie)}\S*(?: \(\d+\))?\s+_adb-tls-connect\._tcp\.?\s+(\d+\.\d+\.\d+\.\d+:\d+)\s*$"
         return re.findall(padrao, self._adb_geral("mdns", "services"), re.M)
 
     def conectar_wifi(self) -> str:

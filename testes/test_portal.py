@@ -157,6 +157,11 @@ class TestConexao:
         assert p.connect()[1] == "192.168.0.18:40123"
         assert p.conexao() == "Wi-Fi"
 
+    def test_troca_de_rede_anuncia_com_numero_no_nome(self, adb):
+        novo = "adb-abcd1234-AbCdEf (2)\t_adb-tls-connect._tcp\t192.168.0.18:35495\n"
+        adb.aparelhos, adb.mdns = [], MDNS.replace("adb-abcd", novo + "adb-abcd", 1)
+        assert Portal().enderecos_wifi() == ["192.168.0.18:35495", "192.168.0.18:40123"]
+
     def test_ignora_anuncio_de_outro_aparelho(self, adb):
         adb.aparelhos, adb.mdns = [], MDNS.replace("abcd1234", "outro")
         with pytest.raises(DeviceError):
