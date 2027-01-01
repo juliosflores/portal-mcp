@@ -1,9 +1,12 @@
 # Pendencias
 
-- [ ] Instalar o APK 0.5.0 no Portal (sim do dono) e olhar: letras, foco pelo controle, brilho, hora de dormir, Tailscale,
-      botao nos ajustes rapidos. Depois publicar o APK na release.
+- [x] APK 0.6.0 instalado; tela inicial e teste do controle conferidos no Portal.
+- [ ] No APK 0.6.0, ver as abas Jogar e Atividade (o MCP nao toca na tela principal) e tocar com a mao: L1/R1, foco, modos,
+      brilho, hora de dormir, Tailscale e botao nos ajustes rapidos.
+- [ ] Apertar os botoes fisicos no teste do controle, com o USB Hub em DualSense (em USB-C eles ficam parados).
+- [ ] Ver se o grafico da bateria continua depois de reiniciar o Portal.
 - [ ] Volume: pelo adb fica preso. Ver com o dono se os botoes fisicos e a barra do app mudam.
-- [ ] `sequencia` num jogo de verdade.
+- [ ] `sequencia` num jogo de verdade (na tela de treino ja foi).
 - [ ] `reconectar(via="tailscale")` com o PC fora da rede de casa.
 
 - [ ] Conferir no Portal o `reiniciar`. Ate aqui so com adb de mentira; o dono tem que estar por perto.

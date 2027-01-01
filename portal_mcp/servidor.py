@@ -360,6 +360,73 @@ def criar(portal: Portal) -> MCPServer:
         return "\n".join(linhas)
 
     @ferramenta(LE)
+    def pronto_para_jogar() -> str:
+        """Portal: uma checagem so antes de jogar: controles, bateria, calor, Wi-Fi, espaco, tempo de tela e rede. So le, nao muda nada."""
+        partes = [t.strip() for t in portal.shell(guarda.ESTADO).split(guarda.SEPARADOR)]
+        if len(partes) != len(guarda.CONSULTAS):
+            raise DeviceError("Resposta de estado incompleta.")
+        bat, term, disco, rede, _, _, usb, _ = partes
+
+        def controles() -> str:
+            if usb not in ("0", "1"):
+                raise ValueError("modo do USB Hub")
+            return "controles parados; o dono toca em USB Hub ate DualSense" if usb == "1" else ""
+
+        def bateria() -> str:
+            b = leitura.bateria(bat)
+            fraca = int(b["nivel"]) < 20 and b["situacao"] not in ("carregando", "cheia")
+            return f"bateria em {b['nivel']}%, sem carregar" if fraca else ""
+
+        def calor() -> str:
+            t = leitura.temperaturas(term)
+            if not t:
+                raise ValueError("temperatura")
+            return f"quente: {max(t.values())} C" if max(t.values()) >= 80 else ""
+
+        def espaco() -> str:
+            livre = leitura.espaco(disco)["livre_gb"]
+            return f"so {livre} GB livres" if livre < 1 else ""
+
+        def wifi() -> str:
+            w = leitura.wifi(rede)
+            if not w:
+                return "sem Wi-Fi"
+            if w["sinal_dbm"] < -70:
+                return f"Wi-Fi fraco ({w['sinal_dbm']} dBm)"
+            return "" if w["faixa"].startswith("5") else f"Wi-Fi em {w['faixa']}; 5 GHz e melhor para streaming"
+
+        def tela() -> str:
+            minutos = int(portal.shell("settings get system screen_off_timeout").strip()) // 60000
+            return f"a tela apaga em {minutos} min" if minutos < 5 else ""
+
+        def caminho() -> str:
+            r = testar_rede()
+            return "" if "Bom para streaming" in r else r.replace("\n", " ")
+
+        avisos, falhas = [], []
+        for nome, ver in [
+            ("controles", controles),
+            ("bateria", bateria),
+            ("temperatura", calor),
+            ("espaco", espaco),
+            ("Wi-Fi", wifi),
+            ("tempo de tela", tela),
+            ("rede", caminho),
+        ]:
+            try:
+                if aviso := ver():
+                    avisos.append(aviso)
+            except (ValueError, DeviceError, ToolError) as erro:
+                # Pausa do dono e queda da conexao param tudo; testar_rede chega embrulhado em ToolError.
+                if portal.serial is None or isinstance(erro, guarda.Bloqueado) or isinstance(erro.__cause__, guarda.Bloqueado):
+                    raise
+                falhas.append(nome)
+        linhas = ["Ver antes de jogar:", *(f"- {a}" for a in avisos)] if avisos else []
+        if falhas:
+            linhas.append(f"Nao consegui conferir: {', '.join(falhas)}.")
+        return "\n".join(linhas) or "Pronto para jogar"
+
+    @ferramenta(LE)
     def erros_recentes() -> str:
         """Portal: apps que fecharam com erro desde que ele ligou. Mostra hora, app e tipo, sem o conteudo da mensagem."""
         achados = leitura.erros(portal.shell(guarda.ERROS))

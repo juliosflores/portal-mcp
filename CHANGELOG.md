@@ -1,5 +1,16 @@
 # Mudancas
 
+## 0.7.0
+- `pronto_para_jogar`: uma checagem só de controles, bateria, calor, Wi-Fi, espaço, tempo de tela e rede. Conferida no Portal.
+- Monitor do Windows com os botões Rede, Erros e Jogar.
+- APK 0.6.0 refeito: ícone, fundo e ícones novos, abas Início, Jogar, Controle e Atividade (L1 e R1 trocam), modos Jogar,
+  Filme e Economizar, checagem antes de jogar e gráfico da bateria de 24 horas, anotada a cada 15 minutos.
+- Teste do controle com o Portal desenhado: o botão aparece apertado, o gatilho enche, o analógico inclina e um mostrador
+  indica a posição. Conta quantos dos 16 botões já responderam. Conferido no Portal com L1 + A + B + baixo e o analógico esquerdo.
+- O app não consegue ler o modo do USB Hub neste Android; a checagem pede para apertar um botão.
+- Abas Jogar e Atividade ainda não conferidas no aparelho.
+- `sequencia` conferida na tela de treino: seis botões em 1,7 s, na ordem.
+
 ## 0.6.1
 - Mensagem de erro do ADB não mostra mais o IP nem o número de série.
 - `testar_rede` separa queda da conexão de "o roteador não respondeu". Mudar o volume aparece como "Sistema" no painel.

@@ -11,91 +11,86 @@ public final class Treino extends Activity {
     private final LinkedHashSet<Integer> pressionados = new LinkedHashSet<>();
     private long inicio;
     private String grupo;
-    private TextView resultado, anterior, leitura;
-    private Eixos eixo;
+    private TextView resultado, anterior, leitura, folga, dica;
+    private Console console;
+    private final Eixos eixo = new Eixos();
+    private final Runnable parado = this::verFolga;
     private int total;
     private Visual v;
     private int dp(int n) { return v.dp(n); }
 
-    private TextView linha(LinearLayout raiz, String valor, int tamanho, int cor) {
-        TextView texto = new TextView(this);
-        texto.setText(valor);
-        texto.setTextSize(tamanho);
-        texto.setTextColor(cor);
-        texto.setPadding(0, dp(5), 0, dp(5));
-        raiz.addView(texto);
-        return texto;
-    }
-    private LinearLayout coluna(LinearLayout pai) {
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setGravity(Gravity.CENTER_VERTICAL);
-        layout.setPadding(dp(22), dp(16), dp(22), dp(16));
-        layout.setBackground(v.cartao());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,-1,1);
-        lp.setMargins(dp(6),dp(8),dp(6),dp(8));
-        pai.addView(layout,lp);
-        return layout;
-    }
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         v = new Visual(this);
         LinearLayout corpo = v.pagina();
-        corpo.setGravity(Gravity.CENTER_VERTICAL);
-        linha(corpo, "Portal MCP", 14, Visual.VERDE);
-        linha(corpo, "Teste de controle", 28, Visual.CLARO).setTypeface(Typeface.DEFAULT_BOLD);
-        LinearLayout lado = new LinearLayout(this);
-        corpo.addView(lado, new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout a=coluna(lado), d=coluna(lado);
-        linha(a, "Botões", 13, Visual.CINZA);
-        resultado = linha(a, "Aguardando o controle", 20, Visual.VERDE);
-        anterior = linha(a, "Nenhuma combinação anterior", 14, Visual.CINZA);
-        linha(a, "Texto", 13, Visual.CINZA);
+        LinearLayout topo = v.caixa(false);
+        topo.setGravity(Gravity.CENTER_VERTICAL);
+        corpo.addView(topo);
+        v.icone(topo, R.drawable.i_controle, Visual.CLARO, 30);
+        TextView titulo = v.texto(topo, "Controle", 26, Visual.CLARO, false);
+        titulo.setPadding(dp(12), 0, 0, 0);
+        dica = v.texto(topo, "Para sair, use o voltar da tela", 15, Visual.CINZA, false);
+        dica.setGravity(Gravity.END);
+        topo.addView(new Space(this), 2, new LinearLayout.LayoutParams(0, 1, 1));
+
+        // O texto fica no vidro do Portal desenhado.
+        FrameLayout palco = new FrameLayout(this);
+        corpo.addView(palco, new LinearLayout.LayoutParams(-1, 0, 1));
+        console = new Console(this);
+        palco.addView(console, new FrameLayout.LayoutParams(-1, -1));
+        palco.setMinimumHeight(dp(300));
+        LinearLayout vidro = v.caixa(true);
+        vidro.setGravity(Gravity.CENTER);
+        palco.addView(vidro, new FrameLayout.LayoutParams(-2, -2));
+        resultado = centro(vidro, "Aperte um botão", 30, Visual.CLARO);
+        anterior = centro(vidro, "Ele aparece apertado no desenho", 15, Visual.CINZA);
+        leitura = centro(vidro, "Mova um analógico para começar", 15, Visual.AZUL);
+        folga = centro(vidro, "", 15, Visual.CINZA);
+        console.addOnLayoutChangeListener((w, l, t, r, f, a1, a2, a3, a4) -> {
+            int[] q = console.vidro();
+            FrameLayout.LayoutParams ja = (FrameLayout.LayoutParams) vidro.getLayoutParams();
+            // Sem isto cada medida pediria outra, sem fim.
+            if (ja.width == q[2] - q[0] && ja.height == q[3] - q[1] && ja.leftMargin == q[0] && ja.topMargin == q[1]) return;
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(q[2] - q[0], q[3] - q[1]);
+            lp.leftMargin = q[0];
+            lp.topMargin = q[1];
+            vidro.post(() -> vidro.setLayoutParams(lp));
+        });
         EditText campo = new EditText(this);
         campo.setSingleLine(true);
-        campo.setHint("Digite ou cole uma frase");
-        campo.setTextSize(18);
+        campo.setHint("Teste de texto: digite ou cole uma frase");
+        campo.setHintTextColor(0xff7f8a9c);
+        campo.setTextColor(Visual.CLARO);
+        campo.setTextSize(16);
+        campo.setBackground(v.cartao());
+        campo.setPadding(dp(18), dp(10), dp(18), dp(10));
         campo.setShowSoftInputOnFocus(false);
         campo.setSaveEnabled(false);
         campo.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        a.addView(campo, new LinearLayout.LayoutParams(-1, dp(58)));
+        corpo.addView(campo, new LinearLayout.LayoutParams(-1, -2));
         campo.requestFocus();
-        linha(d, "Analógicos esquerdo e direito", 13, Visual.CINZA);
-        eixo = new Eixos();
-        d.addView(eixo, new LinearLayout.LayoutParams(-1,dp(135)));
-        leitura = linha(d, "Mova um analógico para começar", 16, Visual.VERDE);
-        linha(corpo, "Voltar encerra o treino. A duração é medida no app. O texto não é salvo.", 14, Visual.CINZA);
     }
-    private final class Eixos extends View {
-        final Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float x,y,z,rz,hatX,hatY;
+    private TextView centro(LinearLayout pai, String valor, int tamanho, int cor) {
+        TextView t = v.texto(pai, valor, tamanho, cor, false);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(3), 0, dp(3));
+        return t;
+    }
+
+    private final class Eixos {
+        float hatX, hatY;
         String ultimo = "";
         long desde;
         int dispositivo = -1;
-        Eixos() { super(Treino.this); }
-        void desenhar(Canvas c,float cx,float cy,float r,float u,float v) {
-            tinta.setStyle(Paint.Style.STROKE);
-            tinta.setStrokeWidth(dp(2));
-            tinta.setColor(0xff41607f);
-            c.drawCircle(cx,cy,r,tinta);
-            c.drawLine(cx-r,cy,cx+r,cy,tinta);
-            c.drawLine(cx,cy-r,cx,cy+r,tinta);
-            tinta.setStyle(Paint.Style.FILL);
-            tinta.setColor(Visual.VERDE);
-            c.drawCircle(cx+r*u,cy+r*v,dp(8),tinta);
-        }
-        @Override protected void onDraw(Canvas c) {
-            float r=Math.min(getHeight()/2f,getWidth()/4f)-dp(10);
-            desenhar(c,getWidth()/4f,getHeight()/2f,r,x,y);
-            desenhar(c,3*getWidth()/4f,getHeight()/2f,r,z,rz);
-        }
         void mover(MotionEvent e) {
             if (dispositivo != e.getDeviceId()) {
                 desde = 0;
                 dispositivo = e.getDeviceId();
             }
-            x=e.getAxisValue(MotionEvent.AXIS_X); y=e.getAxisValue(MotionEvent.AXIS_Y);
-            z=e.getAxisValue(MotionEvent.AXIS_Z); rz=e.getAxisValue(MotionEvent.AXIS_RZ);
+            float x=e.getAxisValue(MotionEvent.AXIS_X), y=e.getAxisValue(MotionEvent.AXIS_Y);
+            float z=e.getAxisValue(MotionEvent.AXIS_Z), rz=e.getAxisValue(MotionEvent.AXIS_RZ);
+            console.ler(e);
+            contar();
             float h=e.getAxisValue(MotionEvent.AXIS_HAT_X), v2=e.getAxisValue(MotionEvent.AXIS_HAT_Y);
             // So quando muda: o analogico nao pode soltar um direcional que veio como tecla.
             if (h!=hatX) direcional(hatX=h,KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT);
@@ -103,17 +98,28 @@ public final class Treino extends Activity {
             long agora=e.getEventTime();
             if (Math.max(Math.max(Math.abs(x),Math.abs(y)),Math.max(Math.abs(z),Math.abs(rz))) > 0.015f) {
                 if (desde==0) desde=agora;
-                ultimo=String.format(Locale.ROOT,"X %+.2f   Y %+.2f   Z %+.2f   RZ %+.2f",x,y,z,rz);
+                ultimo=String.format(Locale.ROOT,"X %+.2f   Y %+.2f\nZ %+.2f   RZ %+.2f",x,y,z,rz);
                 leitura.setText(ultimo);
             } else if (desde!=0) {
                 leitura.setText(ultimo+"\nCentro  ·  "+(agora-desde)+" ms");
                 desde=0;
             }
-            invalidate();
+            console.removeCallbacks(parado);
+            console.postDelayed(parado,1500);
+            console.invalidate();
         }
     }
+    // Solto, o analogico tem que voltar ao zero. Parado perto do centro por 1,5 s e sinal de que esta puxando.
+    private void verFolga() {
+        float e=Math.max(Math.abs(console.x),Math.abs(console.y)), d=Math.max(Math.abs(console.z),Math.abs(console.rz));
+        String s=puxa(e)?"Esquerdo parado em "+Math.round(e*100)+"%":"";
+        if (puxa(d)) s+=(s.isEmpty()?"Direito":" e direito")+" parado em "+Math.round(d*100)+"%";
+        folga.setText(s.isEmpty()?"":s+". Se você soltou, ele está puxando.");
+        folga.setTextColor(Visual.AMBAR);
+    }
+    private static boolean puxa(float n) { return n>0.06f && n<0.35f; }
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
-        if (eixo!=null && e.isFromSource(InputDevice.SOURCE_JOYSTICK) && e.getActionMasked()==MotionEvent.ACTION_MOVE) {
+        if (console!=null && e.isFromSource(InputDevice.SOURCE_JOYSTICK) && e.getActionMasked()==MotionEvent.ACTION_MOVE) {
             eixo.mover(e);
             return true;
         }
@@ -122,6 +128,8 @@ public final class Treino extends Activity {
     @Override protected void onPause() {
         pressionados.clear();
         eixo.desde=0;
+        console.soltarTudo();
+        console.removeCallbacks(parado);
         super.onPause();
     }
     // No Portal o direcional chega como eixo, nao como tecla.
@@ -139,11 +147,18 @@ public final class Treino extends Activity {
         String nome = KeyEvent.keyCodeToString(codigo).replace("KEYCODE_","").replace("BUTTON_","").replace("DPAD_","");
         grupo = pressionados.size() == 1 ? nome : grupo + " + " + nome;
         resultado.setText(grupo);
+        console.apertar(codigo);
+        contar();
+    }
+    private void contar() {
+        int n = console.testados.size(), de = Console.BOTOES.length;
+        if (n > 0) dica.setText(n < de ? n + " de " + de + " botões responderam" : "Os " + de + " botões responderam");
     }
     private void soltar(int codigo) {
+        console.soltar(codigo);
         if (!pressionados.remove(codigo) || !pressionados.isEmpty()) return;
         total++;
-        resultado.setText(grupo + "  ·  " + (SystemClock.uptimeMillis() - inicio) + " ms");
+        resultado.setText(grupo + " · " + (SystemClock.uptimeMillis() - inicio) + " ms");
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int codigo = e.getKeyCode();

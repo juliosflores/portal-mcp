@@ -11,7 +11,15 @@ pytest_plugins = ["testes.test_portal"]
 
 
 def test_monitor_apenas_leitura():
-    assert monitor.CONSULTAS == {"estado": {}, "diagnostico": {}, "video": {"segundos": 5}, "quadros": {"segundos": 3}}
+    assert monitor.CONSULTAS == {
+        "estado": {},
+        "diagnostico": {},
+        "video": {"segundos": 5},
+        "quadros": {"segundos": 3},
+        "testar_rede": {},
+        "erros_recentes": {},
+        "pronto_para_jogar": {},
+    }
     assert monitor.CONSULTAS.keys() == monitor.DEMO.keys()
 
 

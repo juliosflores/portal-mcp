@@ -9,8 +9,9 @@ import android.widget.*;
 
 /** Cores, caixas e textos usados nas duas telas. O contorno claro mostra o foco para quem navega pelo controle. */
 final class Visual {
-    static final int FUNDO=0xff091424, CARTAO=0xd9142840, CARTAO_ATIVO=0xe6174a55, VERDE=0xff55e3cb, AMBAR=0xffffc36d,
-        CLARO=0xfff4f9ff, CINZA=0xffb3c8df, BORDA=0x3355e3cb;
+    // Branco, preto fosco e o azul da luz do controle, como o proprio Portal.
+    static final int FUNDO=0xff05070c, CARTAO=0xd9141923, CARTAO_ATIVO=0xe60b3d86, AZUL=0xff4da3ff, AMBAR=0xffffc36d,
+        CLARO=0xffffffff, CINZA=0xffb4bfd0, BORDA=0x26ffffff;
     final Activity tela;
     Visual(Activity a){tela=a;}
 
@@ -24,7 +25,12 @@ final class Visual {
         StateListDrawable s=new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_focused},forma(cor,CLARO,3,raio));
         s.addState(new int[]{},forma(cor,BORDA,1,raio));
-        return new RippleDrawable(ColorStateList.valueOf(0x4455e3cb),s,null);
+        return new RippleDrawable(ColorStateList.valueOf(0x554da3ff),s,null);
+    }
+    /** Quem esta em foco cresce um pouco, como nos menus de console. */
+    void destaque(View alvo){
+        alvo.setFocusable(true); alvo.setClickable(true);
+        alvo.setOnFocusChangeListener((x,foco) -> x.animate().scaleX(foco?1.03f:1).scaleY(foco?1.03f:1).setDuration(120).start());
     }
     LinearLayout caixa(boolean vertical){
         LinearLayout l=new LinearLayout(tela);

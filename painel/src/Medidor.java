@@ -1,0 +1,201 @@
+package org.portalmcp.painel;
+
+import android.content.Context;
+import android.graphics.*;
+import android.view.*;
+import java.util.*;
+
+/** O Portal com a bateria acesa na tela dele. Tambem reage aos botoes. */
+final class Medidor extends Console {
+    private int nivel=-1; private boolean fonte;
+    Medidor(Context c){super(c);}
+    void mostrar(int n,boolean f){if(n==nivel&&f==fonte)return;nivel=n;fonte=f;setContentDescription("Bateria em "+n+"%"+(f?", carregando":""));invalidate();}
+    @Override void vidro(Canvas c){
+        if(nivel<0)return;
+        t.setStyle(Paint.Style.FILL); t.setColor(Color.WHITE); t.setTextAlign(Paint.Align.CENTER);
+        t.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL)); t.setTextSize(17*u); c.drawText(nivel+"%",cx,cy+2*u,t);
+        t.setTypeface(Typeface.DEFAULT); t.setColor(Visual.CINZA); t.setTextSize(5*u); c.drawText(fonte?"carregando":"bateria",cx,cy+8.4f*u,t);
+        t.setColor(0x33ffffff); q.set(cx-28*u,cy+11.5f*u,cx+28*u,cy+13.3f*u); c.drawRoundRect(q,u,u,t);
+        t.setColor(nivel<20&&!fonte?Visual.AMBAR:Visual.AZUL); q.right=q.left+56*u*nivel/100f; c.drawRoundRect(q,u,u,t);
+    }
+}
+
+/** Linha da bateria nas ultimas 24 horas. */
+final class Grafico extends View {
+    private final Paint t=new Paint(Paint.ANTI_ALIAS_FLAG); private final float dp; private List<long[]> dados=new ArrayList<>();
+    Grafico(Context c){super(c);dp=getResources().getDisplayMetrics().density;}
+    void mostrar(List<long[]> d){
+        dados=d; setContentDescription(d.size()<2?"Grafico da bateria ainda sem dados":"Grafico da bateria, de "+d.get(0)[1]+"% a "+d.get(d.size()-1)[1]+"%"); invalidate();
+    }
+    @Override protected void onDraw(Canvas c){
+        float e=44*dp,w=getWidth()-e-8*dp,h=getHeight()-28*dp,topo=8*dp; long agora=System.currentTimeMillis()/60_000;
+        t.setTypeface(Typeface.DEFAULT); t.setTextSize(13*getResources().getDisplayMetrics().scaledDensity);
+        for(int n=0;n<=100;n+=50){
+            float y=topo+(h-topo)*(1-n/100f);
+            t.setStyle(Paint.Style.FILL); t.setColor(Visual.CINZA); t.setTextAlign(Paint.Align.RIGHT); c.drawText(n+"%",e-8*dp,y+5*dp,t);
+            t.setColor(0x1fffffff); c.drawRect(e,y,e+w,y+dp,t);
+        }
+        t.setColor(Visual.CINZA); t.setTextAlign(Paint.Align.LEFT); c.drawText("24 h atrás",e,getHeight()-4*dp,t);
+        t.setTextAlign(Paint.Align.RIGHT); c.drawText("agora",e+w,getHeight()-4*dp,t);
+        if(dados.size()<2){t.setTextAlign(Paint.Align.CENTER); c.drawText("O desenho aparece depois de alguns minutos de uso",e+w/2,topo+(h-topo)*.45f,t); return;}
+        t.setStrokeCap(Paint.Cap.ROUND); t.setStrokeWidth(3*dp);
+        for(int i=1;i<dados.size();i++){
+            long[] a=dados.get(i-1),b=dados.get(i);
+            if(b[0]-a[0]>90)continue; // Portal desligado: deixa o buraco em vez de inventar uma linha
+            t.setColor(b[2]==1?0xff8fc7ff:Visual.AZUL);
+            c.drawLine(e+w*(1-(agora-a[0])/1440f),topo+(h-topo)*(1-a[1]/100f),e+w*(1-(agora-b[0])/1440f),topo+(h-topo)*(1-b[1]/100f),t);
+        }
+        long[] u=dados.get(dados.size()-1); t.setColor(Visual.CLARO);
+        c.drawCircle(e+w*(1-(agora-u[0])/1440f),topo+(h-topo)*(1-u[1]/100f),4*dp,t);
+    }
+}
+
+/** O Portal desenhado (arte/portal.html). Botoes afundam e soltam uma onda, gatilhos enchem e analogicos inclinam. */
+class Console extends View {
+    static final int[] BOTOES={android.view.KeyEvent.KEYCODE_BUTTON_A,android.view.KeyEvent.KEYCODE_BUTTON_B,android.view.KeyEvent.KEYCODE_BUTTON_X,android.view.KeyEvent.KEYCODE_BUTTON_Y,android.view.KeyEvent.KEYCODE_BUTTON_L1,android.view.KeyEvent.KEYCODE_BUTTON_R1,android.view.KeyEvent.KEYCODE_BUTTON_L2,android.view.KeyEvent.KEYCODE_BUTTON_R2,android.view.KeyEvent.KEYCODE_BUTTON_SELECT,android.view.KeyEvent.KEYCODE_BUTTON_START,android.view.KeyEvent.KEYCODE_BUTTON_THUMBL,android.view.KeyEvent.KEYCODE_BUTTON_THUMBR,android.view.KeyEvent.KEYCODE_DPAD_UP,android.view.KeyEvent.KEYCODE_DPAD_DOWN,android.view.KeyEvent.KEYCODE_DPAD_LEFT,android.view.KeyEvent.KEYCODE_DPAD_RIGHT};
+    private static final int RASTRO=26;
+    final Paint t=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG); final RectF q=new RectF(); private final Path p=new Path();
+    private final Bitmap base, tampa;
+    final Set<Integer> acesos=new HashSet<>(), testados=new HashSet<>(); float x,y,z,rz,l2,r2;
+    private final Map<Integer,Float> forcas=new HashMap<>(); private final Map<Integer,Long> ondas=new HashMap<>();
+    private final float[] eixo=new float[4]; private final float[][] rastro=new float[2][RASTRO*2]; private int ponta, sobra;
+    float u,cx,cy;
+    Console(Context c){
+        super(c); setContentDescription("Desenho do controle do Portal");
+        base=BitmapFactory.decodeResource(getResources(),R.drawable.portal_base); tampa=BitmapFactory.decodeResource(getResources(),R.drawable.portal_tampa);
+    }
+    void apertar(int k){if(acesos.add(k)){ondas.put(k,android.os.SystemClock.uptimeMillis());for(int b:BOTOES)if(b==k)testados.add(k);invalidate();}}
+    void soltar(int k){if(acesos.remove(k))invalidate();}
+    void soltarTudo(){acesos.clear();x=y=z=rz=l2=r2=0;invalidate();}
+    void ler(MotionEvent e){
+        x=e.getAxisValue(MotionEvent.AXIS_X); y=e.getAxisValue(MotionEvent.AXIS_Y); z=e.getAxisValue(MotionEvent.AXIS_Z); rz=e.getAxisValue(MotionEvent.AXIS_RZ);
+        l2=Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER),e.getAxisValue(MotionEvent.AXIS_BRAKE));
+        r2=Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER),e.getAxisValue(MotionEvent.AXIS_GAS));
+        if(l2>.5f)testados.add(android.view.KeyEvent.KEYCODE_BUTTON_L2);
+        if(r2>.5f)testados.add(android.view.KeyEvent.KEYCODE_BUTTON_R2);
+        invalidate();
+    }
+    /** Anda um quadro da animacao; verdadeiro se ainda ha o que mexer. */
+    private boolean passo(){
+        boolean mexe=false;
+        for(int k:BOTOES){
+            float alvo=acesos.contains(k)?1:k==android.view.KeyEvent.KEYCODE_BUTTON_L2?Math.min(1,l2):k==android.view.KeyEvent.KEYCODE_BUTTON_R2?Math.min(1,r2):0, f=forca(k);
+            f+=(alvo-f)*(alvo>f?.6f:.16f);
+            if(Math.abs(alvo-f)<.02f)f=alvo; else mexe=true;
+            if(f>0)forcas.put(k,f); else forcas.remove(k);
+        }
+        float[] alvo={x,y,z,rz};
+        for(int n=0;n<4;n++){eixo[n]+=(alvo[n]-eixo[n])*.45f; if(Math.abs(alvo[n]-eixo[n])<.004f)eixo[n]=alvo[n]; else mexe=true;}
+        if(mexe)sobra=RASTRO; else if(sobra>0)sobra--;
+        ponta=(ponta+1)%RASTRO;
+        for(int n=0;n<2;n++){rastro[n][ponta*2]=eixo[n*2]; rastro[n][ponta*2+1]=eixo[n*2+1];}
+        long agora=android.os.SystemClock.uptimeMillis(); ondas.values().removeIf(d -> agora-d>600);
+        return mexe||sobra>0||!ondas.isEmpty();
+    }
+    private float forca(int k){Float f=forcas.get(k);return f==null?0:f;}
+    private static int cor(int c,float a){return (Math.round(255*Math.max(0,Math.min(1,a)))<<24)|(c&0xffffff);}
+    private void onda(Canvas c,int k,float X,float Y,float r,int tom){
+        Long d=ondas.get(k); if(d==null)return;
+        float n=Math.min(1,(android.os.SystemClock.uptimeMillis()-d)/600f), s=1-(1-n)*(1-n);
+        t.setStyle(Paint.Style.STROKE); t.setStrokeWidth((1-n)*.9f*u+.1f); t.setColor(cor(tom,.9f*(1-n))); c.drawCircle(X,Y,r+s*5.5f*u,t); t.setStyle(Paint.Style.FILL);
+    }
+    private void halo(Canvas c,float X,float Y,float r,int tom,float f){
+        t.setStyle(Paint.Style.FILL);
+        for(int n=4;n>0;n--){t.setColor(cor(tom,.13f*f)); c.drawCircle(X,Y,r+n*.65f*u*f,t);}
+    }
+    private void analogico(Canvas c,int s,float h,float v,int k){
+        float X=cx+s*46.3f*u,Y=cy+9.8f*u,r=5*u,m=Math.min(1,(float)Math.hypot(h,v)),g=(float)Math.toDegrees(Math.atan2(v,h)),f=forca(k);
+        if(m>.04f||f>0){
+            halo(c,X,Y,5.9f*u,Visual.AZUL,Math.max(m,f));
+            t.setStyle(Paint.Style.STROKE); t.setStrokeWidth(.75f*u); t.setColor(cor(Visual.AZUL,Math.max(m,f)));
+            q.set(X-5.9f*u,Y-5.9f*u,X+5.9f*u,Y+5.9f*u); if(f>.3f)c.drawOval(q,t); else c.drawArc(q,g-45,90,false,t);
+        }
+        onda(c,k,X,Y,5.9f*u,Visual.AZUL);
+        c.save(); c.translate(X+h*2.7f*u,Y+v*2.7f*u); c.rotate(g); c.scale(1-.16f*m,1); c.rotate(-g); c.scale(1-.1f*f,1-.1f*f);
+        q.set(-r,-r,r,r); t.setStyle(Paint.Style.FILL); t.setColor(Color.WHITE); c.drawBitmap(tampa,null,q,t);
+        if(f>0){t.setColor(cor(0x1f8bff,.75f*f)); c.drawCircle(0,0,3.5f*u,t);}
+        c.restore();
+    }
+    private void seta(Canvas c,int g,int k){
+        float f=forca(k); if(f==0&&!ondas.containsKey(k))return;
+        float X=cx-51*u,Y=cy-8*u; c.save(); c.rotate(g,X,Y);
+        halo(c,X,Y-3.6f*u,2*u,Visual.AZUL,f); onda(c,k,X,Y-3.6f*u,2*u,Visual.AZUL);
+        float d=.35f*u*f; p.rewind();
+        p.moveTo(X-1.8f*u,Y-5.7f*u+d); p.lineTo(X+1.8f*u,Y-5.7f*u+d); p.lineTo(X+1.8f*u,Y-2.9f*u+d); p.lineTo(X,Y-1.1f*u+d); p.lineTo(X-1.8f*u,Y-2.9f*u+d); p.close();
+        t.setStyle(Paint.Style.FILL); t.setColor(cor(0x1f8bff,f)); c.drawPath(p,t);
+        p.rewind(); p.moveTo(X,Y-4.9f*u+d); p.lineTo(X+.7f*u,Y-3.8f*u+d); p.lineTo(X-.7f*u,Y-3.8f*u+d); p.close(); t.setColor(cor(0xffffff,f)); c.drawPath(p,t);
+        c.restore();
+    }
+    private void acao(Canvas c,float a,float b,int k,int forma,int tom){
+        float f=forca(k); if(f==0&&!ondas.containsKey(k))return;
+        float X=cx+a*u,Y=cy+b*u,s=.95f*u*(1-.12f*f);
+        halo(c,X,Y,2.25f*u,tom,f); onda(c,k,X,Y,2.25f*u,tom);
+        t.setStyle(Paint.Style.FILL); t.setColor(cor(tom,f)); c.drawCircle(X,Y,2.3f*u*(1-.06f*f),t);
+        t.setStyle(Paint.Style.STROKE); t.setStrokeWidth(.4f*u); t.setColor(cor(0xffffff,f)); p.rewind();
+        if(forma==0){p.moveTo(X-s,Y-s);p.lineTo(X+s,Y+s);p.moveTo(X+s,Y-s);p.lineTo(X-s,Y+s);}
+        else if(forma==1)p.addCircle(X,Y,s*1.1f,Path.Direction.CW);
+        else if(forma==2)p.addRect(X-s,Y-s,X+s,Y+s,Path.Direction.CW);
+        else {p.moveTo(X,Y-s*1.2f);p.lineTo(X+s*1.15f,Y+s*.8f);p.lineTo(X-s*1.15f,Y+s*.8f);p.close();}
+        c.drawPath(p,t); t.setStyle(Paint.Style.FILL);
+    }
+    private void pilula(Canvas c,float a,int k){
+        float f=forca(k),X=cx+a*u,Y=cy-16.6f*u; if(f==0&&!ondas.containsKey(k))return;
+        halo(c,X,Y,1.4f*u,Visual.AZUL,f); onda(c,k,X,Y,1.4f*u,Visual.AZUL);
+        q.set(X-.8f*u,Y-1.7f*u,X+.8f*u,Y+1.7f*u); t.setStyle(Paint.Style.FILL); t.setColor(cor(0x1f8bff,f)); c.drawRoundRect(q,.8f*u,.8f*u,t);
+    }
+    private void gatilho(Canvas c,int s,float sobe,int k,String nome){
+        float f=forca(k), y0=cy-(sobe-.7f*f)*u;
+        if(f>0){
+            p.rewind(); p.moveTo(cx+s*42.6f*u,y0-20.4f*u); p.lineTo(cx+s*42.4f*u,y0-23.2f*u); p.cubicTo(cx+s*42.6f*u,y0-24.8f*u,cx+s*43.6f*u,y0-25.3f*u,cx+s*45.2f*u,y0-25.4f*u);
+            p.cubicTo(cx+s*51.5f*u,y0-25.8f*u,cx+s*56*u,y0-23.6f*u,cx+s*58.6f*u,y0-18.6f*u); p.cubicTo(cx+s*54*u,y0-20.6f*u,cx+s*48*u,y0-21*u,cx+s*42.6f*u,y0-20.4f*u); p.close();
+            t.setStyle(Paint.Style.FILL); t.setColor(cor(0x1f8bff,.25f+.75f*f)); c.drawPath(p,t);
+        }
+        onda(c,k,cx+s*49*u,y0-22.5f*u,2*u,Visual.AZUL);
+        t.setStyle(Paint.Style.FILL); t.setColor(Color.WHITE); t.setTextAlign(Paint.Align.CENTER); t.setTextSize(1.9f*u); t.setTypeface(Typeface.DEFAULT_BOLD);
+        c.drawText(nome,cx+s*47.5f*u,y0-22.5f*u,t);
+    }
+    /** O que aparece na telinha: um mostrador para cada analogico. */
+    void vidro(Canvas c){
+        for(int n=0;n<2;n++){
+            float X=cx+(n==0?-27:27)*u,Y=cy+7*u,r=6.3f*u; float[] d=rastro[n]; float h=eixo[n*2],v=eixo[n*2+1],m=Math.min(1,(float)Math.hypot(h,v));
+            t.setStyle(Paint.Style.FILL); t.setColor(0x14ffffff); c.drawCircle(X,Y,r,t);
+            t.setStyle(Paint.Style.STROKE); t.setStrokeWidth(.18f*u); t.setColor(m>.04f?Visual.AZUL:0x40ffffff); c.drawCircle(X,Y,r,t);
+            t.setColor(0x22ffffff); c.drawLine(X-r,Y,X+r,Y,t); c.drawLine(X,Y-r,X,Y+r,t); c.drawCircle(X,Y,r/2,t);
+            t.setStrokeWidth(.7f*u); t.setStrokeCap(Paint.Cap.ROUND);
+            for(int i=1;i<RASTRO;i++){
+                int a=(ponta+i)%RASTRO*2,b=(ponta+i+1)%RASTRO*2; if(d[a]==d[b]&&d[a+1]==d[b+1])continue;
+                t.setColor(cor(Visual.AZUL,.8f*i/RASTRO)); c.drawLine(X+d[a]*r,Y+d[a+1]*r,X+d[b]*r,Y+d[b+1]*r,t);
+            }
+            t.setStrokeCap(Paint.Cap.BUTT); halo(c,X+h*r,Y+v*r,.9f*u,Visual.AZUL,m); t.setColor(Color.WHITE); c.drawCircle(X+h*r,Y+v*r,.9f*u,t);
+            t.setTypeface(Typeface.DEFAULT); t.setTextAlign(Paint.Align.CENTER); t.setTextSize(1.9f*u); t.setColor(Visual.CINZA);
+            c.drawText((n==0?"Esquerdo ":"Direito ")+Math.round(m*100)+"%",X,Y+r+2.5f*u,t);
+        }
+    }
+    private void testado(Canvas c,float a,float b,int k){
+        if(!testados.contains(k)||forca(k)>0)return;
+        t.setStyle(Paint.Style.FILL); t.setColor(Color.WHITE); c.drawCircle(cx+a*u,cy+b*u,.72f*u,t); t.setColor(0xff1f8bff); c.drawCircle(cx+a*u,cy+b*u,.5f*u,t);
+    }
+    private float medida(){return Math.min(getWidth()/129f,getHeight()/64f);}
+    @Override protected void onDraw(Canvas c){
+        boolean mexe=passo(); u=medida(); cx=getWidth()/2f; cy=getHeight()/2f-1.5f*u;
+        q.set(cx-64.5f*u,cy-30.5f*u,cx+64.5f*u,cy+33.5f*u); t.setStyle(Paint.Style.FILL); t.setColor(Color.WHITE); c.drawBitmap(base,null,q,t);
+        float luz=Math.min(1,Math.max((float)Math.hypot(eixo[0],eixo[1]),(float)Math.hypot(eixo[2],eixo[3]))); for(float f:forcas.values())luz=Math.max(luz,f);
+        if(luz>.04f)for(int s=-1;s<=1;s+=2)for(int n=4;n>0;n--){ // a luz do controle responde junto
+            float X=cx+s*40.3f*u; q.set(X-n*.55f*u,cy-(13.5f+n*.3f)*u,X+n*.55f*u,cy-(.5f-n*.3f)*u); t.setColor(cor(n==1?0xffffff:0x4da3ff,(n==1?.9f:.28f)*luz)); c.drawRoundRect(q,n*.55f*u,n*.55f*u,t);
+        }
+        gatilho(c,-1,3.2f,android.view.KeyEvent.KEYCODE_BUTTON_L2,"L2"); gatilho(c,1,3.2f,android.view.KeyEvent.KEYCODE_BUTTON_R2,"R2"); gatilho(c,-1,0,android.view.KeyEvent.KEYCODE_BUTTON_L1,"L1"); gatilho(c,1,0,android.view.KeyEvent.KEYCODE_BUTTON_R1,"R1");
+        vidro(c);
+        seta(c,0,android.view.KeyEvent.KEYCODE_DPAD_UP); seta(c,90,android.view.KeyEvent.KEYCODE_DPAD_RIGHT); seta(c,180,android.view.KeyEvent.KEYCODE_DPAD_DOWN); seta(c,270,android.view.KeyEvent.KEYCODE_DPAD_LEFT);
+        acao(c,51,-3.4f,android.view.KeyEvent.KEYCODE_BUTTON_A,0,0xff3f86ff); acao(c,55.6f,-8,android.view.KeyEvent.KEYCODE_BUTTON_B,1,0xffff5468); acao(c,46.4f,-8,android.view.KeyEvent.KEYCODE_BUTTON_X,2,0xffe070c8); acao(c,51,-12.6f,android.view.KeyEvent.KEYCODE_BUTTON_Y,3,0xff22b98a);
+        pilula(c,-43.9f,android.view.KeyEvent.KEYCODE_BUTTON_SELECT); pilula(c,43.9f,android.view.KeyEvent.KEYCODE_BUTTON_START);
+        analogico(c,-1,eixo[0],eixo[1],android.view.KeyEvent.KEYCODE_BUTTON_THUMBL); analogico(c,1,eixo[2],eixo[3],android.view.KeyEvent.KEYCODE_BUTTON_THUMBR);
+        testado(c,-51,-14.9f,android.view.KeyEvent.KEYCODE_DPAD_UP); testado(c,-51,-1.1f,android.view.KeyEvent.KEYCODE_DPAD_DOWN); testado(c,-57.9f,-8,android.view.KeyEvent.KEYCODE_DPAD_LEFT); testado(c,-44.1f,-8,android.view.KeyEvent.KEYCODE_DPAD_RIGHT);
+        testado(c,52.7f,-1.7f,android.view.KeyEvent.KEYCODE_BUTTON_A); testado(c,57.3f,-6.3f,android.view.KeyEvent.KEYCODE_BUTTON_B); testado(c,48.1f,-6.3f,android.view.KeyEvent.KEYCODE_BUTTON_X); testado(c,52.7f,-10.9f,android.view.KeyEvent.KEYCODE_BUTTON_Y);
+        testado(c,-45.7f,-16.6f,android.view.KeyEvent.KEYCODE_BUTTON_SELECT); testado(c,45.7f,-16.6f,android.view.KeyEvent.KEYCODE_BUTTON_START); testado(c,-51.5f,5.6f,android.view.KeyEvent.KEYCODE_BUTTON_THUMBL); testado(c,51.5f,5.6f,android.view.KeyEvent.KEYCODE_BUTTON_THUMBR);
+        testado(c,-50.3f,-23.2f,android.view.KeyEvent.KEYCODE_BUTTON_L1); testado(c,50.3f,-23.2f,android.view.KeyEvent.KEYCODE_BUTTON_R1); testado(c,-50.3f,-26.4f,android.view.KeyEvent.KEYCODE_BUTTON_L2); testado(c,50.3f,-26.4f,android.view.KeyEvent.KEYCODE_BUTTON_R2);
+        if(mexe)postInvalidateOnAnimation();
+    }
+    /** Onde cabe texto por cima do vidro desenhado, em pixels: esquerda, topo, direita, base. */
+    int[] vidro(){float k=medida(),X=getWidth()/2f,Y=getHeight()/2f-1.5f*k;
+        return new int[]{(int)(X-35*k),(int)(Y-19.5f*k),(int)(X+35*k),(int)(Y+16.5f*k)};}
+}

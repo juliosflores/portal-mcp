@@ -17,7 +17,15 @@ from portal_mcp.servidor import criar
 
 FUNDO, BLOCO, LINHA = "#091424", "#142840", "#2b465f"
 TEXTO, CINZA, VERDE, AZUL, AMBAR = "#f4f9ff", "#aec5dc", "#55e3cb", "#8dbdff", "#ffcb86"
-CONSULTAS = {"estado": {}, "diagnostico": {}, "quadros": {"segundos": 3}, "video": {"segundos": 5}}
+CONSULTAS = {
+    "estado": {},
+    "diagnostico": {},
+    "quadros": {"segundos": 3},
+    "video": {"segundos": 5},
+    "testar_rede": {},
+    "erros_recentes": {},
+    "pronto_para_jogar": {},
+}
 DEMO = {
     "estado": """Conexao com o PC: Wi-Fi
 Bateria: 74%, gastando bateria
@@ -29,6 +37,9 @@ USB Hub: DualSense (controles e luz funcionam)
 Desempenho: desligado""",
     "diagnostico": "Exemplo local. O aparelho não foi consultado.",
     "video": "Exemplo de camada de vídeo\n1280x720 em uma área de 1920x1080.",
+    "testar_rede": "Exemplo de rede\nAté o roteador: média 12 ms, perda 0%.",
+    "pronto_para_jogar": "Exemplo\nPronto para jogar.",
+    "erros_recentes": "Exemplo de erros\nNenhum app fechou com erro.",
     "quadros": "Exemplo de apresentação\nPainel de 60 Hz e janela com 30 FPS.",
 }
 
@@ -112,6 +123,9 @@ class Monitor:
             ("diagnostico", "Diagnóstico"),
             ("quadros", "Quadros · 3 s"),
             ("video", "Vídeo · 5 s"),
+            ("testar_rede", "Rede"),
+            ("erros_recentes", "Erros"),
+            ("pronto_para_jogar", "Jogar"),
         ]:
             principal = nome == "estado"
             botao = tk.Button(

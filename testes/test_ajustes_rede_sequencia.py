@@ -183,3 +183,72 @@ def test_queda_no_meio_do_teste_de_rede_nao_vira_sem_resposta(ajustes, monkeypat
     monkeypatch.setattr(ajustes, "responde", responde)
     erro, texto = usar(Portal(), "testar_rede")
     assert erro and "saiu da conexao" in texto
+
+
+BOM = {
+    "bateria": "  level: 80\n  status: 3\n",
+    "calor": "Temperature{mValue=45.0, mType=0, mName=CPU0, mStatus=0}",
+    "disco": "Filesystem 1K-blocks Used Available Use% Mounted\n/dev/x 6606028 3000000 3606028 50% /data",
+    "wifi": 'Wifi is connected to "casa"\nRSSI: -45, Link speed: 433Mbps, Frequency: 5180MHz, IP: /192.168.0.18',
+    "usb": "0",
+    "tempo": "1800000",
+}
+
+
+@pytest.fixture
+def jogar(ajustes, monkeypatch):
+    original, ajustes.dados = ajustes.responde, dict(BOM)
+
+    def responde(serie, args):
+        d = ajustes.dados
+        if args == ("shell", guarda.ESTADO):
+            return guarda.SEPARADOR.join([d["bateria"], d["calor"], d["disco"], d["wifi"], "", "", d["usb"], "0"])
+        if args == ("shell", "settings get system screen_off_timeout"):
+            return d["tempo"]
+        return original(serie, args)
+
+    monkeypatch.setattr(ajustes, "responde", responde)
+    return ajustes
+
+
+def test_pronto_para_jogar(jogar):
+    assert usar(Portal(), "pronto_para_jogar") == (False, "Pronto para jogar")
+
+
+@pytest.mark.parametrize(
+    "campo, valor, aviso",
+    [
+        ("usb", "1", "controles parados"),
+        ("bateria", "  level: 12\n  status: 3\n", "bateria em 12%"),
+        ("calor", BOM["calor"].replace("45.0", "91.0"), "quente: 91.0 C"),
+        ("disco", BOM["disco"].replace("3606028 50%", "306028 95%"), "GB livres"),
+        ("wifi", BOM["wifi"].replace("-45", "-80"), "Wi-Fi fraco"),
+        ("wifi", BOM["wifi"].replace("5180", "2437"), "2,4 GHz"),
+        ("wifi", "Wifi is disabled", "sem Wi-Fi"),
+        ("tempo", "60000", "apaga em 1 min"),
+        ("usb", "", "Nao consegui conferir: controles"),
+        ("calor", "", "Nao consegui conferir: temperatura"),
+        ("tempo", "null", "Nao consegui conferir: tempo de tela"),
+    ],
+)
+def test_pronto_para_jogar_avisa(jogar, campo, valor, aviso):
+    jogar.dados[campo] = valor
+    erro, texto = usar(Portal(), "pronto_para_jogar")
+    assert not erro and aviso in texto and "192.168" not in texto and "casa" not in texto
+
+
+def test_pronto_para_jogar_com_rede_ruim(jogar):
+    jogar.ping = PING.replace("2.1/4.0/9.9", "9.1/44.0/99.9")
+    assert "pode engasgar" in usar(Portal(), "pronto_para_jogar")[1]
+
+
+def test_pausa_do_dono_para_a_checagem_no_meio(jogar, monkeypatch):
+    def pausado(self, comando):
+        if comando == guarda.ROTEADOR:
+            raise guarda.Bloqueado("MCP pausado")
+        return original(self, comando)
+
+    original = Portal.shell
+    monkeypatch.setattr(Portal, "shell", pausado)
+    erro, texto = usar(Portal(), "pronto_para_jogar")
+    assert erro and "pausado" in texto

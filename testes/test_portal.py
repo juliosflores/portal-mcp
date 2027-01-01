@@ -293,7 +293,7 @@ class TestAppsEArquivos:
             "snapshot", "screenshot", "tap", "swipe", "type", "key", "estado", "video", "apps", "abrir_app",
             "fechar_app", "instalar_apk", "desinstalar_app", "ver_pasta", "enviar_arquivo", "buscar_arquivo",
             "usb_hub", "desempenho", "reconectar", "ligar_depuracao_wifi", "reiniciar", "controle", "treino", "diagnostico", "analogico", "quadros", "tailscale", "tempo_de_tela",
-            "brilho", "volume", "testar_rede", "erros_recentes", "sequencia",
+            "brilho", "volume", "testar_rede", "erros_recentes", "sequencia", "pronto_para_jogar",
         }  # fmt: skip
 
 
@@ -473,7 +473,7 @@ class TestNovidades:
 
     def test_diagnostico(self, adb):
         erro, texto = usar(Portal(), "diagnostico")
-        assert not erro and "0.6.1" in texto and "ausente" in texto and "abcd1234" not in texto
+        assert not erro and "0.7.0" in texto and "ausente" in texto and "abcd1234" not in texto
 
 
 def test_xml_invalido_da_erro_claro(adb):

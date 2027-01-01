@@ -1,6 +1,6 @@
 ---
 name: usar-portal
-description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela, abrir app, medir a qualidade do video, mandar arquivo, instalar APK, voltar os controles. Use quando o dono disser "mexe no Portal", "abre X no Portal", "o video esta em quantos p?", "o Portal nao aparece", "os controles do Portal pararam", "instala esse APK no Portal", "o jogo esta travando no Portal", "liga o Tailscale do Portal", "nao deixa a tela apagar".
+description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela, abrir app, medir a qualidade do video, mandar arquivo, instalar APK, voltar os controles. Use quando o dono disser "mexe no Portal", "abre X no Portal", "o video esta em quantos p?", "o Portal nao aparece", "os controles do Portal pararam", "instala esse APK no Portal", "esta pronto pra jogar?", "o jogo esta travando no Portal", "liga o Tailscale do Portal", "nao deixa a tela apagar".
 ---
 
 1. `estado`. Nao apareceu: pedir cabo + "USB Hub" ate "USB-C", ou "Depuracao por Wi-Fi" ligada.
@@ -16,6 +16,7 @@ description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela,
 11. `quadros` mostra a cadência da camada ou da janela. Não confundir com os FPS do arquivo original.
 12. "O PS5 esta travando": `testar_rede` (roteador) e `testar_rede(ip do PS5)`; comparar com o Tailscale desligado antes de culpar ele.
 13. "O app fechou sozinho": `erros_recentes`.
+14. "Esta pronto pra jogar?": `pronto_para_jogar`. Pelo cabo sempre acusa os controles; passar para Wi-Fi e por o USB Hub em DualSense.
 14. Menu ou combo em jogo: `sequencia`, com `app_esperado`. Conferir a tela depois.
 15. Fora de casa: `reconectar(via="tailscale")`. Se a porta mudou, o dono le na tela da Depuracao por Wi-Fi.
 16. Devolver o Portal no app em que estava.
