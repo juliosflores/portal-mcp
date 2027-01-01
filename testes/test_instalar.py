@@ -46,10 +46,18 @@ def test_mesma_pasta_por_outro_caminho(tmp_path, monkeypatch):
     assert not instalar._desta_pasta(f"  Args: {tmp_path}/b/iniciar.py\n")
 
 
-def test_nao_troca_servidor_de_outra_pasta(pc, capsys):
+def test_nao_troca_servidor_de_outra_pasta(pc, capsys, monkeypatch):
+    monkeypatch.setattr(instalar, "PORTUGUES", True)
     pc.get = (0, "Args: D:/outro/iniciar.py")
     assert instalar.main(["--so-windows", "--sim"]) == 1
     assert len(pc.chamadas) == 1 and "[falta]" in capsys.readouterr().out
+
+
+def test_fala_no_idioma_do_windows(monkeypatch):
+    monkeypatch.setattr(instalar, "PORTUGUES", False)
+    assert instalar.fala("sim", "yes") == "yes"
+    monkeypatch.setattr("builtins.input", lambda _: "y")
+    assert instalar.perguntar("Install?", False)
 
 
 def test_sem_teclado_a_resposta_e_nao(monkeypatch):

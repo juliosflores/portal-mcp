@@ -63,6 +63,16 @@ BRILHO_MANUAL = "settings put system screen_brightness_mode 0"
 ERROS = "logcat -b crash -d -t 400"
 CONTROLES = "dumpsys input | grep -F vendor=0x054c || true"
 ROTEADOR = "ip route show table all"
+BLUETOOTH = "dumpsys bluetooth_manager"
+# O video nasce num arquivo temporario proprio, sai para o PC e some do Portal mesmo se a gravacao falhar.
+GRAVAR = {
+    s: (
+        "f=$(mktemp /data/local/tmp/portal.XXXXXX) && "
+        f'screenrecord --time-limit {s} --bit-rate 6000000 "$f" > /dev/null && cat "$f"; '
+        'if [ -n "$f" ]; then rm -f "$f"; fi'
+    )
+    for s in range(2, 31)
+}
 REDE_TAILSCALE = "ip -4 addr show"
 _FAIXA_TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 _LEITURA = {
@@ -80,6 +90,7 @@ _LEITURA = {
     "dumpsys power",
     "cmd wifi status",
     "df -k /sdcard",
+    "df -k /sdcard/Extra",
     "pm list packages -3",
     "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER",
     "settings get global adb_wifi_enabled",
@@ -90,6 +101,7 @@ _LEITURA = {
     "settings get system screen_brightness",
     ERROS,
     ROTEADOR,
+    BLUETOOTH,
 }
 _ACAO = {
     *TEMPO_TELA.values(),
@@ -166,7 +178,7 @@ _JANELA = _PACOTE + r"/[A-Za-z0-9_.$]+"
 _NOME_CAMADA = re.compile(rf"(?:{_JANELA}|SurfaceView\[{_JANELA}\](?:\(BLAST\))?)#[0-9]{{1,12}}")
 
 
-_TESTE_REDE = re.compile(r"(?:ping -c 10 -i 0\.2 -W 1|ip route get) ([0-9]+(?:\.[0-9]+){3})")
+_TESTE_REDE = re.compile(r"(?:ping -c (?:10|150) -i 0\.2 -W 1|ip route get) ([0-9]+(?:\.[0-9]+){3})")
 
 
 def da_casa(ip: str) -> str:
@@ -304,6 +316,8 @@ def conferir(args: tuple[str, ...]) -> None:
     """Levanta Bloqueado se os argumentos do adb (sem o '-s serie') nao estiverem na lista."""
     match args:
         case ("devices", "-l") | ("mdns", "services") | ("exec-out", "screencap -p") | ("reboot",):
+            return
+        case ("exec-out", comando) if comando in GRAVAR.values():
             return
         case ("connect", endereco):
             ip, _, porta = endereco.partition(":")

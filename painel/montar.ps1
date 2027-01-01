@@ -12,7 +12,7 @@ New-Item -ItemType Directory -Force "$o/c", "$o/r" | Out-Null
 & "$b/aapt2.exe" link -I $p --manifest "$PSScriptRoot/AndroidManifest.xml" --java "$o/r" -o "$o/u.apk" "$o/res.zip"
 & "$j/javac.exe" -encoding UTF-8 --release 11 -cp $p -d "$o/c" (Get-ChildItem "$PSScriptRoot/src/*.java").FullName (Get-ChildItem "$o/r" -Filter R.java -Recurse).FullName
 & "$j/java.exe" -cp "$b/lib/d8.jar" com.android.tools.r8.D8 --lib $p --min-api 33 --output $o (Get-ChildItem "$o/c" -Filter *.class -Recurse).FullName
-& "$j/jar.exe" uf "$o/u.apk" -C $o classes.dex
+& "$j/jar.exe" uf "$o/u.apk" -C $o classes.dex -C $PSScriptRoot idiomas
 & "$b/zipalign.exe" -f 4 "$o/u.apk" "$o/a.apk"
 $k="$o/painel-debug.keystore"
 if (!(Test-Path $k)) {

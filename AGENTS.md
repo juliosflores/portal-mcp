@@ -23,6 +23,9 @@ base (Apache-2.0); `portal_mcp/` e o nosso. O MCP roda no PC; o painel Android Ã
 - **O APK nao pede INTERNET de proposito.** Nada sai do Portal por ele; recurso que precise de rede fica no MCP.
 - **Calibracao so provisoria.** Nunca enviar ao controle `0x80 [3,1]`, `[3,2,...]` (gravar/destravar) nem `[1,1]` (reiniciar).
   A tela `.Calibrar` fica fora do alcance do PC.
+- **Texto novo no app vai com `Fala.t("portugues","ingles")`** e uma linha em cada `painel/idiomas/XX.txt`; `testes/test_idiomas.py`
+  cobra. Nunca traduzir o que e chave, preferencia ou resposta do `Canal`.
+- **README.md e INSTALL.md sao em ingles** (o publico e de fora); README.pt-BR.md e INSTALAR.md acompanham.
 - **`Instalar.cmd` usa o MCP para por o APK**, nunca `adb install`: senao pularia a janela do dono.
 - **Nao repetir acao que falhou no meio**: pode ter acontecido. Olhar a tela antes.
 - Nao usar `adb kill-server` nem `root`: derruba as outras sessoes e a conexao sem fio.

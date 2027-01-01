@@ -9,12 +9,12 @@ import java.util.*;
 final class Medidor extends Console {
     private int nivel=-1; private boolean fonte;
     Medidor(Context c){super(c);}
-    void mostrar(int n,boolean f){if(n==nivel&&f==fonte)return;nivel=n;fonte=f;setContentDescription("Bateria em "+n+"%"+(f?", carregando":""));invalidate();}
+    void mostrar(int n,boolean f){if(n==nivel&&f==fonte)return;nivel=n;fonte=f;setContentDescription(Fala.t("Bateria em ","Battery at ")+n+"%"+(f?Fala.t(", carregando",", charging"):""));invalidate();}
     @Override void vidro(Canvas c){
         if(nivel<0)return;
         t.setStyle(Paint.Style.FILL); t.setColor(Color.WHITE); t.setTextAlign(Paint.Align.CENTER);
         t.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL)); t.setTextSize(17*u); c.drawText(nivel+"%",cx,cy+2*u,t);
-        t.setTypeface(Typeface.DEFAULT); t.setColor(Visual.CINZA); t.setTextSize(5*u); c.drawText(fonte?"carregando":"bateria",cx,cy+8.4f*u,t);
+        t.setTypeface(Typeface.DEFAULT); t.setColor(Visual.CINZA); t.setTextSize(5*u); c.drawText(fonte?Fala.t("carregando","charging"):Fala.t("bateria","battery"),cx,cy+8.4f*u,t);
         t.setColor(0x33ffffff); q.set(cx-28*u,cy+11.5f*u,cx+28*u,cy+13.3f*u); c.drawRoundRect(q,u,u,t);
         t.setColor(nivel<20&&!fonte?Visual.AMBAR:Visual.AZUL); q.right=q.left+56*u*nivel/100f; c.drawRoundRect(q,u,u,t);
     }
@@ -25,7 +25,7 @@ final class Grafico extends View {
     private final Paint t=new Paint(Paint.ANTI_ALIAS_FLAG); private final float dp; private List<long[]> dados=new ArrayList<>();
     Grafico(Context c){super(c);dp=getResources().getDisplayMetrics().density;}
     void mostrar(List<long[]> d){
-        dados=d; setContentDescription(d.size()<2?"Grafico da bateria ainda sem dados":"Grafico da bateria, de "+d.get(0)[1]+"% a "+d.get(d.size()-1)[1]+"%"); invalidate();
+        dados=d; setContentDescription(d.size()<2?Fala.t("Grafico da bateria ainda sem dados","Battery chart, no data yet"):Fala.t("Grafico da bateria, de ","Battery chart, from ")+d.get(0)[1]+Fala.t("% a ","% to ")+d.get(d.size()-1)[1]+"%"); invalidate();
     }
     @Override protected void onDraw(Canvas c){
         float e=44*dp,w=getWidth()-e-8*dp,h=getHeight()-28*dp,topo=8*dp; long agora=System.currentTimeMillis()/60_000;
@@ -35,9 +35,9 @@ final class Grafico extends View {
             t.setStyle(Paint.Style.FILL); t.setColor(Visual.CINZA); t.setTextAlign(Paint.Align.RIGHT); c.drawText(n+"%",e-8*dp,y+5*dp,t);
             t.setColor(0x1fffffff); c.drawRect(e,y,e+w,y+dp,t);
         }
-        t.setColor(Visual.CINZA); t.setTextAlign(Paint.Align.LEFT); c.drawText("24 h atrás",e,getHeight()-4*dp,t);
-        t.setTextAlign(Paint.Align.RIGHT); c.drawText("agora",e+w,getHeight()-4*dp,t);
-        if(dados.size()<2){t.setTextAlign(Paint.Align.CENTER); c.drawText("O desenho aparece depois de alguns minutos de uso",e+w/2,topo+(h-topo)*.45f,t); return;}
+        t.setColor(Visual.CINZA); t.setTextAlign(Paint.Align.LEFT); c.drawText(Fala.t("24 h atrás","24 h ago"),e,getHeight()-4*dp,t);
+        t.setTextAlign(Paint.Align.RIGHT); c.drawText(Fala.t("agora","now"),e+w,getHeight()-4*dp,t);
+        if(dados.size()<2){t.setTextAlign(Paint.Align.CENTER); c.drawText(Fala.t("O desenho aparece depois de alguns minutos de uso","The chart appears after a few minutes of use"),e+w/2,topo+(h-topo)*.45f,t); return;}
         t.setStrokeCap(Paint.Cap.ROUND); t.setStrokeWidth(3*dp);
         for(int i=1;i<dados.size();i++){
             long[] a=dados.get(i-1),b=dados.get(i);
@@ -61,7 +61,7 @@ class Console extends View {
     private final float[] eixo=new float[4]; private final float[][] volta=new float[2][LADOS];
     float u,cx,cy;
     Console(Context c){
-        super(c); setContentDescription("Desenho do controle do Portal");
+        super(c); setContentDescription(Fala.t("Desenho do controle do Portal","Drawing of the Portal controls"));
         base=BitmapFactory.decodeResource(getResources(),R.drawable.portal_base); tampa=BitmapFactory.decodeResource(getResources(),R.drawable.portal_tampa);
     }
     void apertar(int k){if(acesos.add(k)){ondas.put(k,android.os.SystemClock.uptimeMillis());for(int b:BOTOES)if(b==k)testados.add(k);invalidate();}}
@@ -173,7 +173,7 @@ class Console extends View {
             }
             halo(c,X+h*r,Y+v*r,.8f*u,Visual.AZUL,Math.min(1,m)); t.setColor(Color.WHITE); c.drawCircle(X+h*r,Y+v*r,.8f*u,t);
             t.setTypeface(Typeface.DEFAULT); t.setTextAlign(Paint.Align.CENTER); t.setTextSize(2*u); t.setColor(Visual.CINZA);
-            c.drawText((n==0?"Esquerdo ":"Direito ")+Math.round(m*100)+"%",X,Y+r*1.18f+2.6f*u,t);
+            c.drawText((n==0?Fala.t("Esquerdo ","Left "):Fala.t("Direito ","Right "))+Math.round(m*100)+"%",X,Y+r*1.18f+2.6f*u,t);
         }
     }
     /** Posicao vinda direto do controle, durante a calibracao. */
@@ -188,7 +188,7 @@ class Console extends View {
     /** Resumo do giro: distancia media do circulo ideal e o lado mais curto. Vazio enquanto a volta nao fecha. */
     String giro(int n){
         if(!completo(n))return "";
-        String[] nomes={"direita","baixo à direita","baixo","baixo à esquerda","esquerda","cima à esquerda","cima","cima à direita"};
+        String[] nomes={Fala.t("direita","right"),Fala.t("baixo à direita","down right"),Fala.t("baixo","down"),Fala.t("baixo à esquerda","down left"),Fala.t("esquerda","left"),Fala.t("cima à esquerda","up left"),Fala.t("cima","up"),Fala.t("cima à direita","up right")};
         float erro=0,menor=9; int q=0,lado=0;
         for(float m:volta[n])if(m>0){erro+=Math.abs(m-1);q++;}
         for(int d=0;d<8;d++){
@@ -196,7 +196,13 @@ class Console extends View {
             for(int i=-2;i<=2;i++){float m=volta[n][Math.floorMod(d*LADOS/8+i,LADOS)]; if(m>0){soma+=m;k++;}}
             if(k>0&&soma/k<menor){menor=soma/k;lado=d;}
         }
-        return (n==0?"Esquerdo":"Direito")+": erro médio "+Math.round(erro*100/q)+"% (até 10% é normal), menor alcance em "+nomes[lado]+" ("+Math.round(menor*100)+"%)";
+        return (n==0?Fala.t("Esquerdo","Left"):Fala.t("Direito","Right"))+Fala.t(": erro médio ",": average error ")+Math.round(erro*100/q)+Fala.t("% (até 10% é normal), menor alcance em ","% (up to 10% is normal), shortest reach: ")+nomes[lado]+" ("+Math.round(menor*100)+"%)";
+    }
+    /** Erro medio do giro em %, ou -1 enquanto a volta nao fecha. */
+    int erro(int n){
+        if(!completo(n))return -1;
+        float soma=0; int k=0; for(float m:volta[n])if(m>0){soma+=Math.abs(m-1);k++;}
+        return Math.round(soma*100/k);
     }
     private void testado(Canvas c,float a,float b,int k){
         if(!testados.contains(k)||forca(k)>0)return;

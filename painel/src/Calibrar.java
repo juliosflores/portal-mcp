@@ -26,7 +26,7 @@ public final class Calibrar extends Activity {
         @Override public void onReceive(Context c,Intent i){
             UsbDevice d=achar();
             if(d!=null&&getSystemService(UsbManager.class).hasPermission(d))iniciar(d);
-            else mostrar("Sem permissão","Sem ela o app não fala com o controle. Nada mudou.","Tentar de novo");
+            else mostrar(Fala.t("Sem permissão","No permission"),Fala.t("Sem ela o app não fala com o controle. Nada mudou.","Without it the app cannot talk to the controller. Nothing changed."),Fala.t("Tentar de novo","Try again"));
         }
     };
 
@@ -35,22 +35,22 @@ public final class Calibrar extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         LinearLayout topo=v.caixa(false); topo.setGravity(Gravity.CENTER_VERTICAL); p.addView(topo);
         v.icone(topo,R.drawable.i_controle,Visual.CLARO,30);
-        v.texto(topo,"Calibrar analógicos",26,Visual.CLARO,false).setPadding(v.dp(12),0,0,0);
+        v.texto(topo,Fala.t("Calibrar analógicos","Calibrate sticks"),26,Visual.CLARO,false).setPadding(v.dp(12),0,0,0);
         console=new Console(this); p.addView(console,new LinearLayout.LayoutParams(-1,0,1));
         titulo=meio(p,26,Visual.CLARO); passo=meio(p,16,Visual.CINZA);
-        LinearLayout fila=v.caixa(false); fila.setGravity(Gravity.CENTER); p.addView(fila);
+        LinearLayout fila=v.caixa(false); fila.setGravity(Gravity.CENTER); fila.setPadding(0,v.dp(10),0,0); p.addView(fila);
         acao=v.botao(fila,Visual.CLARO,Visual.FUNDO,50); acao.getLayoutParams().width=v.dp(260); acao.setFilterTouchesWhenObscured(true);
         acao.setOnClickListener(x -> tocou());
-        Button voltar=v.botao(fila,0x1affffff,Visual.CLARO,50); voltar.getLayoutParams().width=v.dp(200); voltar.setText("Sair");
+        Button voltar=v.botao(fila,0x1affffff,Visual.CLARO,50); voltar.getLayoutParams().width=v.dp(200); voltar.setText(Fala.t("Sair","Exit"));
         voltar.setOnClickListener(x -> finish());
         registerReceiver(resposta,new IntentFilter(PEDIDO),Context.RECEIVER_NOT_EXPORTED); pediu=true;
-        mostrar("Para quem trocou o analógico","É provisório: reiniciar o Portal desfaz. Durante a calibração os botões param; use o toque.","Começar");
+        mostrar(Fala.t("Para quem trocou o analógico","For replaced sticks"),Fala.t("É provisório: reiniciar o Portal deve desfazer. Durante a calibração os botões param; use o toque.","It is temporary: restarting the Portal should undo it. Buttons stop working during calibration; use touch."),Fala.t("Começar","Start"));
     }
     private TextView meio(LinearLayout p,int letra,int cor){
         TextView t=v.texto(p,"",letra,cor,false); t.getLayoutParams().width=-1; t.setGravity(Gravity.CENTER); t.setPadding(0,v.dp(2),0,v.dp(4)); return t;
     }
     private void mostrar(String a,String b,String botao){
-        tela.post(() -> {if(isDestroyed())return; titulo.setText(a); passo.setText(b); acao.setText(botao==null?"Aguarde":botao); acao.setEnabled(botao!=null); acao.setAlpha(botao==null?.4f:1);});
+        tela.post(() -> {if(isDestroyed())return; titulo.setText(a); passo.setText(b); acao.setText(botao==null?Fala.t("Aguarde","Please wait"):botao); acao.setEnabled(botao!=null); acao.setAlpha(botao==null?.4f:1);});
     }
     private UsbDevice achar(){
         for(UsbDevice d:getSystemService(UsbManager.class).getDeviceList().values())
@@ -61,14 +61,14 @@ public final class Calibrar extends Activity {
         if(pronto){finish();return;}
         if(ocupado){fim=true;return;}
         UsbDevice d=achar();
-        if(d==null){mostrar("Não achei o controle","Deixe o USB Hub em DualSense no painel rápido e tente de novo.","Tentar de novo");return;}
+        if(d==null){mostrar(Fala.t("Não achei o controle","Controller not found"),Fala.t("Deixe o USB Hub em DualSense no painel rápido e tente de novo.","Set USB Hub to DualSense in quick settings and try again."),Fala.t("Tentar de novo","Try again"));return;}
         UsbManager m=getSystemService(UsbManager.class);
         if(m.hasPermission(d)){iniciar(d);return;}
         m.requestPermission(d,PendingIntent.getBroadcast(this,0,new Intent(PEDIDO).setPackage(getPackageName()),PendingIntent.FLAG_MUTABLE));
     }
     private void iniciar(UsbDevice d){
         if(ocupado||sair)return;
-        ocupado=true; fim=false; mostrar("Conectando","Não encoste nos analógicos.",null);
+        ocupado=true; fim=false; mostrar(Fala.t("Conectando","Connecting"),Fala.t("Não encoste nos analógicos.","Do not touch the sticks."),null);
         fundo.execute(() -> {
             String erro=null;
             try{calibrar(d);}catch(IOException|RuntimeException e){erro=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();}
@@ -76,8 +76,9 @@ public final class Calibrar extends Activity {
             tela.post(() -> {
                 ocupado=false; if(isDestroyed())return;
                 pronto=motivo==null;
-                if(pronto)mostrar("Calibrado","Confira girando no teste. Se ficou pior, reinicie o Portal e volta ao que era.","Ver o resultado");
-                else mostrar("Parei",motivo+" Se algo ficou estranho, reinicie o Portal.","Tentar de novo");
+                if(pronto)Treino.calibrou(this);
+                if(pronto)mostrar(Fala.t("Calibrado","Calibrated"),Fala.t("Confira girando no teste. Se ficou pior, reinicie o Portal e volta ao que era.","Check it by rotating the sticks in the test. If it got worse, restart the Portal to go back."),Fala.t("Ver o resultado","See the result"));
+                else mostrar(Fala.t("Parei","Stopped"),motivo+Fala.t(" Se algo ficou estranho, reinicie o Portal."," If anything feels off, restart the Portal."),Fala.t("Tentar de novo","Try again"));
             });
         });
     }
@@ -86,16 +87,16 @@ public final class Calibrar extends Activity {
         UsbInterface hid=null;
         for(int i=0;i<d.getInterfaceCount();i++)if(d.getInterface(i).getInterfaceClass()==UsbConstants.USB_CLASS_HID)hid=d.getInterface(i);
         UsbDeviceConnection c=hid==null?null:getSystemService(UsbManager.class).openDevice(d);
-        if(c==null)throw new IOException("O Android não abriu o controle.");
+        if(c==null)throw new IOException(Fala.t("O Android não abriu o controle.","Android could not open the controller."));
         Hid h=new Hid(c,hid); boolean alcance=false;
         try{
-            if(!c.claimInterface(hid,true))throw new IOException("O Android não liberou o controle.");
+            if(!c.claimInterface(hid,true))throw new IOException(Fala.t("O Android não liberou o controle.","Android did not release the controller."));
             h.medir();
             h.enviar(0x80,3,3);
-            if(h.resposta(0x81,1)!=TRANCADA)throw new IOException("A memória do controle não está protegida. Não comecei.");
-            for(int s=3;s>0&&!sair;s--){mostrar("Solte os dois analógicos","Não encoste neles. Medindo o centro em "+s,null); SystemClock.sleep(1000);}
+            if(h.resposta(0x81,1)!=TRANCADA)throw new IOException(Fala.t("A memória do controle não está protegida. Não comecei.","The controller memory is not write-protected. Nothing was started."));
+            for(int s=3;s>0&&!sair;s--){mostrar(Fala.t("Solte os dois analógicos","Let go of both sticks"),Fala.t("Não encoste neles. Medindo o centro em ","Do not touch them. Measuring the center in ")+s,null); SystemClock.sleep(1000);}
             if(sair)return;
-            mostrar("Medindo o centro","Não encoste nos analógicos.",null);
+            mostrar(Fala.t("Medindo o centro","Measuring the center"),Fala.t("Não encoste nos analógicos.","Do not touch the sticks."),null);
             h.comando(1,1,0x83010101);
             try{for(int i=0;i<5;i++){SystemClock.sleep(150); h.comando(3,1,0x83010101);}}
             finally{SystemClock.sleep(300); h.comando(2,1,0x83010102);}
@@ -105,7 +106,7 @@ public final class Calibrar extends Activity {
         }finally{
             if(alcance&&!fim){ // saiu ou falhou no meio: o controle aceita o que leu ate aqui
                 Context app=getApplicationContext();
-                tela.post(() -> Toast.makeText(app,"Calibração incompleta. Reinicie o Portal para desfazer.",Toast.LENGTH_LONG).show());
+                tela.post(() -> Toast.makeText(app,Fala.t("Calibração incompleta. Reinicie o Portal para desfazer.","Calibration incomplete. Restart the Portal to undo it."),Toast.LENGTH_LONG).show());
             }
             try{if(alcance)h.comando(2,2,0x83010202);}
             finally{c.releaseInterface(hid); c.close();} // solta o controle de volta para o Android
@@ -115,12 +116,12 @@ public final class Calibrar extends Activity {
     private void girar(UsbDeviceConnection c,UsbInterface hid) throws IOException {
         UsbEndpoint entrada=null;
         for(int i=0;i<hid.getEndpointCount();i++)if(hid.getEndpoint(i).getDirection()==UsbConstants.USB_DIR_IN)entrada=hid.getEndpoint(i);
-        if(entrada==null)throw new IOException("O controle não mostra a posição.");
+        if(entrada==null)throw new IOException(Fala.t("O controle não mostra a posição.","The controller does not report its position."));
         byte[] r=new byte[64]; boolean[][] lados=new boolean[2][48]; int[] n={0,0}; boolean liberado=false;
         long comeco=SystemClock.elapsedRealtime(), lido=comeco; placar(n,false);
         while(!fim&&!sair){
             int q=c.bulkTransfer(entrada,r,r.length,200); long agora=SystemClock.elapsedRealtime();
-            if(q<5||r[0]!=1){if(agora-lido>4000)throw new IOException("O controle parou de responder."); continue;}
+            if(q<5||r[0]!=1){if(agora-lido>4000)throw new IOException(Fala.t("O controle parou de responder.","The controller stopped answering.")); continue;}
             lido=agora; float[] e=new float[4]; boolean mudou=false;
             for(int i=0;i<4;i++)e[i]=((r[i+1]&255)-127.5f)/127.5f;
             for(int a=0;a<2;a++){
@@ -135,8 +136,8 @@ public final class Calibrar extends Activity {
         }
     }
     private void placar(int[] n,boolean pode){
-        mostrar("Gire os dois, encostando na borda",
-            "Devagar, para os dois lados.  Esquerdo "+Math.min(n[0],VOLTAS)+" de "+VOLTAS+"   Direito "+Math.min(n[1],VOLTAS)+" de "+VOLTAS,pode?"Terminei":null);
+        mostrar(Fala.t("Gire os dois, encostando na borda","Rotate both sticks along the edge"),
+            Fala.t("Devagar, para os dois lados.  Esquerdo ","Slowly, both directions.  Left ")+Math.min(n[0],VOLTAS)+Fala.t(" de "," of ")+VOLTAS+Fala.t("   Direito ","   Right ")+Math.min(n[1],VOLTAS)+Fala.t(" de "," of ")+VOLTAS,pode?Fala.t("Terminei","Done"):null);
     }
     @Override protected void onStop(){sair=true; super.onStop(); if(!isFinishing())finish();}
     @Override protected void onDestroy(){if(pediu)unregisterReceiver(resposta); fundo.shutdown(); super.onDestroy();}
@@ -153,20 +154,20 @@ public final class Calibrar extends Activity {
                 switch(b&0xfc){case 0x84: id=valor&255; break; case 0x74: bits=valor; break; case 0x94: vezes=valor; break; case 0xb0: tamanho[id]+=bits*vezes/8; break; default:}
                 i+=t+1;
             }
-            for(int r:new int[]{0x80,0x81,0x82,0x83})if(tamanho[r]<4||tamanho[r]>255)throw new IOException("Este controle não aceita a calibração.");
+            for(int r:new int[]{0x80,0x81,0x82,0x83})if(tamanho[r]<4||tamanho[r]>255)throw new IOException(Fala.t("Este controle não aceita a calibração.","This controller does not accept calibration."));
         }
         void enviar(int id,int... dados) throws IOException {
             byte[] b=new byte[tamanho[id]+1]; b[0]=(byte)id; for(int i=0;i<dados.length;i++)b[i+1]=(byte)dados[i];
-            if(c.controlTransfer(0x21,9,0x300|id,porta,b,b.length,1000)!=b.length)throw new IOException("O controle recusou o comando.");
+            if(c.controlTransfer(0x21,9,0x300|id,porta,b,b.length,1000)!=b.length)throw new IOException(Fala.t("O controle recusou o comando.","The controller rejected the command."));
         }
         int resposta(int id,int de) throws IOException {
             byte[] b=new byte[tamanho[id]+1]; int n=c.controlTransfer(0xa1,1,0x300|id,porta,b,b.length,1000);
-            if(n<de+4)throw new IOException("O controle não respondeu.");
+            if(n<de+4)throw new IOException(Fala.t("O controle não respondeu.","The controller did not answer."));
             return java.nio.ByteBuffer.wrap(b).getInt(de);
         }
         void comando(int fase,int tipo,int esperado) throws IOException {
             enviar(0x82,fase,1,tipo); int r=resposta(0x83,0);
-            if(r!=esperado)throw new IOException("Resposta inesperada do controle ("+Integer.toHexString(r)+").");
+            if(r!=esperado)throw new IOException(Fala.t("Resposta inesperada do controle (","Unexpected controller answer (")+Integer.toHexString(r)+").");
         }
     }
 }

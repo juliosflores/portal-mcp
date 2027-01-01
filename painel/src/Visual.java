@@ -54,7 +54,10 @@ final class Visual {
         b.setAllCaps(false); b.setTextSize(16); b.setTextColor(letra); b.setBackground(tocavel(cor,16));
         b.setStateListAnimator(null); b.setMinHeight(0);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-        lp.topMargin=dp(10); b.setMinimumHeight(dp(altura)); pai.addView(b,lp); return b;
+        // Lado a lado e centralizado, a margem de cima empurraria o botao para fora da fila e ele sairia cortado.
+        if(pai instanceof LinearLayout&&((LinearLayout)pai).getOrientation()==LinearLayout.HORIZONTAL){if(pai.getChildCount()>0)lp.leftMargin=dp(14);}
+        else lp.topMargin=dp(10);
+        b.setMinimumHeight(dp(altura)); pai.addView(b,lp); return b;
     }
     /** Fundo com a arte por baixo das barras e rolagem caso a letra do aparelho esteja grande. */
     LinearLayout pagina(){

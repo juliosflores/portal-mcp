@@ -15,7 +15,7 @@ public final class Treino extends Activity {
     private Console console;
     private final Eixos eixo = new Eixos();
     private final Runnable parado = this::verFolga;
-    private static final String GIRE = "Gire cada analógico encostando na borda até fechar a volta. Toque no desenho para recomeçar.";
+    private final String GIRE = Fala.t("Gire cada analógico encostando na borda até fechar a volta. Toque no desenho para recomeçar.","Rotate each stick along the edge until the circle closes. Tap the drawing to start over.");
     private int total;
     private Visual v;
     private int dp(int n) { return v.dp(n); }
@@ -28,18 +28,20 @@ public final class Treino extends Activity {
         topo.setGravity(Gravity.CENTER_VERTICAL);
         corpo.addView(topo);
         v.icone(topo, R.drawable.i_controle, Visual.CLARO, 30);
-        TextView titulo = v.texto(topo, "Controle", 26, Visual.CLARO, false);
+        TextView titulo = v.texto(topo, Fala.t("Controle","Controls"), 26, Visual.CLARO, false);
         titulo.setPadding(dp(12), 0, 0, 0);
-        dica = v.texto(topo, "Para sair, use o voltar da tela", 15, Visual.CINZA, false);
+        dica = v.texto(topo, Fala.t("Para sair, use o voltar da tela","To leave, use the on-screen Back button"), 15, Visual.CINZA, false);
         dica.setGravity(Gravity.END);
         topo.addView(new Space(this), 2, new LinearLayout.LayoutParams(0, 1, 1));
 
+        Button testar = v.botao(topo, 0x1affffff, Visual.CLARO, 40);
+        testar.setText(Fala.t("Vibração e gatilhos","Rumble and triggers"));
+        testar.getLayoutParams().width = -2;
+        testar.setPadding(dp(20), 0, dp(20), 0);
+        testar.setOnClickListener(x -> startActivity(new android.content.Intent(this, Testar.class)));
         Button calibrar = v.botao(topo, 0x1affffff, Visual.CLARO, 40);
-        calibrar.setText("Calibrar");
-        LinearLayout.LayoutParams lugar = (LinearLayout.LayoutParams) calibrar.getLayoutParams();
-        lugar.width = -2;
-        lugar.topMargin = 0; // com a margem padrao o botao sai cortado nesta fila baixa
-        lugar.leftMargin = dp(16);
+        calibrar.setText(Fala.t("Calibrar","Calibrate"));
+        calibrar.getLayoutParams().width = -2;
         calibrar.setPadding(dp(20), 0, dp(20), 0);
         calibrar.setOnClickListener(x -> startActivity(new android.content.Intent(this, Calibrar.class)));
 
@@ -52,9 +54,9 @@ public final class Treino extends Activity {
         LinearLayout vidro = v.caixa(true);
         vidro.setGravity(Gravity.CENTER);
         palco.addView(vidro, new FrameLayout.LayoutParams(-2, -2));
-        resultado = centro(vidro, "Aperte um botão", 30, Visual.CLARO);
-        anterior = centro(vidro, "Ele aparece apertado no desenho", 15, Visual.CINZA);
-        leitura = centro(vidro, "Mova um analógico para começar", 15, Visual.AZUL);
+        resultado = centro(vidro, Fala.t("Aperte um botão","Press a button"), 30, Visual.CLARO);
+        anterior = centro(vidro, Fala.t("Ele aparece apertado no desenho","It lights up on the drawing"), 15, Visual.CINZA);
+        leitura = centro(vidro, Fala.t("Mova um analógico para começar","Move a stick to begin"), 15, Visual.AZUL);
         folga = centro(vidro, "", 15, Visual.CINZA);
         console.addOnLayoutChangeListener((w, l, t, r, f, a1, a2, a3, a4) -> {
             int[] q = console.vidro();
@@ -71,10 +73,10 @@ public final class Treino extends Activity {
         });
         giro = centro(corpo, GIRE, 15, Visual.CLARO);
         giro.getLayoutParams().width = -1;
-        console.setOnClickListener(x -> { console.recomecar(); giro.setText(GIRE); });
+        console.setOnClickListener(x -> { console.recomecar(); giro.setText(convite()); });
         EditText campo = new EditText(this);
         campo.setSingleLine(true);
-        campo.setHint("Teste de texto: digite ou cole uma frase");
+        campo.setHint(Fala.t("Teste de texto: digite ou cole uma frase","Text test: type or paste something"));
         campo.setHintTextColor(0xff7f8a9c);
         campo.setTextColor(Visual.CLARO);
         campo.setTextSize(16);
@@ -85,6 +87,7 @@ public final class Treino extends Activity {
         campo.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         corpo.addView(campo, new LinearLayout.LayoutParams(-1, -2));
         campo.requestFocus();
+        giro.setText(convite());
     }
     private TextView centro(LinearLayout pai, String valor, int tamanho, int cor) {
         TextView t = v.texto(pai, valor, tamanho, cor, false);
@@ -108,7 +111,7 @@ public final class Treino extends Activity {
             console.ler(e);
             contar();
             String s = console.giro(0), d = console.giro(1);
-            if (!(s + d).isEmpty()) giro.setText(s + (s.isEmpty() || d.isEmpty() ? "" : "     ") + d);
+            if (!(s + d).isEmpty()) giro.setText(s + (s.isEmpty() || d.isEmpty() ? "" : "     ") + d + antes());
             float h=e.getAxisValue(MotionEvent.AXIS_HAT_X), v2=e.getAxisValue(MotionEvent.AXIS_HAT_Y);
             // So quando muda: o analogico nao pode soltar um direcional que veio como tecla.
             if (h!=hatX) direcional(hatX=h,KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT);
@@ -119,7 +122,7 @@ public final class Treino extends Activity {
                 ultimo=String.format(Locale.ROOT,"X %+.2f   Y %+.2f\nZ %+.2f   RZ %+.2f",x,y,z,rz);
                 leitura.setText(ultimo);
             } else if (desde!=0) {
-                leitura.setText(ultimo+"\nCentro  ·  "+(agora-desde)+" ms");
+                leitura.setText(ultimo+Fala.t("\nCentro  ·  ","\nCenter  ·  ")+(agora-desde)+" ms");
                 desde=0;
             }
             console.removeCallbacks(parado);
@@ -131,7 +134,7 @@ public final class Treino extends Activity {
     private void verFolga() {
         float e=(float)Math.hypot(console.x,console.y), d=(float)Math.hypot(console.z,console.rz);
         boolean solto=e<0.35f && d<0.35f;
-        folga.setText(solto?"Solto: esquerdo "+Math.round(e*100)+"%, direito "+Math.round(d*100)+"%":"");
+        folga.setText(solto?Fala.t("Solto: esquerdo ","Released: left ")+Math.round(e*100)+Fala.t("%, direito ","%, right ")+Math.round(d*100)+"%":"");
         folga.setTextColor(Math.max(e,d)>0.1f?Visual.AMBAR:Visual.CINZA);
     }
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
@@ -144,9 +147,41 @@ public final class Treino extends Activity {
     @Override protected void onRestart() {
         super.onRestart();
         console.recomecar(); // voltou da calibracao: o giro antigo nao vale mais
-        giro.setText(GIRE);
+        giro.setText(convite());
+    }
+    private static android.content.SharedPreferences notas(android.content.Context c) { return c.getSharedPreferences("giro", 0); }
+    private static int ligada(android.content.Context c) {
+        return android.provider.Settings.Global.getInt(c.getContentResolver(), android.provider.Settings.Global.BOOT_COUNT, 0);
+    }
+    /** O ultimo giro medido vira o "antes", e fica anotado em qual ligada do Portal a calibracao foi feita. */
+    static void calibrou(android.content.Context c) {
+        android.content.SharedPreferences n = notas(c);
+        int agora = ligada(c);
+        android.content.SharedPreferences.Editor e = n.edit();
+        // Calibrar duas vezes na mesma ligada mantem o "antes" original; giro de outra ligada nao serve.
+        if (n.getInt("ligada", -1) != agora || n.getInt("antes0", -1) < 0) {
+            boolean vale = n.getInt("giroLigada", -1) == agora && n.getInt("ligada", -1) != agora;
+            e.putInt("antes0", vale ? n.getInt("giro0", -1) : -1).putInt("antes1", vale ? n.getInt("giro1", -1) : -1);
+        }
+        e.putInt("ligada", agora).remove("giro0").remove("giro1").apply();
+    }
+    private String antes() {
+        if (notas(this).getInt("ligada", -1) != ligada(this)) return "";
+        int e = notas(this).getInt("antes0", -1), d = notas(this).getInt("antes1", -1);
+        return e < 0 || d < 0 ? "" : Fala.t("\nAntes de calibrar: esquerdo ","\nBefore calibration: left ") + e + Fala.t("%, direito ","%, right ") + d + "%";
+    }
+    private String convite() {
+        int quando = notas(this).getInt("ligada", -1);
+        return quando < 0 || quando == ligada(this) ? GIRE : Fala.t("O Portal reiniciou depois da calibração. Gire os dois para conferir se precisa calibrar de novo.","The Portal restarted after calibration. Rotate both sticks to check if you need to calibrate again.");
     }
     @Override protected void onPause() {
+        if (console.erro(0) >= 0 && console.erro(1) >= 0) {
+            android.content.SharedPreferences.Editor n = notas(this).edit()
+                .putInt("giro0", console.erro(0)).putInt("giro1", console.erro(1)).putInt("giroLigada", ligada(this));
+            // Ja conferiu depois de reiniciar: o aviso cumpriu o papel.
+            if (notas(this).getInt("ligada", -1) != ligada(this)) n.remove("ligada").remove("antes0").remove("antes1");
+            n.apply();
+        }
         pressionados.clear();
         eixo.desde=0;
         console.soltarTudo();
@@ -162,7 +197,7 @@ public final class Treino extends Activity {
         if (pressionados.contains(codigo)) return;
         if (pressionados.isEmpty()) {
             inicio = SystemClock.uptimeMillis();
-            if (total>0) anterior.setText("Anterior   "+resultado.getText());
+            if (total>0) anterior.setText(Fala.t("Anterior   ","Previous   ")+resultado.getText());
         }
         pressionados.add(codigo);
         String nome = KeyEvent.keyCodeToString(codigo).replace("KEYCODE_","").replace("BUTTON_","").replace("DPAD_","");
@@ -173,7 +208,7 @@ public final class Treino extends Activity {
     }
     private void contar() {
         int n = console.testados.size(), de = Console.BOTOES.length;
-        if (n > 0) dica.setText(n < de ? n + " de " + de + " botões responderam" : "Os " + de + " botões responderam");
+        if (n > 0) dica.setText(n < de ? n + Fala.t(" de "," of ") + de + Fala.t(" botões responderam"," buttons responded") : Fala.t("Os ","All ") + de + Fala.t(" botões responderam"," buttons responded"));
     }
     private void soltar(int codigo) {
         console.soltar(codigo);
@@ -184,6 +219,8 @@ public final class Treino extends Activity {
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int codigo = e.getKeyCode();
         String nome = KeyEvent.keyCodeToString(codigo).replace("KEYCODE_", "");
+        // O nome e o numero que o Android deu: mostra ate botao que nao esta no desenho, como o PS.
+        if (dica != null && e.getAction() == KeyEvent.ACTION_DOWN) dica.setText("Android: " + nome + " (" + codigo + ")");
         if (resultado == null || !(nome.startsWith("BUTTON_") || nome.startsWith("DPAD_")))
             return super.dispatchKeyEvent(e);
         if (e.getAction() == KeyEvent.ACTION_DOWN) apertar(codigo);

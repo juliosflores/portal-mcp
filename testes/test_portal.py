@@ -294,6 +294,7 @@ class TestAppsEArquivos:
             "fechar_app", "instalar_apk", "desinstalar_app", "ver_pasta", "enviar_arquivo", "buscar_arquivo",
             "usb_hub", "desempenho", "reconectar", "ligar_depuracao_wifi", "reiniciar", "controle", "treino", "diagnostico", "analogico", "quadros", "tailscale", "tempo_de_tela",
             "brilho", "volume", "testar_rede", "erros_recentes", "sequencia", "pronto_para_jogar",
+            "gravar_tela", "bluetooth",
         }  # fmt: skip
 
 
@@ -473,7 +474,7 @@ class TestNovidades:
 
     def test_diagnostico(self, adb):
         erro, texto = usar(Portal(), "diagnostico")
-        assert not erro and "0.8.0" in texto and "ausente" in texto and "abcd1234" not in texto
+        assert not erro and "1.0.0" in texto and "ausente" in texto and "abcd1234" not in texto
 
     def test_diagnostico_mostra_so_o_modelo_do_controle(self, adb):
         antigo = adb.responde
@@ -488,7 +489,7 @@ class TestNovidades:
         assert not erro and "054c:0ce6" in texto and "aa:bb" not in texto
 
 
-@pytest.mark.parametrize("tela", ["Painel", "Calibrar"])
+@pytest.mark.parametrize("tela", ["Painel", "Calibrar", "Testar"])
 def test_pc_nao_toca_no_painel_nem_na_calibracao(tela):
     with pytest.raises(guarda.Bloqueado):
         guarda.foco(f"  mCurrentFocus=Window{{1a u0 {guarda.PAINEL}/{guarda.PAINEL}.{tela}}}")

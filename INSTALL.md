@@ -1,0 +1,48 @@
+# Install with Claude
+
+For people: open Claude Code on Windows and paste this.
+
+> Read https://github.com/juliosflores/portal-mcp/blob/main/INSTALL.md and install Portal MCP for me.
+
+## Before you start
+- Windows 10 or 11 and Claude Code.
+- A PlayStation Portal that **already runs** Android with Q-HEN. This project installs neither.
+- A USB-C cable, with USB debugging turned on in the Portal.
+
+## Steps for Claude
+1. Tell the owner what will be installed and wait for a yes: this folder, `uv` (astral-sh.uv) and ADB (Google.PlatformTools)
+   through winget if missing, the `portal` entry in Claude Code, the `usar-portal` skill, and the Portal MCP app (about 1 MB).
+2. Ask for a permanent folder. If the project is already there, update it without deleting `serie.txt`, `tailscale.txt` or
+   `painel/saida`. To download: `git clone https://github.com/juliosflores/portal-mcp`, or the ZIP from the latest release.
+3. If `uv` is missing: `winget install --id astral-sh.uv -e --source winget`.
+4. In the project folder, set up the PC:
+   ```powershell
+   .\Instalar.cmd --so-windows --sim
+   ```
+5. Ask the owner to plug in the cable, tap the Q-HEN "USB Hub" button until it says "USB-C", and allow debugging on the Portal. Then:
+   ```powershell
+   .\Instalar.cmd --so-portal --sim
+   ```
+   A Windows dialog opens for 60 seconds. **Only the owner answers it.** Say so before running.
+6. Each line starts with `[ok]` or `[missing]` (`[falta]` on a Windows in Portuguese). Fix what is missing and run again; finished steps are kept.
+7. Ask for a new Claude conversation and test with "show me the state of my Portal".
+8. At the end, set "USB Hub" back to "DualSense". The Portal's controls do not work in "USB-C".
+
+## Calibrating the sticks
+For replaced sticks or an uneven circle. Only the owner does this, by touch; the PC cannot reach that screen.
+1. "USB Hub" on "DualSense". In the app, open Controls, rotate both sticks and read the error of each one.
+2. Tap **Calibrate**, then **Start**, and allow access to the controller.
+3. Let go of both sticks while it measures the center.
+4. Rotate both along the edge, 4 turns each, then tap **Done**.
+5. Rotate again and compare. Zero is not the goal: up to 10% is normal.
+
+It is temporary. A restart should undo it, but that has not been confirmed yet.
+
+## What Claude must not do
+- Click the confirmation dialog, or use `adb install` to get around it.
+- Use root, fastboot, flash or partitions, or unlock anything.
+- Publish `serie.txt` or `tailscale.txt`.
+- Replace a `portal` server registered from another folder unless the owner asks.
+
+## Removing it
+`claude mcp remove portal -s user`, delete the `usar-portal` skill from `.claude/skills` in the user folder, uninstall the app on the Portal and delete the project folder.

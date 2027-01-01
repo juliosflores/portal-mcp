@@ -1,0 +1,18 @@
+name: Problem / Problema
+description: Something did not work. Any language is fine.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not post serial numbers, IP addresses, Wi-Fi names or screenshots with accounts. / Não publique número de série, IP, nome do Wi-Fi nem foto com contas.
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect? / O que aconteceu e o que você esperava?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: App or server version / Versão
+  - type: input
+    attributes:
+      label: Portal system (Q-HEN version, original firmware) / Sistema do Portal

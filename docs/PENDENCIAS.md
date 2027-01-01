@@ -6,6 +6,14 @@
 - [x] Botoes fisicos no teste do controle: 12 de 16 responderam. Faltam Create, Options, L3 e R3.
 - [x] Calibrar com a mao: o centro melhorou.
 - [x] Giro depois da calibracao: esquerdo de 15% para 6%, direito de 9% para 5%.
+- [ ] 1.0.0 no Portal: relatorio copiado, gasto em espera (precisa de uma hora com a tela apagada), movimento depois do teste
+      de gatilho, um idioma que nao seja portugues, e botoes do Calibrar inteiros.
+- [ ] `bluetooth` com um fone ligado.
+- [ ] Ideias dos foruns, ainda sem fazer: impedir que app de Remote Play abra sozinho ao acordar (disputa o sinal com o
+      Portal Launcher e precisa de teste no aparelho); touchpad no teste. Instalar APK pelo celular ficou fora: exigiria INTERNET no app.
+- [ ] Modo Filme: medir fora da tomada, mesmo video e mesmo tempo, com e sem; ver se a economia do Android mantem 1920x1080 sem travar;
+      reiniciar com ele ligado e conferir se brilho e tempo de tela voltam.
+- [ ] Aviso de 80%: ver chegar de verdade.
 - [ ] Conferir se reiniciar o Portal desfaz a calibracao.
 - [ ] Instalador: `winget` de verdade num PC sem uv e sem ADB, e cadastro de um Portal novo pelo cabo.
 - [ ] Ver se o grafico da bateria continua depois de reiniciar o Portal.

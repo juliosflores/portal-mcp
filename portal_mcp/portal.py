@@ -58,6 +58,14 @@ SEM_PORTAL = (
 _LENTOS = {"install": 600, "uninstall": 120, "push": 3600, "pull": 3600, "connect": 20}
 
 
+def _prazo(args: tuple[str, ...]) -> float:
+    """Gravar a tela leva o tempo do video mais o envio, que pelo Tailscale pode ser lento."""
+    if args[0] == "shell" and args[1].startswith("ping -c 150 "):
+        return 60
+    gravando = next((s for s, c in guarda.GRAVAR.items() if args == ("exec-out", c)), 0)
+    return gravando + 90 if gravando else _LENTOS.get(args[0], 15)
+
+
 def achar_adb() -> str | None:
     """ADB_PATH, depois o instalado pelo winget. None deixa a base procurar no PATH."""
     if caminho := os.environ.get("ADB_PATH"):
@@ -323,7 +331,7 @@ class Portal(AdbDevice):
                 finally:
                     self._lendo_tela = False
             try:
-                return self._rodar(adb, "-s", serial, *args, timeout=_LENTOS.get(args[0], 15))
+                return self._rodar(adb, "-s", serial, *args, timeout=_prazo(args))
             except DeviceError as erro:
                 try:
                     sumiu = serial not in self._candidatos()
@@ -408,15 +416,24 @@ class Portal(AdbDevice):
         match args:
             case ("install", "-r", caminho):
                 apk, ficha = ficha_apk(caminho)
-                acao = f"Instalar ou atualizar o APK {ficha}"
+                acao = f"Instalar ou atualizar / Install or update: {ficha}"
             case ("uninstall", pacote):
                 if pacote in (LAUNCHER, guarda.PAINEL):
                     raise guarda.Bloqueado("Não posso remover a tela inicial ou o painel.")
-                acao = f"Desinstalar {NOMES.get(pacote, pacote)} ({pacote}) e apagar login, saves e dados desse app."
+                acao = (
+                    f"Desinstalar {NOMES.get(pacote, pacote)} ({pacote}) e apagar login, saves e dados desse app."
+                    " / Uninstall it and erase its login, saves and data."
+                )
             case ("shell", "settings put global adb_wifi_enabled 1"):
-                acao = "Ligar a depuração por Wi-Fi. Use somente em uma rede de confiança."
+                acao = (
+                    "Ligar a depuração por Wi-Fi. Use somente em uma rede de confiança."
+                    " / Turn on Wi-Fi debugging. Only on a network you trust."
+                )
             case ("reboot",):
-                acao = "Reiniciar o Portal. Os apps serão fechados e a conexão USB voltará ao modo DualSense."
+                acao = (
+                    "Reiniciar o Portal. Os apps serão fechados e a conexão USB voltará ao modo DualSense."
+                    " / Restart the Portal. Apps close and USB goes back to DualSense."
+                )
             case _:
                 return args
         if not confirmar.perguntar(acao):
@@ -445,6 +462,19 @@ class Portal(AdbDevice):
 
     def na_frente(self) -> str | None:
         return leitura.app_na_frente(self.shell("dumpsys window"))
+
+    def gravar(self, segundos: int) -> Path:
+        """Grava a tela e guarda o MP4 no PC. Nada fica no Portal."""
+        if segundos not in guarda.GRAVAR:
+            raise ValueError("use de 2 a 30 segundos")
+        video = self._adb("exec-out", guarda.GRAVAR[segundos])
+        if video[4:8] != b"ftyp":
+            raise DeviceError("o Portal nao devolveu um video; a tela esta ligada?")
+        RECEBIDOS.mkdir(parents=True, exist_ok=True)
+        destino = RECEBIDOS / time.strftime("portal-%Y%m%d-%H%M%S.mp4")
+        with destino.open("xb") as f:
+            f.write(video)
+        return destino
 
     def videos(self) -> list[leitura.Video]:
         return leitura.videos(self.shell("dumpsys SurfaceFlinger"))

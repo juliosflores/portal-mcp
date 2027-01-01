@@ -1,5 +1,7 @@
 # Instalar com o Claude
 
+[English](INSTALL.md)
+
 Para pessoas: abra o Claude Code no Windows e cole isto.
 
 > Leia https://github.com/juliosflores/portal-mcp/blob/main/INSTALAR.md e instale o Portal MCP para mim.

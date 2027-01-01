@@ -21,10 +21,10 @@ public final class Painel extends Activity {
     private final Handler relogio=new Handler(Looper.getMainLooper());
     private final Runnable ciclo=new Runnable(){public void run(){atualizar();relogio.postDelayed(this,3000);}};
     private final SharedPreferences.OnSharedPreferenceChangeListener mudou=(p,k) -> atualizar();
-    private static final String[] ABAS={"Início","Jogar","Controle","Atividade"};
+    private final String[] ABAS={Fala.t("Início","Home"),Fala.t("Jogar","Play"),Fala.t("Controle","Controls"),Fala.t("Atividade","Activity")};
     private static final int[] DESENHOS={R.drawable.i_casa,R.drawable.i_jogar,R.drawable.i_controle,R.drawable.i_atividade};
     // Nome, brilho em %, minutos de tela. Um modo so junta ajustes que o dono ja podia fazer um por um.
-    private static final Object[][] MODOS={{"Jogar",100,30,R.drawable.i_jogar},{"Filme",60,60,R.drawable.i_filme},{"Economizar",30,1,R.drawable.i_folha}};
+    private final Object[][] MODOS={{Fala.t("Jogar","Play"),100,30,R.drawable.i_jogar},{Fala.t("Filme","Movie"),60,60,R.drawable.i_filme},{Fala.t("Economizar","Save power"),30,1,R.drawable.i_folha}};
     private final java.util.concurrent.ExecutorService fundo=java.util.concurrent.Executors.newSingleThreadExecutor();
     private Visual v;
     private SharedPreferences prefs;
@@ -44,7 +44,8 @@ public final class Painel extends Activity {
     private SeekBar brilho, volume;
     private TextView vBrilho, vVolume;
     private boolean vpnMudando;
-    private volatile String hub="";
+    private volatile String hub="", forca="";
+    private Button carga;
     private long botao;
     // O toque vale pelo que esta escrito no botao: o prazo pode vencer entre o desenho e o dedo.
     private boolean viuPausa, viuPrazo;
@@ -168,28 +169,28 @@ public final class Painel extends Activity {
         LinearLayout fala=v.caixa(true); heroi.addView(fala,new LinearLayout.LayoutParams(0,-2,1));
         chamada=v.texto(fala,"",30,Visual.CLARO,false);
         motivo=v.texto(fala,"",16,Visual.CINZA,false); motivo.setMaxLines(2); motivo.setPadding(0,v.dp(4),v.dp(8),v.dp(4));
-        detalhes=v.botao(fala,Visual.CLARO,Visual.FUNDO,46); detalhes.setText("Ver a checagem"); detalhes.setPadding(v.dp(24),0,v.dp(24),0);
+        detalhes=v.botao(fala,Visual.CLARO,Visual.FUNDO,46); detalhes.setText(Fala.t("Ver a checagem","See the checklist")); detalhes.setPadding(v.dp(24),0,v.dp(24),0);
         detalhes.getLayoutParams().width=-2; detalhes.setOnClickListener(x -> ir(1));
         anel=new Medidor(this); heroi.addView(anel,new LinearLayout.LayoutParams(v.dp(316),v.dp(157)));
         LinearLayout lado=v.caixa(true); cima.addView(lado,new LinearLayout.LayoutParams(0,-1,1));
         for(int i=0;i<3;i++){
             final int n=i; LinearLayout l=v.caixa(false); lado.addView(l,new LinearLayout.LayoutParams(-1,0,1));
-            modos[i]=new Bloco(l,(Integer)MODOS[i][3],"Modo",x -> usarModo(n)); modos[i].deitar();
+            modos[i]=new Bloco(l,(Integer)MODOS[i][3],Fala.t("Modo","Mode"),x -> usarModo(n)); modos[i].deitar();
         }
         LinearLayout meio=v.caixa(false); p.addView(meio,new LinearLayout.LayoutParams(-1,-2));
         wifi=new Bloco(meio,R.drawable.i_wifi,"Wi-Fi",x -> abrir(new Intent(Settings.ACTION_WIFI_SETTINGS)));
         vpn=new Bloco(meio,R.drawable.i_rede,"Tailscale",x -> mudarVpn());
         vpn.raiz.setOnLongClickListener(x -> {abrirApp(VPN);return true;});
-        sono=new Bloco(meio,R.drawable.i_lua,"Hora de dormir",x -> mudarSono());
-        acesso=new Bloco(meio,R.drawable.i_pc,"Acesso do PC",x -> ir(3));
+        sono=new Bloco(meio,R.drawable.i_lua,Fala.t("Hora de dormir","Sleep timer"),x -> mudarSono());
+        acesso=new Bloco(meio,R.drawable.i_pc,Fala.t("Acesso do PC","PC access"),x -> ir(3));
         HorizontalScrollView rolar=new HorizontalScrollView(this); rolar.setHorizontalScrollBarEnabled(false); rolar.setClipToPadding(false);
         apps=v.caixa(false); rolar.addView(apps); p.addView(rolar,new LinearLayout.LayoutParams(-1,-2));
-        atalho("Depuração",getDrawable(R.drawable.i_pc),new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),true);
+        atalho(Fala.t("Depuração","Debugging"),getDrawable(R.drawable.i_pc),new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),true);
     }
     private void jogar(LinearLayout p){
         LinearLayout l=v.caixa(false); p.addView(l,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout c=cartao(l,1.1f);
-        v.texto(c,"Antes de jogar",22,Visual.CLARO,false);
+        v.texto(c,Fala.t("Antes de jogar","Before you play"),22,Visual.CLARO,false);
         for(int i=0;i<6;i++){
             LinearLayout q=v.caixa(false); q.setGravity(Gravity.CENTER_VERTICAL); c.addView(q,new LinearLayout.LayoutParams(-1,0,1));
             q.setMinimumHeight(v.dp(44)); marcas[i]=v.icone(q,R.drawable.i_certo,Visual.AZUL,28);
@@ -198,16 +199,16 @@ public final class Painel extends Activity {
         LinearLayout d=v.caixa(true); l.addView(d,new LinearLayout.LayoutParams(0,-1,1));
         controles(d);
         LinearLayout t=v.caixa(false); d.addView(t,new LinearLayout.LayoutParams(-1,0,1));
-        tela=new Bloco(t,R.drawable.i_tela,"Tela apaga em",x -> mudarTela());
-        new Bloco(t,R.drawable.i_controle,"Controle",x -> ir(2)).mostrar("Testar","Botões e analógicos",false);
+        tela=new Bloco(t,R.drawable.i_tela,Fala.t("Tela apaga em","Screen turns off in"),x -> mudarTela());
+        new Bloco(t,R.drawable.i_controle,Fala.t("Controle","Controls"),x -> ir(2)).mostrar(Fala.t("Testar","Test"),Fala.t("Botões e analógicos","Buttons and sticks"),false);
         LinearLayout u=v.caixa(false); d.addView(u,new LinearLayout.LayoutParams(-1,0,1));
-        new Bloco(u,R.drawable.i_bateria,"Bateria",x -> abrir(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY))).mostrar("Gasto por app","Abre a tela do Android",false);
-        new Bloco(u,R.drawable.i_espaco,"Espaço",x -> abrir(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))).mostrar("Liberar","Abre a tela do Android",false);
+        new Bloco(u,R.drawable.i_bateria,Fala.t("Bateria","Battery"),x -> abrir(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY))).mostrar(Fala.t("Gasto por app","Usage by app"),Fala.t("Abre a tela do Android","Opens Android settings"),false);
+        new Bloco(u,R.drawable.i_espaco,Fala.t("Espaço","Storage"),x -> abrir(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))).mostrar(Fala.t("Liberar","Free up"),Fala.t("Abre a tela do Android","Opens Android settings"),false);
     }
     private void atividade(LinearLayout p){
         LinearLayout l=v.caixa(false); p.addView(l,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout c=cartao(l,1);
-        v.texto(c,"Acesso do PC",15,Visual.CINZA,false);
+        v.texto(c,Fala.t("Acesso do PC","PC access"),15,Visual.CINZA,false);
         estado=v.texto(c,"",30,Visual.CLARO,false);
         explica=v.texto(c,"",15,Visual.CINZA,false);
         pausar=v.botao(c,Visual.CLARO,Visual.FUNDO,50);
@@ -217,29 +218,96 @@ public final class Painel extends Activity {
             if(viuPrazo&&Acesso.pausado(prefs))atualizar(); // venceu agora: mostra a pausa, nao libera
             else gravar(false,viuPrazo?0:System.currentTimeMillis()+3_600_000L);
         });
-        TextView h=v.texto(c,"Últimos pedidos",15,Visual.CINZA,false); h.setPadding(0,v.dp(14),0,v.dp(4));
+        TextView h=v.texto(c,Fala.t("Últimos pedidos","Latest requests"),15,Visual.CINZA,false); h.setPadding(0,v.dp(14),0,v.dp(4));
         pedidos=v.caixa(true); c.addView(pedidos);
         LinearLayout g=cartao(l,1.5f);
-        v.texto(g,"Bateria nas últimas 24 horas",15,Visual.CINZA,false);
+        v.texto(g,Fala.t("Bateria nas últimas 24 horas","Battery over the last 24 hours"),15,Visual.CINZA,false);
         grafico=new Grafico(this); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,0,1); lp.topMargin=v.dp(12);
         grafico.setMinimumHeight(v.dp(180)); g.addView(grafico,lp);
         resumo=v.texto(g,"",15,Visual.CINZA,false); resumo.setPadding(0,v.dp(12),0,0);
+        Button copiar=v.botao(g,0x1affffff,Visual.CLARO,44); copiar.setText(Fala.t("Copiar relatório","Copy report")); copiar.setOnClickListener(x -> copiarRelatorio());
+        carga=v.botao(g,0x1affffff,Visual.CLARO,44); carga.setOnClickListener(x -> mudarCarga());
+    }
+    /** Para colar num pedido de ajuda, sempre em ingles. Nada de serie, conta, nome de rede ou endereco. */
+    private void copiarRelatorio(){
+        String versao="?"; try{versao=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(PackageManager.NameNotFoundException e){/* fica ? */}
+        Intent i=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        StringBuilder s=new StringBuilder("Portal MCP app "+versao+"\nDevice: "+Build.MODEL+", Android "+Build.VERSION.RELEASE+", patch "+Build.VERSION.SECURITY_PATCH+"\nLanguage: "+Locale.getDefault().getLanguage()+"\n");
+        if(i!=null)s.append("Battery: ").append(i.getIntExtra("level",0)*100/Math.max(1,i.getIntExtra("scale",100))).append("%, ").append(i.getIntExtra("temperature",0)/10).append(" C\n");
+        WifiInfo w=getSystemService(WifiManager.class).getConnectionInfo();
+        s.append(w==null||w.getRssi()<=-127?"Wi-Fi: not connected\n":"Wi-Fi: "+w.getFrequency()+" MHz, channel "+canal(w.getFrequency())+", "+w.getRssi()+" dBm, "+w.getLinkSpeed()+" Mbps\n");
+        s.append("VPN: ").append(vpnLigada()?"on":"off").append(String.format(Locale.ROOT,"\nFree storage: %.1f GB\n",getFilesDir().getUsableSpace()/1e9));
+        int achou=0;
+        for(int id:InputDevice.getDeviceIds()){
+            InputDevice d=InputDevice.getDevice(id);
+            if(d==null||(d.getSources()&InputDevice.SOURCE_GAMEPAD)!=InputDevice.SOURCE_GAMEPAD&&(d.getSources()&InputDevice.SOURCE_JOYSTICK)!=InputDevice.SOURCE_JOYSTICK)continue;
+            achou++; s.append(String.format(Locale.ROOT,"Controller: %04x:%04x, vibrators %d, accelerometer %s, gyroscope %s\n",d.getVendorId(),d.getProductId(),d.getVibratorManager().getVibratorIds().length,
+                d.getSensorManager().getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)!=null?"yes":"no",d.getSensorManager().getDefaultSensor(android.hardware.Sensor.TYPE_GYROSCOPE)!=null?"yes":"no"));
+        }
+        if(achou==0)s.append("Controller: none found\n");
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Portal MCP",s.toString().trim()));
+        v.aviso(Fala.t("Copiado, sem dado pessoal. Cole onde for pedir ajuda.","Copied, with no personal data. Paste it where you ask for help."));
     }
     private void usarModo(int n){
         if(!podeAjustar())return;
+        boolean filme=Filme.ligado(this);
+        if(filme&&!Filme.desligar(this)){v.aviso(Fala.t("O Android recusou parte da mudança.","Android rejected part of the change.")); return;}
+        if(n==1){
+            if(filme)v.aviso(Fala.t("Tudo voltou como estava.","Everything is back as it was.")+(economia()?" "+Fala.t("A economia do Android continua ligada.","Android Battery Saver is still on."):""));
+            else prepararFilme();
+            atualizar(); return;
+        }
         boolean certo=Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS_MODE,0)
             &Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,(Integer)MODOS[n][1]*255/100)
             &Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_OFF_TIMEOUT,(Integer)MODOS[n][2]*60_000);
-        v.aviso(certo?"Modo "+MODOS[n][0]+" ligado":"O Android recusou parte da mudança."); atualizar();
+        v.aviso(certo?Fala.t("Modo ","")+MODOS[n][0]+Fala.t(" ligado"," mode on"):Fala.t("O Android recusou parte da mudança.","Android rejected part of the change.")); atualizar();
+    }
+    private boolean economia(){return getSystemService(PowerManager.class).isPowerSaveMode();}
+    /** Antes do filme: escolhe o brilho e oferece o resto. Economia, Bluetooth e Desempenho so o dono muda, na tela do Android. */
+    private void prepararFilme(){
+        LinearLayout c=v.caixa(true); c.setPadding(v.dp(20),v.dp(8),v.dp(20),0);
+        TextView valor=new TextView(this); SeekBar s=barra(c,R.drawable.i_brilho,Fala.t("Brilho","Brightness"),valor,100);
+        s.setMin(10); s.setProgress(Filme.brilho(this)); valor.setText(Filme.brilho(this)+"%");
+        s.setOnSeekBarChangeListener(new Mover(){void mudar(int n){Filme.escolher(Painel.this,n); valor.setText(n+"%");}});
+        Button e=opcao(c,economia()?Fala.t("Economia do Android: ligada","Android Battery Saver: on"):Fala.t("Economia do Android: desligada. Toque para abrir","Android Battery Saver: off. Tap to open"));
+        e.setOnClickListener(x -> abrir(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)));
+        opcao(c,Fala.t("Sem fone sem fio? Desligar o Bluetooth","No wireless headphones? Turn off Bluetooth")).setOnClickListener(x -> abrir(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        if(vpnLigada()){
+            Button t=opcao(c,Fala.t("Pausar o Tailscale. O PC perde a conexão por ele","Pause Tailscale. The PC loses that connection"));
+            t.setOnClickListener(x -> {t.setEnabled(false); Filme.pausouVpn(this,true); mudarVpn();});
+        }
+        if(forca.equals("1"))v.texto(c,Fala.t("O Desempenho do Q-HEN está ligado e gasta mais. Desligue nos ajustes rápidos.","Q-HEN Performance is on and uses more power. Turn it off in Quick Settings."),14,Visual.AMBAR,false);
+        boolean tem=getPackageManager().getLaunchIntentForPackage(Filme.CRUNCHYROLL)!=null;
+        ScrollView r=new ScrollView(this); r.addView(c);
+        new android.app.AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle(Fala.t("Modo filme","Movie mode")).setView(r)
+            .setNegativeButton(Fala.t("Cancelar","Cancel"),(d,x) -> d.cancel())
+            .setOnCancelListener(d -> Filme.desligar(this))
+            .setPositiveButton(tem?Fala.t("Ligar e abrir o Crunchyroll","Start and open Crunchyroll"):Fala.t("Ligar","Turn on"),(d,x) -> {
+                if(!Filme.ligar(this,(Integer)MODOS[1][2])){v.aviso(Fala.t("O Android recusou a mudança.","Android rejected the change.")); return;}
+                atualizar(); if(tem)abrir(getPackageManager().getLaunchIntentForPackage(Filme.CRUNCHYROLL));
+            }).show();
+    }
+    private Button opcao(LinearLayout pai,String texto){Button b=v.botao(pai,0x1affffff,Visual.CLARO,46); b.setText(texto); return b;}
+    private void mudarCarga(){
+        SharedPreferences p=getSharedPreferences("bateria",0); boolean novo=!p.getBoolean("aviso80",false);
+        if(novo&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1);
+        p.edit().putBoolean("aviso80",novo).apply(); atualizar();
+    }
+    @Override public void onRequestPermissionsResult(int n,String[] nomes,int[] r){
+        if(r.length>0&&r[0]!=PackageManager.PERMISSION_GRANTED){
+            getSharedPreferences("bateria",0).edit().putBoolean("aviso80",false).apply();
+            v.aviso(Fala.t("Sem permissão de aviso, fica desligado.","Without notification permission it stays off.")); atualizar();
+        }
     }
     private void gravar(boolean pausa,long ate){
-        if(!Acesso.mudar(prefs,pausa,ate))v.aviso("Falha ao salvar. Confira antes de sair.");
+        if(!Acesso.mudar(prefs,pausa,ate))v.aviso(Fala.t("Falha ao salvar. Confira antes de sair.","Could not save. Check before leaving."));
         atualizar();
     }
     private void controles(LinearLayout pai){
         LinearLayout l=v.caixa(true); pai.addView(l,new LinearLayout.LayoutParams(-1,-2));
         vBrilho=new TextView(this); vVolume=new TextView(this);
-        brilho=barra(l,R.drawable.i_brilho,"Brilho",vBrilho,255);
+        brilho=barra(l,R.drawable.i_brilho,Fala.t("Brilho","Brightness"),vBrilho,255);
         volume=barra(l,R.drawable.i_volume,"Volume",vVolume,audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
         brilho.setMin(5);
         brilho.setOnSeekBarChangeListener(new Mover(){void mudar(int n){
@@ -251,7 +319,7 @@ public final class Painel extends Activity {
         volume.setOnSeekBarChangeListener(new Mover(){
             void mudar(int n){audio.setStreamVolume(AudioManager.STREAM_MUSIC,n,0); vVolume.setText(n*100/volume.getMax()+"%");}
             @Override public void onStopTrackingTouch(SeekBar s){
-                if(audio.getStreamVolume(AudioManager.STREAM_MUSIC)!=s.getProgress())v.aviso("O volume deste Portal só muda nos botões.");
+                if(audio.getStreamVolume(AudioManager.STREAM_MUSIC)!=s.getProgress())v.aviso(Fala.t("O volume deste Portal só muda nos botões.","On this Portal, volume only changes with the buttons."));
                 super.onStopTrackingTouch(s);
             }
         });
@@ -301,16 +369,16 @@ public final class Painel extends Activity {
         lp.setMargins(v.dp(6),v.dp(6),v.dp(6),v.dp(6)); apps.addView(a,lp);
     }
     private void abrir(Intent i){
-        try{startActivity(i);}catch(ActivityNotFoundException|SecurityException e){v.aviso("O Portal não tem essa tela.");}
+        try{startActivity(i);}catch(ActivityNotFoundException|SecurityException e){v.aviso(Fala.t("O Portal não tem essa tela.","This Portal does not have that screen."));}
     }
     private void abrirApp(String pacote){
         Intent i=getPackageManager().getLaunchIntentForPackage(pacote);
-        if(i==null)v.aviso("O Tailscale não está instalado."); else abrir(i);
+        if(i==null)v.aviso(Fala.t("O Tailscale não está instalado.","Tailscale is not installed.")); else abrir(i);
     }
 
     private boolean podeAjustar(){
         if(Settings.System.canWrite(this))return true;
-        v.aviso("Permita uma vez e volte para cá.");
+        v.aviso(Fala.t("Permita uma vez e volte para cá.","Allow it once, then come back here."));
         abrir(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,Uri.parse("package:"+getPackageName())));
         return false;
     }
@@ -324,7 +392,7 @@ public final class Painel extends Activity {
     private void mudarTela(){
         if(!podeAjustar())return;
         if(!Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_OFF_TIMEOUT,proximo(TEMPOS,minutosTela())*60_000))
-            v.aviso("O Android recusou a mudança.");
+            v.aviso(Fala.t("O Android recusou a mudança.","Android rejected the change."));
         atualizar();
     }
     private void mudarSono(){
@@ -343,15 +411,15 @@ public final class Painel extends Activity {
     private void mudarVpn(){
         if(vpnMudando)return;
         boolean ligar=!vpnLigada();
-        if(getPackageManager().getLaunchIntentForPackage(VPN)==null){v.aviso("O Tailscale não está instalado.");return;}
+        if(getPackageManager().getLaunchIntentForPackage(VPN)==null){v.aviso(Fala.t("O Tailscale não está instalado.","Tailscale is not installed."));return;}
         sendBroadcast(new Intent(VPN+(ligar?".CONNECT_VPN":".DISCONNECT_VPN")).setClassName(VPN,VPN+".IPNReceiver"));
-        vpnMudando=true; vpn.mostrar(ligar?"Ligando…":"Desligando…","Aguarde",ligar);
+        vpnMudando=true; vpn.mostrar(ligar?Fala.t("Ligando…","Turning on…"):Fala.t("Desligando…","Turning off…"),Fala.t("Aguarde","Please wait"),ligar);
         relogio.postDelayed(() -> {
             vpnMudando=false;
             if(isDestroyed())return;
             atualizar();
             // Com o app parado o comando nao chega: abre o Tailscale, que liga sozinho.
-            if(vpnLigada()!=ligar){v.aviso("Abrindo o Tailscale para concluir.");abrirApp(VPN);}
+            if(vpnLigada()!=ligar){v.aviso(Fala.t("Abrindo o Tailscale para concluir.","Opening Tailscale to finish."));abrirApp(VPN);}
         },7000);
     }
 
@@ -361,77 +429,83 @@ public final class Painel extends Activity {
     }
     private static String hora(long t){return new SimpleDateFormat("HH:mm",Locale.ROOT).format(new Date(t));}
     private static String duracao(long min){return min<60?min+" min":min/60+" h "+(min%60<10?"0":"")+min%60;}
-    private static String gb(double bytes){return String.format(Locale.GERMANY,"%.1f GB",bytes/1e9);}
+    private static String gb(double bytes){return String.format(Fala.pt()?Locale.GERMANY:Locale.ROOT,"%.1f GB",bytes/1e9);}
 
     private void atualizar(){
         boolean pausa=Acesso.pausado(prefs); long ate=prefs.getLong("ate",0); int cor=pausa?Visual.AMBAR:Visual.CLARO;
         viuPausa=pausa; viuPrazo=!pausa&&ate>0;
-        if(!estado.getText().toString().equals(pausa?"Pausado":"Permitido"))pausar.setBackground(v.tocavel(cor,16));
-        estado.setText(pausa?"Pausado":"Permitido"); estado.setTextColor(pausa?Visual.AMBAR:Visual.CLARO);
-        explica.setText(pausa?"O PC não faz novos pedidos.":ate>0?"Pausa sozinho às "+hora(ate)+".":"Instalar e reiniciar pedem confirmação no PC.");
-        pausar.setText(pausa?"Liberar acesso":"Pausar acesso");
-        prazo.setText(pausa?"Liberar só por 1 hora":ate>0?"Tirar o limite de tempo":"Pausar sozinho em 1 hora");
-        acesso.mostrar(pausa?"Pausado":"Permitido",pausa?"O PC não faz pedidos":ate>0?"Até "+hora(ate):"Toque para ver os pedidos",!pausa);
+        if(!estado.getText().toString().equals(pausa?Fala.t("Pausado","Paused"):Fala.t("Permitido","Allowed")))pausar.setBackground(v.tocavel(cor,16));
+        estado.setText(pausa?Fala.t("Pausado","Paused"):Fala.t("Permitido","Allowed")); estado.setTextColor(pausa?Visual.AMBAR:Visual.CLARO);
+        explica.setText(pausa?Fala.t("O PC não faz novos pedidos.","The PC cannot send new requests."):ate>0?Fala.t("Pausa sozinho às ","Pauses automatically at ")+hora(ate)+".":Fala.t("Instalar e reiniciar pedem confirmação no PC.","Installs and restarts ask for confirmation on the PC."));
+        pausar.setText(pausa?Fala.t("Liberar acesso","Allow access"):Fala.t("Pausar acesso","Pause access"));
+        prazo.setText(pausa?Fala.t("Liberar só por 1 hora","Allow for 1 hour only"):ate>0?Fala.t("Tirar o limite de tempo","Remove the time limit"):Fala.t("Pausar sozinho em 1 hora","Pause automatically in 1 hour"));
+        acesso.mostrar(pausa?Fala.t("Pausado","Paused"):Fala.t("Permitido","Allowed"),pausa?Fala.t("O PC não faz pedidos","The PC cannot send requests"):ate>0?Fala.t("Até ","Until ")+hora(ate):Fala.t("Toque para ver os pedidos","Tap to see requests"),!pausa);
         hora.setText(hora(System.currentTimeMillis()));
         listarPedidos();
-        int min=minutosTela(); tela.mostrar(duracao(min),"Toque para mudar",min>=30);
-        if(!vpnMudando){boolean on=vpnLigada(); vpn.mostrar(on?"Ligado":"Desligado",on?"Funciona fora de casa":"Segure para abrir o app",on);}
+        int min=minutosTela(); tela.mostrar(duracao(min),Fala.t("Toque para mudar","Tap to change"),min>=30);
+        if(!vpnMudando){boolean on=vpnLigada(); vpn.mostrar(on?Fala.t("Ligado","On"):Fala.t("Desligado","Off"),on?Fala.t("Funciona fora de casa","Works away from home"):Fala.t("Segure para abrir o app","Hold to open the app"),on);}
         long d=Dormir.quando(this,prefs);
-        sono.mostrar(d==0?"Desligada":"Pausa às "+hora(d),d==0?"Pausa o vídeo sozinho":"Toque para mais tempo",d>0);
+        sono.mostrar(d==0?Fala.t("Desligada","Off"):Fala.t("Pausa às ","Pauses at ")+hora(d),d==0?Fala.t("Pausa o vídeo sozinho","Pauses the video for you"):Fala.t("Toque para mais tempo","Tap for more time"),d>0);
         int b=Settings.System.getInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,128);
         if(!brilho.isPressed()){brilho.setProgress(b); vBrilho.setText(b*100/255+"%");}
         for(int i=0;i<3;i++){
             int q=(Integer)MODOS[i][1], m=(Integer)MODOS[i][2];
-            modos[i].mostrar((String)MODOS[i][0],"Brilho "+q+"%, tela "+duracao(m),b==q*255/100&&min==m);
+            modos[i].mostrar((String)MODOS[i][0],Fala.t("Brilho ","Brightness ")+q+Fala.t("%, tela ","%, screen ")+duracao(m),b==q*255/100&&min==m);
         }
+        boolean filme=Filme.ligado(this);
+        modos[1].mostrar((String)MODOS[1][0],filme?Fala.t("Ligado. Toque para voltar","On. Tap to restore"):Fala.t("Economiza bateria no vídeo","Saves battery for video"),filme);
+        carga.setText(getSharedPreferences("bateria",0).getBoolean("aviso80",false)?Fala.t("Avisar em 80% de carga: ligado","Alert at 80% charge: on"):Fala.t("Avisar em 80% de carga: desligado","Alert at 80% charge: off"));
         if(!volume.isPressed()){
             int n=audio.getStreamVolume(AudioManager.STREAM_MUSIC); volume.setProgress(n); vVolume.setText(n*100/volume.getMax()+"%");
         }
         android.app.ActivityManager.MemoryInfo m=new android.app.ActivityManager.MemoryInfo();
         getSystemService(android.app.ActivityManager.class).getMemoryInfo(m);
         long livre=getFilesDir().getUsableSpace();
-        resumo.setText("Memória livre "+gb(m.availMem)+"     Espaço livre "+gb(livre));
-        grafico.mostrar(Registro.ler(getSharedPreferences("bateria",0)));
+        List<long[]> niveis=Registro.ler(getSharedPreferences("bateria",0)); double espera=Registro.espera(niveis);
+        resumo.setText(Fala.t("Memória livre ","Free memory ")+gb(m.availMem)+Fala.t("     Espaço livre ","     Free storage ")+gb(livre)
+            +(espera<0?"":"     "+Fala.t("Em espera ","Standby ")+String.format(Fala.pt()?Locale.GERMANY:Locale.ROOT,"%.1f",espera)+Fala.t("% por hora","% per hour")));
+        grafico.mostrar(niveis);
         checar(min,livre);
         try{fundo.execute(this::lerHub);}catch(java.util.concurrent.RejectedExecutionException e){/* fechando a tela */}
     }
     /** O modo do USB Hub diz se os controles estao vivos. Se o Android esconder, fica "nao sei" e nao "tudo certo". */
-    private void lerHub(){
+    private void lerHub(){hub=prop("sys.qhen.usb_device_mode"); forca=prop("sys.qhen.perf_mode");}
+    private static String prop(String nome){
         try(java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(
-                new ProcessBuilder("getprop","sys.qhen.usb_device_mode").start().getInputStream()))){
-            String s=r.readLine(); hub=s==null?"":s.trim();
-        }catch(java.io.IOException e){hub="";}
+                new ProcessBuilder("getprop",nome).start().getInputStream()))){
+            String s=r.readLine(); return s==null?"":s.trim();
+        }catch(java.io.IOException e){return "";}
     }
     private void checar(int min,long livre){
         int faltas=0; String primeira="";
         String[] ruim=new String[6], bom=new String[6];
         // Nesta tela o PC nunca manda botao: se chegou um, foi da mao do dono.
         boolean usou=botao!=0&&android.os.SystemClock.elapsedRealtime()-botao<600_000L, naoSei=!usou&&!hub.equals("0")&&!hub.equals("1");
-        ruim[0]=!usou&&hub.equals("1")?"Controles parados. Toque em USB Hub até DualSense":null; bom[0]=naoSei?"Controles: aperte um botão para testar":usou?"Controles respondendo":"Controles ligados";
+        ruim[0]=!usou&&hub.equals("1")?Fala.t("Controles parados. Toque em USB Hub até DualSense","Controls are off. Tap USB Hub until it says DualSense"):null; bom[0]=naoSei?Fala.t("Controles: aperte um botão para testar","Controls: press a button to test"):usou?Fala.t("Controles respondendo","Controls are responding"):Fala.t("Controles ligados","Controls are on");
         Intent i=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         int nivel=i==null?0:i.getIntExtra("level",0)*100/Math.max(1,i.getIntExtra("scale",100)), calor=i==null?0:i.getIntExtra("temperature",0)/10;
         boolean fonte=i!=null&&i.getIntExtra("plugged",0)!=0;
         anel.mostrar(nivel,fonte);
-        ruim[1]=nivel<20&&!fonte?"Bateria em "+nivel+"%, sem carregar":null; bom[1]="Bateria em "+nivel+"%"+restante(i,nivel,fonte);
-        ruim[2]=calor>=45?"Bateria quente: "+calor+" °C":null; bom[2]="Temperatura boa: "+calor+" °C";
-        ruim[3]=lerWifi(); bom[3]="Wi-Fi bom para streaming";
-        ruim[4]=livre<1_000_000_000L?"Pouco espaço: "+gb(livre)+" livres":null; bom[4]=gb(livre)+" livres";
-        ruim[5]=min<5?"A tela apaga em "+duracao(min):null; bom[5]="A tela apaga só depois de "+duracao(min);
+        ruim[1]=nivel<20&&!fonte?Fala.t("Bateria em ","Battery at ")+nivel+Fala.t("%, sem carregar","%, not charging"):null; bom[1]=Fala.t("Bateria em ","Battery at ")+nivel+"%"+restante(i,nivel,fonte);
+        ruim[2]=calor>=45?Fala.t("Bateria quente: ","Battery is hot: ")+calor+" °C":null; bom[2]=Fala.t("Temperatura boa: ","Temperature is fine: ")+calor+" °C";
+        ruim[3]=lerWifi(); bom[3]=Fala.t("Wi-Fi bom para streaming","Wi-Fi is good for streaming");
+        ruim[4]=livre<1_000_000_000L?Fala.t("Pouco espaço: ","Low storage: ")+gb(livre)+Fala.t(" livres"," free"):null; bom[4]=gb(livre)+Fala.t(" livres"," free");
+        ruim[5]=min<5?Fala.t("A tela apaga em ","Screen turns off in ")+duracao(min):null; bom[5]=Fala.t("A tela apaga só depois de ","Screen stays on for ")+duracao(min);
         for(int n=0;n<6;n++){
             boolean mal=ruim[n]!=null, duvida=n==0&&naoSei;
             itens[n].setText(mal?ruim[n]:bom[n]); marcas[n].setImageResource(mal||duvida?R.drawable.i_alerta:R.drawable.i_certo);
             marcas[n].setColorFilter(mal?Visual.AMBAR:duvida?Visual.CINZA:Visual.AZUL);
             if(mal){faltas++; if(primeira.isEmpty())primeira=ruim[n];}
         }
-        chamada.setText(faltas==0?"Pronto para jogar":faltas==1?"Falta 1 coisa":"Faltam "+faltas+" coisas");
-        motivo.setText(faltas==0?(naoSei?"Bateria e Wi-Fi em ordem. Aperte L1 ou R1 para testar os controles.":"Controles, bateria e Wi-Fi em ordem."):primeira);
+        chamada.setText(faltas==0?Fala.t("Pronto para jogar","Ready to play"):faltas==1?Fala.t("Falta 1 coisa","1 thing to fix"):Fala.t("Faltam ","")+faltas+Fala.t(" coisas"," things to fix"));
+        motivo.setText(faltas==0?(naoSei?Fala.t("Bateria e Wi-Fi em ordem. Aperte L1 ou R1 para testar os controles.","Battery and Wi-Fi look good. Press L1 or R1 to test the controls."):Fala.t("Controles, bateria e Wi-Fi em ordem.","Controls, battery and Wi-Fi look good.")):primeira);
     }
     private void listarPedidos(){
         pedidos.removeAllViews();
         List<String[]> h=Acesso.historico(prefs);
-        if(h.isEmpty())v.texto(pedidos,"Nenhum ainda",15,Visual.CLARO,false);
+        if(h.isEmpty())v.texto(pedidos,Fala.t("Nenhum ainda","None yet"),15,Visual.CLARO,false);
         for(String[] l:h.subList(0,Math.min(5,h.size()))){
-            TextView t=v.texto(pedidos,hora(Long.parseLong(l[0]))+"   "+l[1]+(l[3].equals("1")?"":"  ×"+l[3])+(l[2].equals("1")?"  bloqueado":""),
+            TextView t=v.texto(pedidos,hora(Long.parseLong(l[0]))+"   "+Fala.tipo(l[1])+(l[3].equals("1")?"":"  ×"+l[3])+(l[2].equals("1")?Fala.t("  bloqueado","  blocked"):""),
                 16,l[2].equals("1")?Visual.AMBAR:Visual.CLARO,false);
             t.setMaxLines(1); t.setPadding(0,v.dp(2),0,v.dp(2));
         }
@@ -441,19 +515,20 @@ public final class Painel extends Activity {
         BatteryManager b=getSystemService(BatteryManager.class);
         if(fonte){
             long ms=b.computeChargeTimeRemaining();
-            return nivel>=100?", cheia":ms>0?", cheia em "+duracao(ms/60_000):", carregando";
+            return nivel>=100?Fala.t(", cheia",", full"):ms>0?Fala.t(", cheia em ",", full in ")+duracao(ms/60_000):Fala.t(", carregando",", charging");
         }
         // Estimativa pelo consumo deste instante; some quando o sensor nao informa.
         long carga=b.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER), uso=Math.abs(b.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW));
-        return carga>0&&uso>50_000&&uso<10_000_000?", cerca de "+duracao(carga*60/uso):"";
+        return carga>0&&uso>50_000&&uso<10_000_000?Fala.t(", cerca de ",", about ")+duracao(carga*60/uso):"";
     }
+    private static int canal(int mhz){return mhz==2484?14:mhz<3000?(mhz-2407)/5:mhz<5900?(mhz-5000)/5:(mhz-5950)/5;}
     /** Mostra o quadro do Wi-Fi e devolve o problema para jogar, ou null. */
     @SuppressWarnings("deprecation") private String lerWifi(){
         WifiInfo w=getSystemService(WifiManager.class).getConnectionInfo();
         int s=w==null?-127:w.getRssi();
-        if(s<=-127||w.getLinkSpeed()<=0){wifi.mostrar("Sem Wi-Fi","Toque para conectar",false);return "Sem Wi-Fi";}
+        if(s<=-127||w.getLinkSpeed()<=0){wifi.mostrar(Fala.t("Sem Wi-Fi","No Wi-Fi"),Fala.t("Toque para conectar","Tap to connect"),false);return Fala.t("Sem Wi-Fi","No Wi-Fi");}
         boolean rapido=w.getFrequency()>=4900;
-        wifi.mostrar(s>=-60?"Ótimo":s>=-70?"Bom":"Fraco",(rapido?"5 GHz":"2,4 GHz")+"  ·  "+w.getLinkSpeed()+" Mbps",s>=-60);
-        return s<-70?"Wi-Fi fraco. Chegue mais perto do roteador":rapido?null:"Wi-Fi em 2,4 GHz. O de 5 GHz engasga menos";
+        wifi.mostrar(s>=-60?Fala.t("Ótimo","Great"):s>=-70?Fala.t("Bom","Good"):Fala.t("Fraco","Weak"),(rapido?"5 GHz":Fala.t("2,4 GHz","2.4 GHz"))+"  ·  "+Fala.t("canal ","channel ")+canal(w.getFrequency()),s>=-60);
+        return s<-70?Fala.t("Wi-Fi fraco. Chegue mais perto do roteador","Weak Wi-Fi. Move closer to the router"):rapido?null:Fala.t("Wi-Fi em 2,4 GHz. O de 5 GHz engasga menos","Wi-Fi on 2.4 GHz. 5 GHz stutters less");
     }
 }

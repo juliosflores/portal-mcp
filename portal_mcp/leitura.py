@@ -42,6 +42,12 @@ def espaco(texto: str) -> dict[str, float]:
     return {"total_gb": round(total / 1048576, 1), "livre_gb": round(livre / 1048576, 1)}
 
 
+def extra(texto: str) -> dict[str, float] | None:
+    """A particao opcional do Q-HEN. None quando /sdcard/Extra e so uma pasta ou nao existe."""
+    linha = (texto.strip().splitlines() or [""])[-1].split()
+    return espaco(texto) if linha and linha[-1].endswith("/Extra") else None
+
+
 def wifi(texto: str) -> dict | None:
     """None quando nao esta conectado."""
     rede = re.search(r'Wifi is connected to "(.*)"', texto)
@@ -59,7 +65,19 @@ def wifi(texto: str) -> dict | None:
         "sinal_dbm": int(pega(r"RSSI: (-?\d+)") or 0),
         "velocidade_mbps": int(pega(r"Link speed: (\d+)Mbps") or 0),
         "faixa": "5 GHz" if mhz > 4000 else "2,4 GHz",
+        "canal": (mhz - 5000) // 5 if 5000 < mhz < 5900 else (mhz - 2407) // 5 if 2400 < mhz < 2480 else None,
     }
+
+
+def conselho_wifi(w: dict | None) -> str | None:
+    """O que trocar no roteador. Nos canais de 52 a 144 ele e obrigado a sair se ouvir um radar."""
+    if not w or not w.get("canal"):
+        return None
+    if w["faixa"].startswith("2"):
+        return f"Wi-Fi em 2,4 GHz (canal {w['canal']}): passe o Portal para 5 GHz."
+    if 52 <= w["canal"] <= 144:
+        return f"Wi-Fi no canal {w['canal']}, que o roteador pode largar sozinho. Experimente 36 a 48, ou 149 em diante."
+    return None
 
 
 def app_na_frente(texto: str) -> str | None:
@@ -216,6 +234,19 @@ def ping(texto: str) -> dict:
     return r
 
 
+def engasgos(texto: str, enviados: int, limite: float = 50) -> tuple[int, float]:
+    """Quantos pacotes atrasaram mais que o limite ou se perderam, e o maior trecho seguido assim, em segundos."""
+    tempos: dict[int, float] = {}
+    for n, ms in re.findall(r"icmp_seq=(\d+) .*?time=([\d.]+) ms", texto):
+        tempos[int(n)] = min(float(ms), tempos.get(int(n), float(ms)))  # resposta repetida nao e atraso
+    ruins = [tempos.get(n, limite + 1) > limite for n in range(1, enviados + 1)]
+    maior = seguido = 0
+    for ruim in ruins:
+        seguido = seguido + 1 if ruim else 0
+        maior = max(maior, seguido)
+    return sum(ruins), maior * 0.2
+
+
 def erros(texto: str) -> list[tuple[str, str, str]]:
     """Hora, app e tipo do erro. A mensagem fica de fora: pode trazer dado pessoal."""
     achados, app, hora = [], None, ""
@@ -230,3 +261,12 @@ def erros(texto: str) -> list[tuple[str, str, str]]:
             achados.append((hora, app, t[1] or t[2]))
             app = None
     return achados
+
+
+def bluetooth(texto: str) -> tuple[bool, list[str], str | None]:
+    """dumpsys bluetooth_manager: (ligado, nomes conectados, codec em uso). Enderecos ficam de fora."""
+    ligado = bool(re.search(r"^\s*enabled: true\s*$", texto, re.M))
+    aparelho = r"^\s*(?:[0-9A-Fa-fX]{2}:){5}[0-9A-Fa-fX]{2}\s*(?:\[[^\]\n]*\]\s*){0,2}(.*)\(Connected\)\s*$"
+    nomes = [n.strip() or "aparelho sem nome" for n in re.findall(aparelho, texto, re.M)]
+    codec = re.search(r"mCodecConfig:\s*\{codecName:([^,}]+)", texto)
+    return ligado, nomes, codec[1].strip() if codec else None

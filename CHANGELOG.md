@@ -1,5 +1,19 @@
 # Mudancas
 
+## 1.0.0
+- App em português, inglês, espanhol, francês, alemão, japonês, coreano, chinês, vietnamita e russo, pelo idioma do Portal.
+  As traduções são de IA; correções são bem-vindas. Instalador e janela de confirmação também em inglês.
+- App: tela de vibração, gatilhos (duro, de arma e pulsando) e movimento. O efeito do gatilho é desligado no fim. Conferida pelo dono.
+- App: modo Filme novo. Guarda brilho e tempo de tela, baixa o brilho (você escolhe quanto) e abre o Crunchyroll; ao desligar, ou se o
+  Portal reiniciar, tudo volta. Oferece a economia do Android, desligar o Bluetooth e pausar o Tailscale. Economia real ainda não medida.
+- App: aviso opcional quando a carga passa de 80%, e o nome e o número de cada botão no teste, mesmo os que não estão no desenho.
+- App: canal do Wi-Fi, gasto da bateria por hora com a tela apagada, e botão que copia um relatório sem dado pessoal.
+- App: mostra o erro do giro de antes da calibração e avisa quando o Portal reiniciou depois dela. Botões do Calibrar não saem mais cortados.
+- `testar_rede(demorado=True)`: mede 30 s, conta os engasgos e sugere outra faixa ou canal de Wi-Fi.
+- `gravar_tela` (2 a 30 s, sem som) e `bluetooth` (fone conectado e codec). O Bluetooth ainda não foi visto com um fone.
+- `estado` mostra o canal do Wi-Fi e, se existir, o espaço da partição `/sdcard/Extra` do Q-HEN.
+- Página e guia de instalação em inglês, e formulários para ideias e problemas.
+
 ## 0.8.0
 - `Instalar.cmd`: prepara o PC (ADB, registro no Claude, skill) e o Portal (cadastro e app). Pode rodar de novo. A parte do PC
   foi testada numa pasta limpa. `INSTALAR.md` é o roteiro para o Claude seguir a partir do GitHub.

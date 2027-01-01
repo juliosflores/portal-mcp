@@ -1,0 +1,12 @@
+name: Idea / Ideia
+description: Something you wish the app or the server did. Any language is fine.
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What would you like it to do? / O que você queria que ele fizesse?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: When would you use it? / Quando você usaria?

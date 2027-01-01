@@ -95,14 +95,20 @@ def criar(portal: Portal) -> MCPServer:
 
         def espaco() -> str:
             e = leitura.espaco(disco)
-            return f"{e['livre_gb']} GB livres de {e['total_gb']} GB"
+            try:
+                x = leitura.extra(portal.shell("df -k /sdcard/Extra"))
+            except (ValueError, DeviceError):
+                x = None
+            mais = f"; em /sdcard/Extra, {x['livre_gb']} de {x['total_gb']} GB livres" if x else ""
+            return f"{e['livre_gb']} GB livres de {e['total_gb']} GB{mais}"
 
         def wifi() -> str:
             w = leitura.wifi(rede)
             if not w:
                 return "desconectado"
             detalhes = f"{w['rede']}, IP {w['ip']}, " if incluir_rede else ""
-            return f"{detalhes}{w['faixa']}, sinal {w['sinal_dbm']} dBm, {w['velocidade_mbps']} Mbps"
+            canal = f", canal {w['canal']}" if w.get("canal") else ""
+            return f"{detalhes}{w['faixa']}{canal}, sinal {w['sinal_dbm']} dBm, {w['velocidade_mbps']} Mbps"
 
         def tela() -> str:
             if "mWakefulness=" not in energia:
@@ -329,9 +335,10 @@ def criar(portal: Portal) -> MCPServer:
         return f"Volume em {round(alvo * 100 / maximo)}% (antes: {round(atual * 100 / maximo)}%)"
 
     @ferramenta(LE)
-    def testar_rede(ip: str | None = None) -> str:
+    def testar_rede(ip: str | None = None, demorado: bool = False) -> str:
         """Portal: mede o atraso ate o roteador ou ate um IP da casa (ex.: o PS5), e avisa se passa pelo Tailscale.
 
+        demorado: mede por 30 s e conta os engasgos. Use quando a imagem trava so de vez em quando.
         Use antes de culpar o streaming. So aceita IP da rede local ou do Tailscale; nao fala com a internet.
         """
         if ip is None:
@@ -342,9 +349,11 @@ def criar(portal: Portal) -> MCPServer:
         else:
             nome = "IP informado"
         ip = guarda.da_casa(ip)
+        vezes = 150 if demorado else 10
         rota = portal.shell(f"ip route get {ip}")
         try:
-            r = leitura.ping(portal.shell(f"ping -c 10 -i 0.2 -W 1 {ip}"))
+            saida = portal.shell(f"ping -c {vezes} -i 0.2 -W 1 {ip}")
+            r = leitura.ping(saida)
         except DeviceError as erro:  # o ping sai com erro quando ninguem responde; queda da conexao e outra coisa
             if portal.serial is None or "timed out" in str(erro):
                 raise
@@ -353,7 +362,19 @@ def criar(portal: Portal) -> MCPServer:
         if "media" in r:
             linhas.append(f"Ate o {nome}: media {r['media']:.0f} ms, pior {r['maximo']:.0f} ms, variacao {r['variacao']:.0f} ms, perda {r['perda']:.0f}%")
             ruim = r["perda"] > 0 or r["media"] > 20 or r["variacao"] > 15
+            if demorado:
+                quantos, maior = leitura.engasgos(saida, vezes)
+                linhas.append(
+                    f"Em 30 s, {quantos} de {vezes} leituras atrasaram ou se perderam; o maior trecho ruim durou {maior:.1f} s."
+                    if quantos
+                    else "Em 30 s, nenhum engasgo."
+                )
+                ruim = r["media"] > 20 or quantos > 3  # em 150 leituras, um pico sozinho nao reprova
             linhas.append("Streaming pode engasgar." if ruim else "Bom para streaming.")
+            if demorado and ruim:
+                linhas.append("Repita perto do roteador e sem outros aparelhos baixando. Se melhorar, o problema e o Wi-Fi.")
+            if demorado and (dica := leitura.conselho_wifi(leitura.wifi(portal.shell("cmd wifi status")))):
+                linhas.append(dica)
         else:
             linhas.append(f"O {nome} nao respondeu. Alguns aparelhos ignoram este teste.")
         if re.search(r" dev tun\d+ ", rota):
@@ -439,6 +460,26 @@ def criar(portal: Portal) -> MCPServer:
         for hora, app, tipo in achados:
             conta.setdefault((app, tipo), []).append(hora)
         return "\n".join(f"{NOMES.get(a, a)}: {t}, {len(h)}x, ultimo em {h[-1]}" for (a, t), h in conta.items())
+
+    @ferramenta(MEXE)
+    def gravar_tela(segundos: int = 8) -> str:
+        """Portal: grava a tela por 2 a 30 s e guarda o MP4 no PC, sem som. Para ver engasgo ou movimento, que a foto nao mostra.
+
+        Video protegido (streaming pago) sai preto. Mostra tudo que estiver na tela: avise o dono antes.
+        """
+        video = portal.gravar(segundos)
+        return f"Gravado em {video} ({max(video.stat().st_size // 1024, 1)} KB)"
+
+    @ferramenta(LE)
+    def bluetooth() -> str:
+        """Portal: se o Bluetooth esta ligado, o que esta conectado e o codec do fone. Nao mostra endereco dos aparelhos."""
+        ligado, conectados, codec = leitura.bluetooth(portal.shell(guarda.BLUETOOTH))
+        if not ligado:
+            return "Bluetooth desligado"
+        linhas = ["Bluetooth ligado", "Conectado: " + (", ".join(conectados) or "nada")]
+        if conectados and codec:
+            linhas.append(f"Codec do fone: {codec}")
+        return "\n".join(linhas)
 
     @ferramenta(MEXE)
     def sequencia(passos: list[dict], app_esperado: str) -> str:

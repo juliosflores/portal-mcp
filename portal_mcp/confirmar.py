@@ -28,8 +28,11 @@ def perguntar(acao: str) -> bool:
 def janela(acao: str) -> bool:
     # MB_YESNOCANCEL | MB_ICONWARNING | MB_DEFBUTTON2 (Não) | MB_TOPMOST
     opcoes = 0x03 | 0x30 | 0x100 | 0x40000
-    texto = f"Permitir esta ação no PlayStation Portal?\n\n{acao}\n\nSem resposta em {PRAZO} segundos, a ação será recusada."
-    return ctypes.windll.user32.MessageBoxW(None, texto, "Portal MCP · Confirmação local", opcoes) == 6  # IDYES
+    texto = (
+        f"Permitir esta ação no PlayStation Portal?\nAllow this action on the PlayStation Portal?\n\n{acao}\n\n"
+        f"Sem resposta em {PRAZO} segundos, a ação será recusada.\nNo answer within {PRAZO} seconds means no."
+    )
+    return ctypes.windll.user32.MessageBoxW(None, texto, "Portal MCP · Confirmação / Confirmation", opcoes) == 6  # IDYES
 
 
 if __name__ == "__main__":

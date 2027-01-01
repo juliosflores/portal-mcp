@@ -18,7 +18,7 @@ public final class Atalho extends TileService {
         Tile t=getQsTile();
         if(t==null)return;
         boolean pausa=Acesso.pausado(prefs());
-        t.setLabel("Portal MCP"); t.setSubtitle(pausa?"Pausado":"Permitido");
+        t.setLabel("Portal MCP"); t.setSubtitle(pausa?Fala.t("Pausado","Paused"):Fala.t("Permitido","Allowed"));
         t.setState(pausa?Tile.STATE_INACTIVE:Tile.STATE_ACTIVE); t.updateTile();
     }
 }
