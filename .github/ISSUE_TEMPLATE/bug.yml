@@ -10,6 +10,10 @@ body:
       label: What happened, and what did you expect? / O que aconteceu e o que você esperava?
     validations:
       required: true
+  - type: textarea
+    attributes:
+      label: Test report / Relatório de teste
+      description: 'Ask Claude for "a Portal MCP test report" and paste it here. / Peça ao Claude "um relatório de teste do Portal MCP" e cole aqui.'
   - type: input
     attributes:
       label: App or server version / Versão
