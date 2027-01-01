@@ -3,6 +3,8 @@
 ## 1.1.0 (ainda não publicada)
 - MCP: `tela_de_teste` também abre as abas Início, Jogar e Controle do painel. Atividade continua só com o dono.
 - App: "Antes de jogar" com nome em cima e valor grande embaixo, sempre em uma linha.
+- App: Fora de casa pergunta o que fica ligado em casa (TV com Android, celular velho, Apple TV, PC ou só o PS5 desbloqueado) e mostra os passos.
+- App: botão grande Jogar logo no Início, já em foco. O modo de brilho, que também se chamava Jogar, virou Modo jogo.
 - App: botão Em casa, na aba Jogar. Pausa o Tailscale e abre o Remote Play direto pelo Wi-Fi. Se o Chiaki Portal estiver instalado, é ele
   que abre. Ainda não visto no Portal.
 - App: numa versão particular, com o jogo dentro do mesmo app, os botões viram Jogar e Consoles. O app público segue sem o jogo e sem internet.

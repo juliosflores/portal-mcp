@@ -76,14 +76,53 @@ public final class Fora extends Activity {
         linha(1,!jogo.isEmpty(),Fala.t("App de Remote Play","Remote Play app"),jogo.isEmpty()?Fala.t("Não achei nenhum. O Chiaki é um deles.","None found. Chiaki is one of them."):jogo.substring(jogo.indexOf('\n')+1));
         linha(2,vpn,Fala.t("Tailscale ligado","Tailscale on"),vpn?Fala.t("Funcionando","Working"):tem?Fala.t("Toque para abrir o Tailscale e ligar.","Tap to open Tailscale and turn it on."):Fala.t("O Tailscale não está instalado.","Tailscale is not installed."));
         linha(3,marcado(3),Fala.t("PS5 pronto para acordar","PS5 ready to wake up"),Fala.t("No PS5: ligue o Remote Play e, na economia de energia, deixe o repouso conectado à internet e ligar pela rede.","On the PS5: turn on Remote Play and, under power saving, let rest mode stay online and be turned on from the network."));
-        linha(4,marcado(4),Fala.t("Um aparelho em casa faz a ponte","A device at home is the bridge"),Fala.t("O PS5 não roda Tailscale. Um PC ou TV box ligado em casa precisa dividir a rede (subnet router).","The PS5 cannot run Tailscale. A PC or TV box left on at home must share the network (subnet router)."));
+        linha(4,marcado(4),Fala.t("Um aparelho em casa faz a ponte","A device at home is the bridge"),Fala.t("Serve uma TV com Android, um celular velho ou um PC ligado em casa. Toque para ver como.","An Android TV, an old phone or a PC left on at home will do. Tap to see how."));
         linha(5,marcado(5),Fala.t("PS5 adicionado pelo IP de casa","PS5 added by its home IP"),Fala.t("Longe de casa o app não acha o PS5 sozinho. Cadastre antes, em casa, e digite o IP dele.","Away from home the app cannot find the PS5 by itself. Register it at home first and type its IP."));
         boolean[] ok={net,!jogo.isEmpty(),vpn,marcado(3),marcado(4),marcado(5)}; int primeiro=-1;
         for(int n=PASSOS-1;n>=0;n--)if(!ok[n])primeiro=n;
         chamada.setText(primeiro<0?Fala.t("Tudo marcado. Falta o teste.","All set. Only the test is left."):Fala.t("Parou no passo ","Stopped at step ")+(primeiro+1)); chamada.setTextColor(primeiro<0?0xff35d39a:Visual.AMBAR);
     }
     private boolean marcado(int n){return prefs.getBoolean("passo"+n,false);}
+    /** Nem todo mundo tem um PC ligado em casa: cada aparelho tem o seu passo a passo. */
+    private void ponte(){
+        String[] nomes={Fala.t("TV com Android ou TV box","Android TV or TV box"),Fala.t("Celular Android velho","Old Android phone"),"Apple TV",Fala.t("PC ou mini PC","PC or mini PC"),Fala.t("Só o PS5, desbloqueado","Only the PS5, jailbroken")};
+        String[] passos={Fala.t("Instale o Tailscale pela loja da TV e entre na sua conta. No app: sua foto, Settings, Subnet routing, Add route. Deixe a TV na tomada. TV Samsung e LG não têm app pronto.","Install Tailscale from the TV's store and sign in to your account. In the app: your picture, Settings, Subnet routing, Add route. Leave the TV plugged in. Samsung and LG TVs have no ready-made app."),
+            Fala.t("Instale o Tailscale no celular e entre na sua conta. No app: sua foto, Settings, Subnet routing, Add route. Deixe no carregador e no Wi-Fi de casa.","Install Tailscale on the phone and sign in to your account. In the app: your picture, Settings, Subnet routing, Add route. Leave it on the charger and on your home Wi-Fi."),
+            Fala.t("Instale o Tailscale na Apple TV e entre na sua conta. No app: Subnet Router, Advertise New Route. Deixe ela como central da casa, para não cair ao dormir.","Install Tailscale on the Apple TV and sign in to your account. In the app: Subnet Router, Advertise New Route. Set it as the home hub so it stays reachable while asleep."),
+            Fala.t("Instale o Tailscale no PC e entre na sua conta. Depois rode: tailscale set --advertise-routes=192.168.1.0/24. O PC precisa ficar ligado.","Install Tailscale on the PC and sign in to your account. Then run: tailscale set --advertise-routes=192.168.1.0/24. The PC must stay on."),
+            Fala.t("Só para PS5 desbloqueado. O projeto ps5-tailscale roda o Tailscale no próprio console. Use uma versão mais nova que a 0.7.6, que tem falha de segurança. O PS5 precisa estar ligado: de longe ele não acorda.","Only for a jailbroken PS5. The ps5-tailscale project runs Tailscale on the console itself. Use a version newer than 0.7.6, which has a security flaw. The PS5 must be on: it cannot be woken from far away.")};
+        int[] desenhos={R.drawable.i_filme,R.drawable.i_toque,R.drawable.i_filme,R.drawable.i_pc,R.drawable.i_controle};
+        android.app.Dialog j=new android.app.Dialog(this,android.R.style.Theme_Material_Dialog_NoActionBar);
+        LinearLayout c=v.caixa(true); c.setPadding(v.dp(26),v.dp(18),v.dp(26),v.dp(20)); c.setBackground(v.forma(0xff10151f,Visual.BORDA,1,26));
+        v.texto(c,Fala.t("O que fica ligado em casa?","What stays on at home?"),22,Visual.CLARO,false);
+        Button[] b=new Button[nomes.length]; LinearLayout fila=null;
+        TextView como=new TextView(this), rota=new TextView(this);
+        java.util.function.IntConsumer ver=n -> {
+            for(int i=0;i<b.length;i++)b[i].setBackground(v.tocavel(i==n?Visual.CARTAO_ATIVO:0x1affffff,16));
+            como.setText(passos[n]); rota.setText(n==4?Fala.t("No passo 6, adicione o PS5 pelo endereço 100.x que o ps5-tailscale mostra.","In step 6, add the PS5 by its 100.x address, shown by ps5-tailscale."):Fala.t("A rota é a numeração da sua casa, como 192.168.1.0/24. Depois aprove em login.tailscale.com, em Machines.","The route is your home network, such as 192.168.1.0/24. Then approve it at login.tailscale.com, under Machines."));
+            prefs.edit().putInt("ponte",n).apply();
+        };
+        for(int i=0;i<b.length;i++){
+            final int n=i;
+            if(i%2==0){fila=v.caixa(false); LinearLayout.LayoutParams lf=new LinearLayout.LayoutParams(-1,-2); lf.topMargin=v.dp(8); c.addView(fila,lf);}
+            b[i]=v.botao(fila,0x1affffff,Visual.CLARO,46); b[i].setMaxLines(1); v.rotulo(b[i],desenhos[i],nomes[i]);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1); if(i%2==1)lp.leftMargin=v.dp(8); b[i].setLayoutParams(lp);
+            b[i].setOnClickListener(x -> ver.accept(n));
+        }
+        como.setTextSize(16); como.setTextColor(Visual.CLARO); como.setPadding(0,v.dp(12),0,0); c.addView(como);
+        rota.setTextSize(15); rota.setTextColor(Visual.CINZA); rota.setPadding(0,v.dp(6),0,0); c.addView(rota);
+        LinearLayout f=v.caixa(false); f.setPadding(0,v.dp(12),0,0); c.addView(f);
+        Button nao=v.botao(f,0x1affffff,Visual.CLARO,46), sim=v.botao(f,Visual.CLARO,Visual.FUNDO,46);
+        nao.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1)); LinearLayout.LayoutParams ls=new LinearLayout.LayoutParams(0,-2,1); ls.leftMargin=v.dp(8); sim.setLayoutParams(ls);
+        nao.setText(Fala.t("Ainda não","Not ready yet")); v.rotulo(sim,R.drawable.i_certo,Fala.t("Já está pronto","It is ready"));
+        nao.setOnClickListener(x -> {prefs.edit().putBoolean("passo4",false).apply(); j.dismiss(); conferir();});
+        sim.setOnClickListener(x -> {prefs.edit().putBoolean("passo4",true).apply(); j.dismiss(); conferir();});
+        int antes=Math.max(0,Math.min(b.length-1,prefs.getInt("ponte",0))); ver.accept(antes);
+        ScrollView r=new ScrollView(this); r.addView(c); j.setContentView(r);
+        j.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); j.show(); j.getWindow().setLayout(v.dp(760),-2); b[antes].requestFocus();
+    }
     private void tocar(int n){
+        if(n==4){ponte(); return;}
         if(n>=MANUAL){prefs.edit().putBoolean("passo"+n,!marcado(n)).apply(); conferir(); return;}
         if(n==1&&jogoDentro(this)!=null){startActivity(jogoDentro(this)); return;}
         String app=n==1?(jogo.isEmpty()?"":jogo.substring(0,jogo.indexOf('\n'))):Painel.VPN;

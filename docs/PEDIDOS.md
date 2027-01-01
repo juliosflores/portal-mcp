@@ -86,6 +86,8 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Analógico direito | falta: exige criar um controle virtual, que o jogo pode ver como jogador 2 |
 | Abrir um vídeo direto | visto com o YouTube: `abrir_link`; falta Crunchyroll e Netflix |
 | Criar pasta, mover e renomear | visto: `criar_pasta` e `mover_arquivo` |
+| Jogar o PS5 logo no Início, em destaque | feito; falta ver no Portal |
+| Jogar fora de casa sem ter PC ligado em casa | feito: passos para TV, celular velho, Apple TV, PC e PS5 desbloqueado; falta ver no Portal |
 | Tamanho de cada app | não dá por enquanto: o Android do Portal não entregou a conta (`dumpsys diskstats` veio sem os apps em 01/01/2027) |
 
 ## Onde já foi procurado

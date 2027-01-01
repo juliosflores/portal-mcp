@@ -24,7 +24,7 @@ public final class Painel extends Activity {
     private final String[] ABAS={Fala.t("Início","Home"),Fala.t("Jogar","Play"),Fala.t("Controle","Controls"),Fala.t("Atividade","Activity")};
     private static final int[] DESENHOS={R.drawable.i_casa,R.drawable.i_jogar,R.drawable.i_controle,R.drawable.i_atividade};
     // Nome, brilho em %, minutos de tela. Um modo so junta ajustes que o dono ja podia fazer um por um.
-    private final Object[][] MODOS={{Fala.t("Jogar","Play"),100,30,R.drawable.i_jogar},{Fala.t("Filme","Movie"),60,60,R.drawable.i_filme},{Fala.t("Economizar","Save power"),30,1,R.drawable.i_folha}};
+    private final Object[][] MODOS={{Fala.t("Modo jogo","Game mode"),100,30,R.drawable.i_controle},{Fala.t("Filme","Movie"),60,60,R.drawable.i_filme},{Fala.t("Economizar","Save power"),30,1,R.drawable.i_folha}};
     private final java.util.concurrent.ExecutorService fundo=java.util.concurrent.Executors.newSingleThreadExecutor();
     private Visual v;
     private SharedPreferences prefs;
@@ -36,7 +36,7 @@ public final class Painel extends Activity {
     private final TextView[] itens=new TextView[6]; private final View[] quadros=new View[6];
     private int aba; private Console desenho;
     private TextView hora, chamada, motivo, estado, explica, resumo;
-    private Button pausar, prazo, detalhes;
+    private Button pausar, prazo, detalhes, jogarJa;
     private LinearLayout pedidos, apps;
     private Bloco tela, vpn, wifi, sono, fone;
     private Medidor anel;
@@ -131,7 +131,8 @@ public final class Painel extends Activity {
             abas[i].setBackground(v.tocavel(i==n?Visual.CARTAO_ATIVO:0,20));
             abas[i].getCompoundDrawablesRelative()[0].setTint(i==n?Visual.CLARO:Visual.CINZA);
         }
-        abas[n].requestFocus(); // a pagina que tinha o foco pode ter sumido
+        // A pagina que tinha o foco pode ter sumido. No Inicio, o X ja abre o PS5; L1 e R1 trocam de aba de qualquer lugar.
+        (n==0?jogarJa:abas[n]).requestFocus();
     }
     private void topo(LinearLayout raiz){
         LinearLayout t=v.caixa(false); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(v.dp(6),0,v.dp(6),v.dp(8)); raiz.addView(t);
@@ -197,13 +198,18 @@ public final class Painel extends Activity {
 
     private void inicio(LinearLayout p){
         LinearLayout cima=v.caixa(false); p.addView(cima,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout heroi=cartao(cima,1.75f); heroi.setOrientation(LinearLayout.HORIZONTAL); heroi.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout fala=v.caixa(true); heroi.addView(fala,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout heroi=cartao(cima,1.75f);
+        LinearLayout alto=v.caixa(false); alto.setGravity(Gravity.CENTER_VERTICAL); heroi.addView(alto,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout fala=v.caixa(true); alto.addView(fala,new LinearLayout.LayoutParams(0,-2,1));
         chamada=v.texto(fala,"",30,Visual.CLARO,false);
         motivo=v.texto(fala,"",16,Visual.CINZA,false); motivo.setMaxLines(3); motivo.setPadding(0,v.dp(4),v.dp(8),v.dp(4));
-        detalhes=v.botao(fala,Visual.CLARO,Visual.FUNDO,46); v.rotulo(detalhes,R.drawable.i_certo,Fala.t("Ver a checagem","See the checklist")); detalhes.setPadding(v.dp(24),0,v.dp(24),0);
-        detalhes.getLayoutParams().width=-2; detalhes.setOnClickListener(x -> ir(1));
-        anel=new Medidor(this); heroi.addView(anel,new LinearLayout.LayoutParams(v.dp(316),v.dp(157)));
+        anel=new Medidor(this); alto.addView(anel,new LinearLayout.LayoutParams(v.dp(262),v.dp(130)));
+        // Abrir o PS5 e o que o dono mais faz: um botao grande, antes de tudo.
+        LinearLayout acoes=v.caixa(false); acoes.setGravity(Gravity.CENTER_VERTICAL); LinearLayout.LayoutParams la=new LinearLayout.LayoutParams(-1,-2); la.topMargin=v.dp(10); heroi.addView(acoes,la);
+        jogarJa=v.botao(acoes,Visual.CARTAO_ATIVO,Visual.CLARO,58); jogarJa.setTextSize(22); v.rotulo(jogarJa,R.drawable.i_jogar,Fala.t("Jogar","Play"));
+        jogarJa.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1.25f)); jogarJa.setOnClickListener(x -> jogarEmCasa());
+        detalhes=v.botao(acoes,0x1fffffff,Visual.CLARO,58); v.rotulo(detalhes,R.drawable.i_certo,Fala.t("Ver a checagem","See the checklist")); detalhes.setMaxLines(1);
+        LinearLayout.LayoutParams ld=new LinearLayout.LayoutParams(0,-2,1); ld.leftMargin=v.dp(12); detalhes.setLayoutParams(ld); detalhes.setOnClickListener(x -> ir(1));
         // A porcentagem e onde o dono procura a bateria.
         anel.setOnClickListener(x -> abrir(new Intent(this,Carga.class)));
         LinearLayout lado=v.caixa(true); cima.addView(lado,new LinearLayout.LayoutParams(0,-1,1));
