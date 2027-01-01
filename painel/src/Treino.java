@@ -30,20 +30,13 @@ public final class Treino extends Activity {
         v.icone(topo, R.drawable.i_controle, Visual.CLARO, 30);
         TextView titulo = v.texto(topo, Fala.t("Controle","Controls"), 26, Visual.CLARO, false);
         titulo.setPadding(dp(12), 0, 0, 0);
-        dica = v.texto(topo, Fala.t("Para sair, use o voltar da tela","To leave, use the on-screen Back button"), 15, Visual.CINZA, false);
+        dica = v.texto(topo, "", 15, Visual.CINZA, false);
         dica.setGravity(Gravity.END);
         topo.addView(new Space(this), 2, new LinearLayout.LayoutParams(0, 1, 1));
 
-        Button testar = v.botao(topo, 0x1affffff, Visual.CLARO, 40);
-        testar.setText(Fala.t("Vibração e gatilhos","Rumble and triggers"));
-        testar.getLayoutParams().width = -2;
-        testar.setPadding(dp(20), 0, dp(20), 0);
-        testar.setOnClickListener(x -> startActivity(new android.content.Intent(this, Testar.class)));
-        Button calibrar = v.botao(topo, 0x1affffff, Visual.CLARO, 40);
-        calibrar.setText(Fala.t("Calibrar","Calibrate"));
-        calibrar.getLayoutParams().width = -2;
-        calibrar.setPadding(dp(20), 0, dp(20), 0);
-        calibrar.setOnClickListener(x -> startActivity(new android.content.Intent(this, Calibrar.class)));
+        v.pequeno(topo, R.drawable.i_vibrar, Fala.t("Vibração e gatilhos","Rumble and triggers"), x -> startActivity(new android.content.Intent(this, Testar.class)));
+        v.pequeno(topo, R.drawable.i_alvo, Fala.t("Calibrar","Calibrate"), x -> startActivity(new android.content.Intent(this, Calibrar.class)));
+        v.pequeno(topo, R.drawable.i_sair, Fala.t("Sair","Exit"), x -> finish());
 
         // O texto fica no vidro do Portal desenhado.
         FrameLayout palco = new FrameLayout(this);
@@ -193,6 +186,25 @@ public final class Treino extends Activity {
         if (valor < -0.5f) apertar(menos); else soltar(menos);
         if (valor > 0.5f) apertar(mais); else soltar(mais);
     }
+    /** O nome que esta impresso no Portal, e nao o do Android. */
+    private static String nome(int codigo) {
+        switch (codigo) {
+            case KeyEvent.KEYCODE_BUTTON_A: return "✕";
+            case KeyEvent.KEYCODE_BUTTON_B: return "○";
+            case KeyEvent.KEYCODE_BUTTON_X: return "□";
+            case KeyEvent.KEYCODE_BUTTON_Y: return "△";
+            case KeyEvent.KEYCODE_DPAD_UP: return "↑";
+            case KeyEvent.KEYCODE_DPAD_DOWN: return "↓";
+            case KeyEvent.KEYCODE_DPAD_LEFT: return "←";
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return "→";
+            case KeyEvent.KEYCODE_BUTTON_THUMBL: return "L3";
+            case KeyEvent.KEYCODE_BUTTON_THUMBR: return "R3";
+            case KeyEvent.KEYCODE_BUTTON_SELECT: return "Create";
+            case KeyEvent.KEYCODE_BUTTON_START: return "Options";
+            case KeyEvent.KEYCODE_BUTTON_MODE: return "PS";
+            default: return KeyEvent.keyCodeToString(codigo).replace("KEYCODE_","").replace("BUTTON_","");
+        }
+    }
     private void apertar(int codigo) {
         if (pressionados.contains(codigo)) return;
         if (pressionados.isEmpty()) {
@@ -200,7 +212,7 @@ public final class Treino extends Activity {
             if (total>0) anterior.setText(Fala.t("Anterior   ","Previous   ")+resultado.getText());
         }
         pressionados.add(codigo);
-        String nome = KeyEvent.keyCodeToString(codigo).replace("KEYCODE_","").replace("BUTTON_","").replace("DPAD_","");
+        String nome = nome(codigo);
         grupo = pressionados.size() == 1 ? nome : grupo + " + " + nome;
         resultado.setText(grupo);
         console.apertar(codigo);

@@ -44,5 +44,10 @@ It is temporary. A restart should undo it, but that has not been confirmed yet.
 - Publish `serie.txt` or `tailscale.txt`.
 - Replace a `portal` server registered from another folder unless the owner asks.
 
+## A package you should never disable
+On Sony's original system, at least two owners got stuck at the logo after disabling `com.playstation.qlite.qmaster`
+([report 1](https://github.com/milh0usec/psportal-6.0.0-root/issues/6), [report 2](https://github.com/Axixi2233/psportal-console/issues/3)).
+This project refuses to disable any package, on purpose. There is no public recovery.
+
 ## Removing it
 `claude mcp remove portal -s user`, delete the `usar-portal` skill from `.claude/skills` in the user folder, uninstall the app on the Portal and delete the project folder.

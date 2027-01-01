@@ -29,6 +29,8 @@
     <!-- Fechada: o PC nao abre nem toca. Ao soltar o controle o Android avisa "navigation"; sem configChanges a tela recomecaria. -->
     <activity android:name=".Calibrar" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"/>
     <activity android:name=".Testar" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"/>
+    <activity android:name=".Som" android:exported="false" android:screenOrientation="sensorLandscape"/>
+    <activity android:name=".Toque" android:exported="false" android:screenOrientation="sensorLandscape"/>
     <service android:name=".Registro" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
     <receiver android:name=".Dormir" android:exported="false"/>
     <receiver android:name=".Filme" android:exported="false">

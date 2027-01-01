@@ -8,6 +8,9 @@
 - [x] Giro depois da calibracao: esquerdo de 15% para 6%, direito de 9% para 5%.
 - [ ] 1.0.0 no Portal: relatorio copiado, gasto em espera (precisa de uma hora com a tela apagada), movimento depois do teste
       de gatilho, um idioma que nao seja portugues, e botoes do Calibrar inteiros.
+- [ ] Visual novo no Portal: fotografar Inicio, Jogar, Atividade, janela do Filme, Controle, Testar, Calibrar, Som e Toque; procurar
+      texto cortado e icone torto. Foi medido so por estimativa de largura no PC.
+- [ ] Som com fone sem fio: o clique e o clarao batem, o lado certo toca, e o quadro do Bluetooth mostra o nome. Toque: a grade inteira acende.
 - [ ] `bluetooth` com um fone ligado.
 - [ ] Ideias dos foruns, ainda sem fazer: impedir que app de Remote Play abra sozinho ao acordar (disputa o sinal com o
       Portal Launcher e precisa de teste no aparelho); touchpad no teste. Instalar APK pelo celular ficou fora: exigiria INTERNET no app.

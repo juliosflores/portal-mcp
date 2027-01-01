@@ -20,17 +20,51 @@ final class Visual {
         GradientDrawable d=new GradientDrawable();
         d.setColor(cor); d.setCornerRadius(dp(raio)); d.setStroke(dp(largura),borda); return d;
     }
-    Drawable cartao(){return forma(CARTAO,BORDA,1,22);}
+    private static int mistura(int cor,int com,float q,int alfa){
+        int r=0; for(int b=0;b<24;b+=8)r|=Math.round(((cor>>b)&255)*(1-q)+((com>>b)&255)*q)<<b;
+        return r|Math.min(255,alfa)<<24;
+    }
+    /** Luz vindo de cima: o botao branco escurece embaixo, os outros clareiam em cima. */
+    private GradientDrawable relevo(int cor,int borda,float largura,float raio,boolean apertado){
+        int a=cor>>>24; boolean clara=a>200&&(cor&255)>150&&(cor>>8&255)>150;
+        int cima=clara?cor:mistura(cor,CLARO,.12f,a+14), baixo=clara?mistura(cor,0x7f9ccc,.28f,a):cor;
+        GradientDrawable d=forma(cor,borda,largura,raio); d.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+        d.setColors(apertado?new int[]{baixo,baixo}:new int[]{cima,baixo}); return d;
+    }
+    Drawable cartao(){return relevo(CARTAO,BORDA,1,22,false);}
     Drawable tocavel(int cor,float raio){
         StateListDrawable s=new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused},forma(cor,CLARO,3,raio));
-        s.addState(new int[]{},forma(cor,BORDA,1,raio));
+        int borda=cor==CARTAO_ATIVO?0x804da3ff:BORDA;
+        s.addState(new int[]{android.R.attr.state_pressed},relevo(cor,AZUL,2,raio,true));
+        s.addState(new int[]{android.R.attr.state_focused},relevo(cor,CLARO,3,raio,false));
+        s.addState(new int[]{},relevo(cor,borda,1,raio,false));
         return new RippleDrawable(ColorStateList.valueOf(0x554da3ff),s,null);
+    }
+    private static android.animation.Animator escala(float n,int ms){
+        return android.animation.ObjectAnimator.ofPropertyValuesHolder((Object)null,android.animation.PropertyValuesHolder.ofFloat("scaleX",n),android.animation.PropertyValuesHolder.ofFloat("scaleY",n)).setDuration(ms);
+    }
+    private static android.animation.StateListAnimator movimento(){
+        android.animation.StateListAnimator a=new android.animation.StateListAnimator();
+        a.addState(new int[]{android.R.attr.state_pressed},escala(.97f,70));
+        a.addState(new int[]{android.R.attr.state_focused},escala(1.03f,120));
+        a.addState(new int[]{},escala(1,140)); return a;
+    }
+    /** Icone e texto juntos no meio do botao. Chamar sempre no lugar de setText. */
+    void rotulo(Button b,int icone,String s){
+        if(s.contentEquals(b.getContentDescription()==null?"":b.getContentDescription())&&Integer.valueOf(b.getCurrentTextColor()).equals(b.getTag()))return;
+        Drawable d=tela.getDrawable(icone).mutate(); d.setTint(b.getCurrentTextColor()); d.setBounds(0,0,dp(22),dp(22));
+        android.text.SpannableString t=new android.text.SpannableString("i  "+s);
+        t.setSpan(new android.text.style.ImageSpan(d,android.text.style.ImageSpan.ALIGN_CENTER),0,1,0);
+        b.setText(t); b.setContentDescription(s); b.setTag(b.getCurrentTextColor());
+    }
+    /** Botao de canto, do tamanho do texto. */
+    Button pequeno(ViewGroup pai,int icone,String s,View.OnClickListener o){
+        Button b=botao(pai,0x1affffff,CLARO,42); b.getLayoutParams().width=-2; b.setPadding(dp(16),0,dp(20),0); rotulo(b,icone,s); b.setOnClickListener(o); return b;
     }
     /** Quem esta em foco cresce um pouco, como nos menus de console. */
     void destaque(View alvo){
         alvo.setFocusable(true); alvo.setClickable(true);
-        alvo.setOnFocusChangeListener((x,foco) -> x.animate().scaleX(foco?1.03f:1).scaleY(foco?1.03f:1).setDuration(120).start());
+        alvo.setStateListAnimator(movimento());
     }
     LinearLayout caixa(boolean vertical){
         LinearLayout l=new LinearLayout(tela);
@@ -52,7 +86,7 @@ final class Visual {
     Button botao(ViewGroup pai,int cor,int letra,int altura){
         Button b=new Button(tela);
         b.setAllCaps(false); b.setTextSize(16); b.setTextColor(letra); b.setBackground(tocavel(cor,16));
-        b.setStateListAnimator(null); b.setMinHeight(0);
+        b.setStateListAnimator(movimento()); b.setMinHeight(0);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
         // Lado a lado e centralizado, a margem de cima empurraria o botao para fora da fila e ele sairia cortado.
         if(pai instanceof LinearLayout&&((LinearLayout)pai).getOrientation()==LinearLayout.HORIZONTAL){if(pai.getChildCount()>0)lp.leftMargin=dp(14);}

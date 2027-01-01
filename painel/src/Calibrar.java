@@ -41,7 +41,7 @@ public final class Calibrar extends Activity {
         LinearLayout fila=v.caixa(false); fila.setGravity(Gravity.CENTER); fila.setPadding(0,v.dp(10),0,0); p.addView(fila);
         acao=v.botao(fila,Visual.CLARO,Visual.FUNDO,50); acao.getLayoutParams().width=v.dp(260); acao.setFilterTouchesWhenObscured(true);
         acao.setOnClickListener(x -> tocou());
-        Button voltar=v.botao(fila,0x1affffff,Visual.CLARO,50); voltar.getLayoutParams().width=v.dp(200); voltar.setText(Fala.t("Sair","Exit"));
+        Button voltar=v.botao(fila,0x1affffff,Visual.CLARO,50); voltar.getLayoutParams().width=v.dp(200); v.rotulo(voltar,R.drawable.i_sair,Fala.t("Sair","Exit"));
         voltar.setOnClickListener(x -> finish());
         registerReceiver(resposta,new IntentFilter(PEDIDO),Context.RECEIVER_NOT_EXPORTED); pediu=true;
         mostrar(Fala.t("Para quem trocou o analógico","For replaced sticks"),Fala.t("É provisório: reiniciar o Portal deve desfazer. Durante a calibração os botões param; use o toque.","It is temporary: restarting the Portal should undo it. Buttons stop working during calibration; use touch."),Fala.t("Começar","Start"));
@@ -50,7 +50,7 @@ public final class Calibrar extends Activity {
         TextView t=v.texto(p,"",letra,cor,false); t.getLayoutParams().width=-1; t.setGravity(Gravity.CENTER); t.setPadding(0,v.dp(2),0,v.dp(4)); return t;
     }
     private void mostrar(String a,String b,String botao){
-        tela.post(() -> {if(isDestroyed())return; titulo.setText(a); passo.setText(b); acao.setText(botao==null?Fala.t("Aguarde","Please wait"):botao); acao.setEnabled(botao!=null); acao.setAlpha(botao==null?.4f:1);});
+        tela.post(() -> {if(isDestroyed())return; titulo.setText(a); passo.setText(b); v.rotulo(acao,botao==null?R.drawable.i_lua:R.drawable.i_alvo,botao==null?Fala.t("Aguarde","Please wait"):botao); acao.setEnabled(botao!=null); acao.setAlpha(botao==null?.4f:1);});
     }
     private UsbDevice achar(){
         for(UsbDevice d:getSystemService(UsbManager.class).getDeviceList().values())

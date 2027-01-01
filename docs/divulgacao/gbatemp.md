@@ -17,6 +17,7 @@ Up front: most of the code was written with AI, and I am not a programmer. I tes
 - Tests all 16 buttons, sticks and triggers on a drawing of the Portal
 - Measures stick circularity and does a temporary center and range calibration. It does not write to the controller's permanent memory
 - Tests rumble, adaptive triggers and motion
+- Finds touchscreen dead areas, and helps you measure headphone delay by eye and ear
 - Shows Wi-Fi band and channel, battery, heat and storage before you play
 - Movie mode (dims the screen, opens Crunchyroll, then restores your settings), sleep timer, battery chart, optional 80% charge alert
 - No internet permission

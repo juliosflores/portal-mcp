@@ -38,12 +38,12 @@ public final class Painel extends Activity {
     private TextView hora, chamada, motivo, estado, explica, resumo;
     private Button pausar, prazo, detalhes;
     private LinearLayout pedidos, apps;
-    private Bloco tela, vpn, wifi, sono, acesso;
+    private Bloco tela, vpn, wifi, sono, fone;
     private Medidor anel;
     private Grafico grafico;
     private SeekBar brilho, volume;
     private TextView vBrilho, vVolume;
-    private boolean vpnMudando;
+    private boolean vpnMudando, radar;
     private volatile String hub="", forca="";
     private Button carga;
     private long botao;
@@ -63,7 +63,7 @@ public final class Painel extends Activity {
             TextView t=v.texto(topo,nome,15,Visual.CINZA,false); t.setPadding(v.dp(10),0,0,0);
             valor=v.texto(raiz,"",22,Visual.CLARO,false); valor.setMaxLines(1); valor.setEllipsize(TextUtils.TruncateAt.END);
             valor.setPadding(0,v.dp(4),0,0);
-            detalhe=v.texto(raiz,"",14,Visual.CINZA,false); detalhe.setMaxLines(1); detalhe.setEllipsize(TextUtils.TruncateAt.END);
+            detalhe=v.texto(raiz,"",14,Visual.CINZA,false); detalhe.setMaxLines(2); detalhe.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
             lp.setMargins(v.dp(6),v.dp(6),v.dp(6),v.dp(6)); pai.addView(raiz,lp);
         }
@@ -75,7 +75,7 @@ public final class Painel extends Activity {
         }
         Boolean antes;
         void mostrar(String a,String b,boolean ativo){
-            valor.setText(a); detalhe.setText(b);
+            valor.setText(a); valor.setTextSize(a.length()>15?17:22); detalhe.setText(b);
             raiz.setContentDescription(nome+": "+a+". "+b);
             // Trocar o fundo a cada ciclo apagaria o efeito do toque.
             if(antes==null||antes!=ativo)raiz.setBackground(v.tocavel(ativo?Visual.CARTAO_ATIVO:Visual.CARTAO,22));
@@ -169,7 +169,7 @@ public final class Painel extends Activity {
         LinearLayout fala=v.caixa(true); heroi.addView(fala,new LinearLayout.LayoutParams(0,-2,1));
         chamada=v.texto(fala,"",30,Visual.CLARO,false);
         motivo=v.texto(fala,"",16,Visual.CINZA,false); motivo.setMaxLines(2); motivo.setPadding(0,v.dp(4),v.dp(8),v.dp(4));
-        detalhes=v.botao(fala,Visual.CLARO,Visual.FUNDO,46); detalhes.setText(Fala.t("Ver a checagem","See the checklist")); detalhes.setPadding(v.dp(24),0,v.dp(24),0);
+        detalhes=v.botao(fala,Visual.CLARO,Visual.FUNDO,46); v.rotulo(detalhes,R.drawable.i_certo,Fala.t("Ver a checagem","See the checklist")); detalhes.setPadding(v.dp(24),0,v.dp(24),0);
         detalhes.getLayoutParams().width=-2; detalhes.setOnClickListener(x -> ir(1));
         anel=new Medidor(this); heroi.addView(anel,new LinearLayout.LayoutParams(v.dp(316),v.dp(157)));
         LinearLayout lado=v.caixa(true); cima.addView(lado,new LinearLayout.LayoutParams(0,-1,1));
@@ -182,7 +182,7 @@ public final class Painel extends Activity {
         vpn=new Bloco(meio,R.drawable.i_rede,"Tailscale",x -> mudarVpn());
         vpn.raiz.setOnLongClickListener(x -> {abrirApp(VPN);return true;});
         sono=new Bloco(meio,R.drawable.i_lua,Fala.t("Hora de dormir","Sleep timer"),x -> mudarSono());
-        acesso=new Bloco(meio,R.drawable.i_pc,Fala.t("Acesso do PC","PC access"),x -> ir(3));
+        fone=new Bloco(meio,R.drawable.i_bluetooth,"Bluetooth",x -> abrir(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
         HorizontalScrollView rolar=new HorizontalScrollView(this); rolar.setHorizontalScrollBarEnabled(false); rolar.setClipToPadding(false);
         apps=v.caixa(false); rolar.addView(apps); p.addView(rolar,new LinearLayout.LayoutParams(-1,-2));
         atalho(Fala.t("Depuração","Debugging"),getDrawable(R.drawable.i_pc),new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),true);
@@ -195,15 +195,31 @@ public final class Painel extends Activity {
             LinearLayout q=v.caixa(false); q.setGravity(Gravity.CENTER_VERTICAL); c.addView(q,new LinearLayout.LayoutParams(-1,0,1));
             q.setMinimumHeight(v.dp(44)); marcas[i]=v.icone(q,R.drawable.i_certo,Visual.AZUL,28);
             itens[i]=v.texto(q,"",16,Visual.CLARO,false); itens[i].setPadding(v.dp(14),0,0,0);
+            // Cada item abre o lugar onde se resolve. Temperatura nao tem tela propria.
+            Intent onde=i==0?new Intent(this,Treino.class):i==1?new Intent(Intent.ACTION_POWER_USAGE_SUMMARY):i==3?new Intent(Settings.ACTION_WIFI_SETTINGS):i==4?new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS):null;
+            if(onde!=null){q.setBackground(v.tocavel(0x08ffffff,12)); v.destaque(q); q.setOnClickListener(z -> abrir(onde));}
+            q.setPadding(v.dp(10),0,v.dp(10),0);
         }
         LinearLayout d=v.caixa(true); l.addView(d,new LinearLayout.LayoutParams(0,-1,1));
         controles(d);
-        LinearLayout t=v.caixa(false); d.addView(t,new LinearLayout.LayoutParams(-1,0,1));
-        tela=new Bloco(t,R.drawable.i_tela,Fala.t("Tela apaga em","Screen turns off in"),x -> mudarTela());
-        new Bloco(t,R.drawable.i_controle,Fala.t("Controle","Controls"),x -> ir(2)).mostrar(Fala.t("Testar","Test"),Fala.t("Botões e analógicos","Buttons and sticks"),false);
-        LinearLayout u=v.caixa(false); d.addView(u,new LinearLayout.LayoutParams(-1,0,1));
-        new Bloco(u,R.drawable.i_bateria,Fala.t("Bateria","Battery"),x -> abrir(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY))).mostrar(Fala.t("Gasto por app","Usage by app"),Fala.t("Abre a tela do Android","Opens Android settings"),false);
-        new Bloco(u,R.drawable.i_espaco,Fala.t("Espaço","Storage"),x -> abrir(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))).mostrar(Fala.t("Liberar","Free up"),Fala.t("Abre a tela do Android","Opens Android settings"),false);
+        LinearLayout t=linha(d), u=linha(d), w=linha(d);
+        tela=new Bloco(t,R.drawable.i_lua,Fala.t("Tela apaga em","Screen turns off in"),x -> mudarTela());
+        atalhoTeste(t,R.drawable.i_controle,Fala.t("Controle","Controls"),Fala.t("Botões e analógicos","Buttons and sticks"),Treino.class);
+        atalhoTeste(u,R.drawable.i_vibrar,Fala.t("Vibração","Rumble"),Fala.t("Gatilhos e movimento","Triggers and motion"),Testar.class);
+        atalhoTeste(u,R.drawable.i_tela,Fala.t("Toque na tela","Touchscreen"),Fala.t("Acha áreas mortas","Finds dead areas"),Toque.class);
+        atalhoTeste(w,R.drawable.i_volume,Fala.t("Som","Sound"),Fala.t("Atraso e os dois lados","Delay and both sides"),Som.class);
+        new Bloco(w,R.drawable.i_bateria,Fala.t("Bateria","Battery"),x -> abrir(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY))).mostrar(Fala.t("Gasto","Usage"),Fala.t("Por app, no Android","By app, in Android"),false);
+    }
+    private LinearLayout linha(LinearLayout pai){LinearLayout l=v.caixa(false); pai.addView(l,new LinearLayout.LayoutParams(-1,0,1)); return l;}
+    private void atalhoTeste(LinearLayout l,int icone,String nome,String detalhe,Class<?> c){new Bloco(l,icone,nome,x -> abrir(new Intent(this,c))).mostrar(Fala.t("Testar","Test"),detalhe,false);}
+    /** O nome vem da saida de som, que o Android mostra sem pedir permissao. */
+    private void lerFone(){
+        android.bluetooth.BluetoothAdapter b=getSystemService(android.bluetooth.BluetoothManager.class).getAdapter();
+        String nome=null;
+        for(android.media.AudioDeviceInfo d:audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS))
+            if(d.getType()==android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP||d.getType()==android.media.AudioDeviceInfo.TYPE_BLE_HEADSET)nome=String.valueOf(d.getProductName());
+        boolean on=b!=null&&b.isEnabled();
+        fone.mostrar(nome!=null?nome:on?Fala.t("Sem fone","No headphones"):Fala.t("Desligado","Off"),nome!=null?Fala.t("O som sai no fone","Sound plays on the headphones"):Fala.t("Toque para conectar","Tap to connect"),nome!=null);
     }
     private void atividade(LinearLayout p){
         LinearLayout l=v.caixa(false); p.addView(l,new LinearLayout.LayoutParams(-1,0,1));
@@ -225,8 +241,10 @@ public final class Painel extends Activity {
         grafico=new Grafico(this); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,0,1); lp.topMargin=v.dp(12);
         grafico.setMinimumHeight(v.dp(180)); g.addView(grafico,lp);
         resumo=v.texto(g,"",15,Visual.CINZA,false); resumo.setPadding(0,v.dp(12),0,0);
-        Button copiar=v.botao(g,0x1affffff,Visual.CLARO,44); copiar.setText(Fala.t("Copiar relatório","Copy report")); copiar.setOnClickListener(x -> copiarRelatorio());
-        carga=v.botao(g,0x1affffff,Visual.CLARO,44); carga.setOnClickListener(x -> mudarCarga());
+        LinearLayout pe=v.caixa(false); pe.setPadding(0,v.dp(10),0,0); g.addView(pe);
+        Button copiar=v.botao(pe,0x1affffff,Visual.CLARO,46); v.rotulo(copiar,R.drawable.i_copiar,Fala.t("Copiar relatório","Copy report")); copiar.setOnClickListener(x -> copiarRelatorio());
+        carga=v.botao(pe,0x1affffff,Visual.CLARO,46); carga.setOnClickListener(x -> mudarCarga());
+        for(Button b:new Button[]{copiar,carga}){LinearLayout.LayoutParams q=(LinearLayout.LayoutParams)b.getLayoutParams(); q.width=0; q.weight=1;}
     }
     /** Para colar num pedido de ajuda, sempre em ingles. Nada de serie, conta, nome de rede ou endereco. */
     private void copiarRelatorio(){
@@ -265,29 +283,36 @@ public final class Painel extends Activity {
     private boolean economia(){return getSystemService(PowerManager.class).isPowerSaveMode();}
     /** Antes do filme: escolhe o brilho e oferece o resto. Economia, Bluetooth e Desempenho so o dono muda, na tela do Android. */
     private void prepararFilme(){
-        LinearLayout c=v.caixa(true); c.setPadding(v.dp(20),v.dp(8),v.dp(20),0);
+        android.app.Dialog j=new android.app.Dialog(this,android.R.style.Theme_Material_Dialog_NoActionBar);
+        LinearLayout c=v.caixa(true); c.setPadding(v.dp(26),v.dp(22),v.dp(26),v.dp(24)); c.setBackground(v.forma(0xff10151f,Visual.BORDA,1,26));
+        LinearLayout t=v.caixa(false); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(0,0,0,v.dp(8)); c.addView(t);
+        v.icone(t,R.drawable.i_filme,Visual.CLARO,32); v.texto(t,Fala.t("Modo filme","Movie mode"),24,Visual.CLARO,false).setPadding(v.dp(12),0,0,0);
         TextView valor=new TextView(this); SeekBar s=barra(c,R.drawable.i_brilho,Fala.t("Brilho","Brightness"),valor,100);
         s.setMin(10); s.setProgress(Filme.brilho(this)); valor.setText(Filme.brilho(this)+"%");
         s.setOnSeekBarChangeListener(new Mover(){void mudar(int n){Filme.escolher(Painel.this,n); valor.setText(n+"%");}});
-        Button e=opcao(c,economia()?Fala.t("Economia do Android: ligada","Android Battery Saver: on"):Fala.t("Economia do Android: desligada. Toque para abrir","Android Battery Saver: off. Tap to open"));
-        e.setOnClickListener(x -> abrir(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)));
-        opcao(c,Fala.t("Sem fone sem fio? Desligar o Bluetooth","No wireless headphones? Turn off Bluetooth")).setOnClickListener(x -> abrir(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        opcao(c,R.drawable.i_folha,economia()?Fala.t("Economia do Android: ligada","Android Battery Saver: on"):Fala.t("Economia do Android: desligada. Toque para abrir","Android Battery Saver: off. Tap to open"))
+            .setOnClickListener(x -> abrir(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)));
+        opcao(c,R.drawable.i_bluetooth,Fala.t("Sem fone sem fio? Desligar o Bluetooth","No wireless headphones? Turn off Bluetooth")).setOnClickListener(x -> abrir(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
         if(vpnLigada()){
-            Button t=opcao(c,Fala.t("Pausar o Tailscale. O PC perde a conexão por ele","Pause Tailscale. The PC loses that connection"));
-            t.setOnClickListener(x -> {t.setEnabled(false); Filme.pausouVpn(this,true); mudarVpn();});
+            Button q=opcao(c,R.drawable.i_rede,Fala.t("Pausar o Tailscale. O PC perde a conexão por ele","Pause Tailscale. The PC loses that connection"));
+            q.setOnClickListener(x -> {q.setEnabled(false); q.setAlpha(.4f); Filme.pausouVpn(this,true); mudarVpn();});
         }
-        if(forca.equals("1"))v.texto(c,Fala.t("O Desempenho do Q-HEN está ligado e gasta mais. Desligue nos ajustes rápidos.","Q-HEN Performance is on and uses more power. Turn it off in Quick Settings."),14,Visual.AMBAR,false);
+        if(forca.equals("1"))v.texto(c,Fala.t("O Desempenho do Q-HEN está ligado e gasta mais. Desligue nos ajustes rápidos.","Q-HEN Performance is on and uses more power. Turn it off in Quick Settings."),14,Visual.AMBAR,false).setPadding(0,v.dp(10),0,0);
         boolean tem=getPackageManager().getLaunchIntentForPackage(Filme.CRUNCHYROLL)!=null;
-        ScrollView r=new ScrollView(this); r.addView(c);
-        new android.app.AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle(Fala.t("Modo filme","Movie mode")).setView(r)
-            .setNegativeButton(Fala.t("Cancelar","Cancel"),(d,x) -> d.cancel())
-            .setOnCancelListener(d -> Filme.desligar(this))
-            .setPositiveButton(tem?Fala.t("Ligar e abrir o Crunchyroll","Start and open Crunchyroll"):Fala.t("Ligar","Turn on"),(d,x) -> {
-                if(!Filme.ligar(this,(Integer)MODOS[1][2])){v.aviso(Fala.t("O Android recusou a mudança.","Android rejected the change.")); return;}
-                atualizar(); if(tem)abrir(getPackageManager().getLaunchIntentForPackage(Filme.CRUNCHYROLL));
-            }).show();
+        LinearLayout f=v.caixa(false); f.setPadding(0,v.dp(18),0,0); c.addView(f);
+        Button nao=v.botao(f,0x1affffff,Visual.CLARO,50), sim=v.botao(f,Visual.CLARO,Visual.FUNDO,50);
+        ((LinearLayout.LayoutParams)nao.getLayoutParams()).width=v.dp(150); LinearLayout.LayoutParams q=(LinearLayout.LayoutParams)sim.getLayoutParams(); q.width=0; q.weight=1;
+        nao.setText(Fala.t("Cancelar","Cancel")); nao.setOnClickListener(x -> j.cancel());
+        v.rotulo(sim,R.drawable.i_jogar,tem?Fala.t("Ligar e abrir o Crunchyroll","Start and open Crunchyroll"):Fala.t("Ligar","Turn on"));
+        sim.setOnClickListener(x -> {
+            j.dismiss();
+            if(!Filme.ligar(this,(Integer)MODOS[1][2])){v.aviso(Fala.t("O Android recusou a mudança.","Android rejected the change.")); return;}
+            atualizar(); if(tem)abrir(getPackageManager().getLaunchIntentForPackage(Filme.CRUNCHYROLL));
+        });
+        ScrollView r=new ScrollView(this); r.addView(c); j.setContentView(r); j.setOnCancelListener(x -> Filme.desligar(this));
+        j.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); j.show(); j.getWindow().setLayout(v.dp(600),-2); sim.requestFocus();
     }
-    private Button opcao(LinearLayout pai,String texto){Button b=v.botao(pai,0x1affffff,Visual.CLARO,46); b.setText(texto); return b;}
+    private Button opcao(LinearLayout pai,int icone,String texto){Button b=v.botao(pai,0x1affffff,Visual.CLARO,48); v.rotulo(b,icone,texto); return b;}
     private void mudarCarga(){
         SharedPreferences p=getSharedPreferences("bateria",0); boolean novo=!p.getBoolean("aviso80",false);
         if(novo&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
@@ -364,7 +389,7 @@ public final class Painel extends Activity {
         ImageView im=new ImageView(this); im.setImageDrawable(d); if(desenho)im.setColorFilter(Visual.CLARO);
         im.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         a.addView(im,new LinearLayout.LayoutParams(v.dp(44),v.dp(44)));
-        TextView t=v.texto(a,nome,13,Visual.CLARO,false); t.setPadding(0,v.dp(6),0,0); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END);
+        TextView t=v.texto(a,nome,13,Visual.CLARO,false); t.getLayoutParams().width=-1; t.setGravity(Gravity.CENTER); t.setPadding(0,v.dp(6),0,0); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(v.dp(112),-2);
         lp.setMargins(v.dp(6),v.dp(6),v.dp(6),v.dp(6)); apps.addView(a,lp);
     }
@@ -428,7 +453,7 @@ public final class Painel extends Activity {
         anel.soltarTudo(); relogio.removeCallbacks(ciclo); prefs.unregisterOnSharedPreferenceChangeListener(mudou); super.onStop();
     }
     private static String hora(long t){return new SimpleDateFormat("HH:mm",Locale.ROOT).format(new Date(t));}
-    private static String duracao(long min){return min<60?min+" min":min/60+" h "+(min%60<10?"0":"")+min%60;}
+    private static String duracao(long min){return min<60?min+" min":min/60+" h"+(min%60==0?"":(min%60<10?" 0":" ")+min%60);}
     private static String gb(double bytes){return String.format(Fala.pt()?Locale.GERMANY:Locale.ROOT,"%.1f GB",bytes/1e9);}
 
     private void atualizar(){
@@ -437,13 +462,14 @@ public final class Painel extends Activity {
         if(!estado.getText().toString().equals(pausa?Fala.t("Pausado","Paused"):Fala.t("Permitido","Allowed")))pausar.setBackground(v.tocavel(cor,16));
         estado.setText(pausa?Fala.t("Pausado","Paused"):Fala.t("Permitido","Allowed")); estado.setTextColor(pausa?Visual.AMBAR:Visual.CLARO);
         explica.setText(pausa?Fala.t("O PC não faz novos pedidos.","The PC cannot send new requests."):ate>0?Fala.t("Pausa sozinho às ","Pauses automatically at ")+hora(ate)+".":Fala.t("Instalar e reiniciar pedem confirmação no PC.","Installs and restarts ask for confirmation on the PC."));
-        pausar.setText(pausa?Fala.t("Liberar acesso","Allow access"):Fala.t("Pausar acesso","Pause access"));
-        prazo.setText(pausa?Fala.t("Liberar só por 1 hora","Allow for 1 hour only"):ate>0?Fala.t("Tirar o limite de tempo","Remove the time limit"):Fala.t("Pausar sozinho em 1 hora","Pause automatically in 1 hour"));
-        acesso.mostrar(pausa?Fala.t("Pausado","Paused"):Fala.t("Permitido","Allowed"),pausa?Fala.t("O PC não faz pedidos","The PC cannot send requests"):ate>0?Fala.t("Até ","Until ")+hora(ate):Fala.t("Toque para ver os pedidos","Tap to see requests"),!pausa);
+        v.rotulo(pausar,pausa?R.drawable.i_jogar:R.drawable.i_pausa,pausa?Fala.t("Liberar acesso","Allow access"):Fala.t("Pausar acesso","Pause access"));
+        abas[3].setTextColor(pausa?Visual.AMBAR:aba==3?Visual.CLARO:Visual.CINZA); // a pausa aparece em qualquer aba
+        v.rotulo(prazo,R.drawable.i_lua,pausa?Fala.t("Liberar só por 1 hora","Allow for 1 hour only"):ate>0?Fala.t("Tirar o limite de tempo","Remove the time limit"):Fala.t("Pausar sozinho em 1 hora","Pause automatically in 1 hour"));
         hora.setText(hora(System.currentTimeMillis()));
         listarPedidos();
         int min=minutosTela(); tela.mostrar(duracao(min),Fala.t("Toque para mudar","Tap to change"),min>=30);
         if(!vpnMudando){boolean on=vpnLigada(); vpn.mostrar(on?Fala.t("Ligado","On"):Fala.t("Desligado","Off"),on?Fala.t("Funciona fora de casa","Works away from home"):Fala.t("Segure para abrir o app","Hold to open the app"),on);}
+        lerFone();
         long d=Dormir.quando(this,prefs);
         sono.mostrar(d==0?Fala.t("Desligada","Off"):Fala.t("Pausa às ","Pauses at ")+hora(d),d==0?Fala.t("Pausa o vídeo sozinho","Pauses the video for you"):Fala.t("Toque para mais tempo","Tap for more time"),d>0);
         int b=Settings.System.getInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,128);
@@ -454,7 +480,7 @@ public final class Painel extends Activity {
         }
         boolean filme=Filme.ligado(this);
         modos[1].mostrar((String)MODOS[1][0],filme?Fala.t("Ligado. Toque para voltar","On. Tap to restore"):Fala.t("Economiza bateria no vídeo","Saves battery for video"),filme);
-        carga.setText(getSharedPreferences("bateria",0).getBoolean("aviso80",false)?Fala.t("Avisar em 80% de carga: ligado","Alert at 80% charge: on"):Fala.t("Avisar em 80% de carga: desligado","Alert at 80% charge: off"));
+        v.rotulo(carga,R.drawable.i_sino,getSharedPreferences("bateria",0).getBoolean("aviso80",false)?Fala.t("Alerta de 80%: ligado","80% alert: on"):Fala.t("Alerta de 80%: desligado","80% alert: off"));
         if(!volume.isPressed()){
             int n=audio.getStreamVolume(AudioManager.STREAM_MUSIC); volume.setProgress(n); vVolume.setText(n*100/volume.getMax()+"%");
         }
@@ -488,7 +514,7 @@ public final class Painel extends Activity {
         anel.mostrar(nivel,fonte);
         ruim[1]=nivel<20&&!fonte?Fala.t("Bateria em ","Battery at ")+nivel+Fala.t("%, sem carregar","%, not charging"):null; bom[1]=Fala.t("Bateria em ","Battery at ")+nivel+"%"+restante(i,nivel,fonte);
         ruim[2]=calor>=45?Fala.t("Bateria quente: ","Battery is hot: ")+calor+" °C":null; bom[2]=Fala.t("Temperatura boa: ","Temperature is fine: ")+calor+" °C";
-        ruim[3]=lerWifi(); bom[3]=Fala.t("Wi-Fi bom para streaming","Wi-Fi is good for streaming");
+        ruim[3]=lerWifi(); bom[3]=radar?Fala.t("Wi-Fi bom. Se engasgar, use o canal 36 a 48 ou 149 no roteador","Wi-Fi is good. If it stutters, set the router to channel 36-48 or 149"):Fala.t("Wi-Fi bom para streaming","Wi-Fi is good for streaming");
         ruim[4]=livre<1_000_000_000L?Fala.t("Pouco espaço: ","Low storage: ")+gb(livre)+Fala.t(" livres"," free"):null; bom[4]=gb(livre)+Fala.t(" livres"," free");
         ruim[5]=min<5?Fala.t("A tela apaga em ","Screen turns off in ")+duracao(min):null; bom[5]=Fala.t("A tela apaga só depois de ","Screen stays on for ")+duracao(min);
         for(int n=0;n<6;n++){
@@ -528,6 +554,7 @@ public final class Painel extends Activity {
         int s=w==null?-127:w.getRssi();
         if(s<=-127||w.getLinkSpeed()<=0){wifi.mostrar(Fala.t("Sem Wi-Fi","No Wi-Fi"),Fala.t("Toque para conectar","Tap to connect"),false);return Fala.t("Sem Wi-Fi","No Wi-Fi");}
         boolean rapido=w.getFrequency()>=4900;
+        int c=canal(w.getFrequency()); radar=rapido&&c>=52&&c<=144; // faixa dividida com radar: o roteador pode trocar de canal no meio do jogo
         wifi.mostrar(s>=-60?Fala.t("Ótimo","Great"):s>=-70?Fala.t("Bom","Good"):Fala.t("Fraco","Weak"),(rapido?"5 GHz":Fala.t("2,4 GHz","2.4 GHz"))+"  ·  "+Fala.t("canal ","channel ")+canal(w.getFrequency()),s>=-60);
         return s<-70?Fala.t("Wi-Fi fraco. Chegue mais perto do roteador","Weak Wi-Fi. Move closer to the router"):rapido?null:Fala.t("Wi-Fi em 2,4 GHz. O de 5 GHz engasga menos","Wi-Fi on 2.4 GHz. 5 GHz stutters less");
     }

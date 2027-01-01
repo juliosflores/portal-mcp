@@ -37,19 +37,18 @@ public final class Testar extends Activity implements SensorEventListener {
         v.icone(topo,R.drawable.i_controle,Visual.CLARO,30);
         v.texto(topo,Fala.t("Testar vibração, gatilhos e movimento","Test rumble, triggers and motion"),26,Visual.CLARO,false).setPadding(v.dp(12),0,0,0);
         topo.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
-        Button voltar=v.botao(topo,0x1affffff,Visual.CLARO,40); voltar.getLayoutParams().width=-2; voltar.setPadding(v.dp(20),0,v.dp(20),0);
-        voltar.setText(Fala.t("Sair","Exit")); voltar.setOnClickListener(x -> finish());
+        v.pequeno(topo,R.drawable.i_sair,Fala.t("Sair","Exit"),x -> finish());
         mostrador=new Mostrador(this); p.addView(mostrador,new LinearLayout.LayoutParams(-1,0,1)); mostrador.setMinimumHeight(v.dp(200));
         recado=v.texto(p,CONVITE,17,Visual.CLARO,false); recado.getLayoutParams().width=-1; recado.setGravity(Gravity.CENTER); recado.setPadding(0,v.dp(4),0,v.dp(6));
         LinearLayout a=fila(p), g=fila(p);
-        botao(a,Fala.t("Vibrar fraco","Light rumble"),x -> vibrar(70)); botao(a,Fala.t("Vibrar forte","Strong rumble"),x -> vibrar(255));
+        botao(a,R.drawable.i_vibrar,Fala.t("Vibrar fraco","Light rumble"),x -> vibrar(70)); botao(a,R.drawable.i_vibrar,Fala.t("Vibrar forte","Strong rumble"),x -> vibrar(255));
         // Modos do DualSense: 1 resiste a partir de um ponto, 2 trava e solta como uma arma, 6 pulsa.
-        gatilhos=new Button[]{botao(g,Fala.t("Gatilho duro","Stiff trigger"),x -> pedir(1,0,255)),botao(g,Fala.t("Gatilho de arma","Gun trigger"),x -> pedir(2,0x40,0xa0,255)),botao(g,Fala.t("Gatilho pulsando","Pulsing trigger"),x -> pedir(6,12,200,40))};
+        gatilhos=new Button[]{botao(g,R.drawable.i_gatilho,Fala.t("Gatilho duro","Stiff trigger"),x -> pedir(1,0,255)),botao(g,R.drawable.i_gatilho,Fala.t("Gatilho de arma","Gun trigger"),x -> pedir(2,0x40,0xa0,255)),botao(g,R.drawable.i_gatilho,Fala.t("Gatilho pulsando","Pulsing trigger"),x -> pedir(6,12,200,40))};
         registerReceiver(resposta,new IntentFilter(PEDIDO),Context.RECEIVER_NOT_EXPORTED);
     }
     private LinearLayout fila(LinearLayout p){LinearLayout l=v.caixa(false); l.setPadding(0,v.dp(8),0,0); p.addView(l); return l;}
-    private Button botao(LinearLayout l,String nome,View.OnClickListener o){
-        Button b=v.botao(l,0x1affffff,Visual.CLARO,50); b.setText(nome); b.setOnClickListener(o); b.setFilterTouchesWhenObscured(true);
+    private Button botao(LinearLayout l,int icone,String nome,View.OnClickListener o){
+        Button b=v.botao(l,0x1affffff,Visual.CLARO,52); v.rotulo(b,icone,nome); b.setOnClickListener(o); b.setFilterTouchesWhenObscured(true);
         LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)b.getLayoutParams(); lp.width=0; lp.weight=1; return b;
     }
 
@@ -80,7 +79,7 @@ public final class Testar extends Activity implements SensorEventListener {
     }
     private void sentir(UsbDevice d,int[] modo){
         if(ocupado||sair)return;
-        ocupado=true; parar=false; for(Button b:gatilhos)b.setText(Fala.t("Parar","Stop"));
+        ocupado=true; parar=false; for(Button b:gatilhos)v.rotulo(b,R.drawable.i_parar,Fala.t("Parar","Stop"));
         fundo.execute(() -> {
             String fim;
             try{segurar(d,modo); fim=Fala.t("Gatilhos soltos de novo. ","Triggers are back to normal. ")+CONVITE;}catch(RuntimeException|java.io.IOException e){fim=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();}
@@ -88,7 +87,7 @@ public final class Testar extends Activity implements SensorEventListener {
             tela.post(() -> {
                 ocupado=false; if(isDestroyed())return;
                 recado.setText(texto); mostrador.l2=mostrador.r2=0; mostrador.invalidate();
-                String[] n={Fala.t("Gatilho duro","Stiff trigger"),Fala.t("Gatilho de arma","Gun trigger"),Fala.t("Gatilho pulsando","Pulsing trigger")}; for(int i=0;i<3;i++)gatilhos[i].setText(n[i]);
+                String[] n={Fala.t("Gatilho duro","Stiff trigger"),Fala.t("Gatilho de arma","Gun trigger"),Fala.t("Gatilho pulsando","Pulsing trigger")}; for(int i=0;i<3;i++)v.rotulo(gatilhos[i],R.drawable.i_gatilho,n[i]);
             });
         });
     }

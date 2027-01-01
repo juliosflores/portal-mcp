@@ -55,6 +55,11 @@ Só o dono faz isto, com o dedo: o Claude explica e compara os números, mas a t
 - Não publica `serie.txt` nem `tailscale.txt`.
 - Não troca um servidor `portal` que já exista em outra pasta sem o dono pedir.
 
+## Pacote que nunca se desativa
+No sistema original da Sony, ao menos dois donos ficaram presos no logo depois de desativar `com.playstation.qlite.qmaster`
+([relato 1](https://github.com/milh0usec/psportal-6.0.0-root/issues/6), [relato 2](https://github.com/Axixi2233/psportal-console/issues/3)).
+Este projeto recusa desativar qualquer pacote, de propósito. Não há recuperação pública.
+
 ## Para tirar
 `claude mcp remove portal -s user`, apagar a skill `usar-portal` da pasta `.claude/skills` do usuário, desinstalar o app
 Portal MCP no próprio Portal e apagar a pasta do projeto.

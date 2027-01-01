@@ -14,6 +14,7 @@ It does not install Android, unlock anything or touch system partitions. Persona
 - Controller test on a drawing of the Portal: 16 buttons, sticks, triggers, hold time.
 - Stick circularity test, plus a **temporary** center and range calibration for replaced or drifting sticks. It never writes to the controller's permanent memory.
 - Rumble, adaptive trigger and motion sensor test.
+- Touchscreen dead-area test, and a sound test for headphone delay and left/right sides. New, not checked on a Portal yet.
 - "Ready to play" check: controls, battery, heat, Wi-Fi band and channel, storage, screen timeout.
 - Movie mode: dims the screen, opens Crunchyroll and puts your settings back afterwards, even after a restart. Real battery savings not measured yet.
 - Optional alert at 80% charge, sleep timer for videos, brightness modes, Tailscale switch, 24-hour battery chart.

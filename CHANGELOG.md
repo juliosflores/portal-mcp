@@ -4,6 +4,11 @@
 - App em português, inglês, espanhol, francês, alemão, japonês, coreano, chinês, vietnamita e russo, pelo idioma do Portal.
   As traduções são de IA; correções são bem-vindas. Instalador e janela de confirmação também em inglês.
 - App: tela de vibração, gatilhos (duro, de arma e pulsando) e movimento. O efeito do gatilho é desligado no fim. Conferida pelo dono.
+- App: botões, quadros e janelas redesenhados, com ícone, relevo e resposta ao apertar. **Ainda não vistos no Portal.**
+- App: tela Som, que mede o atraso do fone (clique contra clarão) e testa cada lado, e quadro do Bluetooth no Início. Sem teste com fone.
+- App: teste do toque, para achar áreas mortas. Os itens da checagem abrem o lugar onde se resolve, e ela avisa quando o Wi-Fi está
+  numa faixa dividida com radar. O teste do controle mostra os símbolos do Portal. Ainda não vistos no Portal.
+- Guia avisa do pacote da Sony que, desativado, deixou donos presos no logo.
 - App: modo Filme novo. Guarda brilho e tempo de tela, baixa o brilho (você escolhe quanto) e abre o Crunchyroll; ao desligar, ou se o
   Portal reiniciar, tudo volta. Oferece a economia do Android, desligar o Bluetooth e pausar o Tailscale. Economia real ainda não medida.
 - App: aviso opcional quando a carga passa de 80%, e o nome e o número de cada botão no teste, mesmo os que não estão no desenho.
