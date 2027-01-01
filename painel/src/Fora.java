@@ -2,7 +2,7 @@ package org.portalmcp.painel;
 
 import android.app.Activity;
 import android.content.*;
-import android.content.pm.ResolveInfo;
+import android.content.pm.*;
 import android.net.*;
 import android.os.*;
 import android.provider.Settings;
@@ -14,6 +14,8 @@ import android.widget.*;
  * casa do dono, entao ele marca. O app nao tem internet, por isso nao testa o PS5: o teste final e dele.
  */
 public final class Fora extends Activity {
+    /** O nosso Chiaki, de outro repositorio (AGPL): gatilho duro e pacote que cabe no Tailscale. */
+    static final String CHIAKI="org.portalmcp.chiaki";
     private static final int PASSOS=6, MANUAL=3;
     private final Handler relogio=new Handler(Looper.getMainLooper());
     private final ImageView[] marcas=new ImageView[PASSOS]; private final TextView[] nomes=new TextView[PASSOS], detalhes=new TextView[PASSOS];
@@ -46,10 +48,12 @@ public final class Fora extends Activity {
         marcas[n].setColorFilter(feito?Visual.AZUL:meu?Visual.CINZA:Visual.AMBAR);
         ((View)marcas[n].getParent()).setContentDescription(nome+". "+(feito?Fala.t("Feito","Done"):Fala.t("Falta","To do"))+". "+detalhe);
     }
-    /** O app de jogo a distancia que estiver instalado, pelo nome que aparece no menu. */
-    private String acharJogo(){
-        for(ResolveInfo r:getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
-            String nome=String.valueOf(r.loadLabel(getPackageManager())), limpo=nome.toLowerCase(java.util.Locale.ROOT);
+    /** O Chiaki Portal, se estiver instalado; senao, o app de jogo a distancia que aparecer no menu. Devolve pacote, quebra de linha e nome. */
+    static String acharJogo(Context c){
+        PackageManager pm=c.getPackageManager();
+        if(pm.getLaunchIntentForPackage(CHIAKI)!=null)return CHIAKI+"\nChiaki Portal";
+        for(ResolveInfo r:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
+            String nome=String.valueOf(r.loadLabel(pm)), limpo=nome.toLowerCase(java.util.Locale.ROOT);
             if(limpo.contains("chiaki")||limpo.contains("remote play")||limpo.contains("pxplay")||limpo.contains("psplay"))return r.activityInfo.packageName+"\n"+nome;
         }
         return "";
@@ -61,7 +65,7 @@ public final class Fora extends Activity {
             if(c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)){vpn=true; continue;}
             net|=c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED); login|=c.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL);
         }
-        jogo=acharJogo(); boolean tem=getPackageManager().getLaunchIntentForPackage(Painel.VPN)!=null;
+        jogo=acharJogo(this); boolean tem=getPackageManager().getLaunchIntentForPackage(Painel.VPN)!=null;
         linha(0,net,Fala.t("Internet no Portal","Internet on the Portal"),net?Fala.t("Funcionando","Working"):login?Fala.t("Esta rede pede login. Toque e entre pela tela do Wi-Fi.","This network asks for a login. Tap and sign in from the Wi-Fi screen."):Fala.t("Sem internet. Toque para escolher o Wi-Fi.","No internet. Tap to choose a Wi-Fi network."));
         linha(1,!jogo.isEmpty(),Fala.t("App de Remote Play","Remote Play app"),jogo.isEmpty()?Fala.t("Não achei nenhum. O Chiaki é um deles.","None found. Chiaki is one of them."):jogo.substring(jogo.indexOf('\n')+1));
         linha(2,vpn,Fala.t("Tailscale ligado","Tailscale on"),vpn?Fala.t("Funcionando","Working"):tem?Fala.t("Toque para abrir o Tailscale e ligar.","Tap to open Tailscale and turn it on."):Fala.t("O Tailscale não está instalado.","Tailscale is not installed."));

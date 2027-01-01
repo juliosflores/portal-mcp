@@ -271,3 +271,6 @@ Previous   =>이전
  buttons responded=> 개 버튼이 반응함
 All =>전체 
 Back=>뒤로
+At home=>집에서
+Pausing Tailscale…=>Tailscale 일시 중지 중…
+Tailscale did not pause. Opening anyway.=>Tailscale이 일시 중지되지 않았습니다. 그대로 엽니다.

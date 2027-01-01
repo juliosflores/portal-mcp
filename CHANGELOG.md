@@ -8,6 +8,8 @@
 - App: tela Som, que mede o atraso do fone (clique contra clarão) e testa cada lado, e quadro do Bluetooth no Início. Sem teste com fone.
 - App: teste do toque, para achar áreas mortas. Os itens da checagem abrem o lugar onde se resolve, e ela avisa quando o Wi-Fi está
   numa faixa dividida com radar. O teste do controle mostra os símbolos do Portal. Ainda não vistos no Portal.
+- App: botão Em casa, na aba Jogar. Pausa o Tailscale e abre o Remote Play direto pelo Wi-Fi. Se o Chiaki Portal estiver instalado, é ele
+  que abre. Ainda não visto no Portal.
 - Guia avisa do pacote da Sony que, desativado, deixou donos presos no logo.
 - App: modo Filme novo. Guarda brilho e tempo de tela, baixa o brilho (começa em 50%, você escolhe); ao desligar, ou se o
   Portal reiniciar, tudo volta. Oferece a economia do Android, desligar o Bluetooth e pausar o Tailscale. Economia real ainda não medida.

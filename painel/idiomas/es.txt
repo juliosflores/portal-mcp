@@ -271,3 +271,6 @@ Previous   =>Anterior
  buttons responded=> botones respondieron
 All =>Los 
 Back=>Volver
+At home=>En casa
+Pausing Tailscale…=>Pausando Tailscale…
+Tailscale did not pause. Opening anyway.=>Tailscale no se pausó. Abriendo de todos modos.

@@ -271,3 +271,6 @@ Previous   =>前回
  buttons responded=> 個のボタンが反応しました
 All =>全 
 Back=>戻る
+At home=>自宅
+Pausing Tailscale…=>Tailscale を一時停止中…
+Tailscale did not pause. Opening anyway.=>Tailscale を一時停止できませんでした。このまま開きます。

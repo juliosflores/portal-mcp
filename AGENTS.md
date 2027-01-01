@@ -22,6 +22,7 @@ base (Apache-2.0); `portal_mcp/` e o nosso. O MCP roda no PC; o painel Android Ã
 - **Sequencia de botoes**: so pelo atalho dos jogos. A tela e conferida uma vez, entao fora de um jogo o 2o botao cairia noutra tela.
 - **`testar_rede` so aceita IP da casa ou do Tailscale.** Nunca vira teste para a internet.
 - **`erros_recentes` nao mostra a mensagem do erro**: pode trazer dado pessoal do app.
+- **Codigo do Chiaki nunca entra aqui**: e AGPL e precisa de internet. Fica em `..\portal-chiaki`; este app so o abre.
 - **O APK nao pede INTERNET de proposito.** Nada sai do Portal por ele; recurso que precise de rede fica no MCP.
 - **Calibracao so provisoria.** Nunca enviar ao controle `0x80 [3,1]`, `[3,2,...]` (gravar/destravar) nem `[1,1]` (reiniciar).
   A tela `.Calibrar` fica fora do alcance do PC.

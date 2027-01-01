@@ -271,3 +271,6 @@ Previous   =>上一个
  buttons responded=> 个按键有响应
 All =>全部 
 Back=>返回
+At home=>在家
+Pausing Tailscale…=>正在暂停 Tailscale…
+Tailscale did not pause. Opening anyway.=>Tailscale 未能暂停，仍然打开。

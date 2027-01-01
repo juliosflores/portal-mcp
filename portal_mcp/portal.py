@@ -47,6 +47,7 @@ NOMES = {
     LAUNCHER: "Portal Launcher (tela inicial)",
     "com.limelight": "Moonlight",
     "com.metallic.chiaki": "Chiaki",
+    "org.portalmcp.chiaki": "Chiaki Portal",
     "com.netflix.mediaclient": "Netflix",
     "com.tailscale.ipn": "Tailscale",
     "com.valvesoftware.steamlink": "Steam Link",

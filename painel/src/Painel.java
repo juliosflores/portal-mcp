@@ -224,6 +224,7 @@ public final class Painel extends Activity {
         LinearLayout c=cartao(l,1.1f);
         LinearLayout cima=v.caixa(false); cima.setGravity(Gravity.CENTER_VERTICAL); c.addView(cima);
         v.texto(cima,Fala.t("Antes de jogar","Before you play"),22,Visual.CLARO,false).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        v.pequeno(cima,R.drawable.i_jogar,Fala.t("Em casa","At home"),x -> jogarEmCasa());
         v.pequeno(cima,R.drawable.i_sair_casa,Fala.t("Fora de casa","Away from home"),x -> abrir(new Intent(this,Fora.class)));
         for(int i=0;i<6;i++){
             LinearLayout q=v.caixa(false); q.setGravity(Gravity.CENTER_VERTICAL); LinearLayout.LayoutParams vao=new LinearLayout.LayoutParams(-1,0,1); vao.topMargin=v.dp(6); c.addView(q,vao);
@@ -479,6 +480,28 @@ public final class Painel extends Activity {
             if(c!=null&&c.hasTransport(NetworkCapabilities.TRANSPORT_VPN))return true;
         }
         return false;
+    }
+    /** Em casa o Tailscale so da a volta. Pausa, espera soltar e abre o jogo; se o dono sair daqui antes, nao abre nada por cima. */
+    private void jogarEmCasa(){
+        String jogo=Fora.acharJogo(this);
+        if(jogo.isEmpty()){v.aviso(Fala.t("Não achei nenhum. O Chiaki é um deles.","None found. Chiaki is one of them."));return;}
+        Intent i=getPackageManager().getLaunchIntentForPackage(jogo.substring(0,jogo.indexOf('\n')));
+        if(i==null)return;
+        if(!vpnLigada()){abrir(i);return;}
+        if(vpnMudando)return;
+        vpnMudando=true; v.aviso(Fala.t("Pausando o Tailscale…","Pausing Tailscale…"));
+        sendBroadcast(new Intent(VPN+".DISCONNECT_VPN").setClassName(VPN,VPN+".IPNReceiver"));
+        esperarPausa(i,14);
+    }
+    private void esperarPausa(Intent jogo,int vezes){
+        relogio.postDelayed(() -> {
+            boolean ligada=vpnLigada();
+            if(ligada&&vezes>0&&!isDestroyed()){esperarPausa(jogo,vezes-1);return;}
+            vpnMudando=false;
+            if(isDestroyed()||!hasWindowFocus())return;
+            if(ligada)v.aviso(Fala.t("O Tailscale não pausou. Abrindo assim mesmo.","Tailscale did not pause. Opening anyway."));
+            abrir(jogo);
+        },500);
     }
     // O Tailscale oferece estes dois comandos para outros apps. Entrar na conta continua sendo nele.
     private void mudarVpn(){
