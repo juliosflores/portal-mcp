@@ -35,6 +35,7 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Post no GBAtemp para as pessoas conhecerem e mandarem ideias | visto como o pessoal posta (uma imagem, lista curta, link, dizer que usou IA); texto pronto, o dono mandou a IA postar pelo Chrome dele; espera a 1.0 no ar |
 | Olhar todas as telas e melhorar os ícones do que é novo | em andamento |
 | Contador de downloads na página | feito |
+| R1 pulava a aba Controle e a passagem ficava diferente | feito: virou aba de verdade; falta o dono apertar |
 | Instalador com desenho bonito, usando o ChatGPT como guia | feito e visto no PC |
 | Parte em inglês no GitHub | feito: a página abre em inglês, com link para português; notas da 1.0 nas duas línguas em `docs/divulgacao/notas-1.0.0.md` |
 

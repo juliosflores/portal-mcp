@@ -56,7 +56,7 @@ public final class Carga extends Activity {
             float w=(float)(Math.abs((double)corrente)/1e6*i.getIntExtra("voltage",0)/1000); watts.add(w); if(watts.size()>PONTOS)watts.remove(); soma+=w; contas++;
             agora.setText(String.format(Locale.getDefault(),"%.1f W",w));
         }else agora.setText("?");
-        sentido.setText(!sabe?Fala.t("O Android não informa a corrente.","Android does not report the current."):parada?Fala.t("Bateria parada","Battery is idle"):entra?Fala.t("Entra na bateria","Going into the battery"):fonte?Fala.t("Sai da bateria, mesmo ligado: o carregador é fraco","Leaving the battery even while plugged in: weak charger"):Fala.t("Sai da bateria","Leaving the battery"));
+        sentido.setText(!sabe?Fala.t("O Android não informa a corrente.","Android does not report the current."):parada?Fala.t("Bateria parada","Battery is idle"):entra?Fala.t("Entra na bateria","Going into the battery"):fonte?Fala.t("Sai da bateria, mesmo com o carregador","Leaving the battery even while plugged in"):Fala.t("Sai da bateria","Leaving the battery"));
         quedas.setText(caiu==0&&!fonte?Fala.t("Carregador desligado","Charger not connected"):caiu==0?Fala.t("O carregador não caiu","The charger has not dropped"):Fala.t("Quedas do carregador: ","Charger drops: ")+caiu); quedas.setTextColor(caiu==0?Visual.CLARO:Visual.AMBAR);
         int ciclos=i.getIntExtra("android.os.extra.CYCLE_COUNT",-1);
         resto.setText((contas==0?"":Fala.t("Média: ","Average: ")+String.format(Locale.getDefault(),"%.1f W",soma/contas)+"\n")

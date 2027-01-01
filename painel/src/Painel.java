@@ -34,7 +34,7 @@ public final class Painel extends Activity {
     private final Bloco[] modos=new Bloco[3];
     private final ImageView[] marcas=new ImageView[6];
     private final TextView[] itens=new TextView[6];
-    private int aba;
+    private int aba; private Console desenho;
     private TextView hora, chamada, motivo, estado, explica, resumo;
     private Button pausar, prazo, detalhes;
     private LinearLayout pedidos, apps;
@@ -91,7 +91,7 @@ public final class Painel extends Activity {
         topo(raiz);
         FrameLayout palco=new FrameLayout(this); raiz.addView(palco,new LinearLayout.LayoutParams(-1,0,1));
         for(int n=0;n<4;n++){paginas[n]=v.caixa(true); palco.addView(paginas[n],new FrameLayout.LayoutParams(-1,-1));}
-        inicio(paginas[0]); jogar(paginas[1]); atividade(paginas[3]);
+        inicio(paginas[0]); jogar(paginas[1]); controle(paginas[2]); atividade(paginas[3]);
         ir(salvo==null?0:salvo.getInt("aba",0));
         fundo.execute(this::listarApps);
         Registro.ligar(this);
@@ -103,30 +103,25 @@ public final class Painel extends Activity {
     // So para o desenho: o evento segue normal e continua movendo o foco.
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e){
         if(anel!=null&&e.isFromSource(InputDevice.SOURCE_JOYSTICK)&&e.getActionMasked()==MotionEvent.ACTION_MOVE){
-            anel.ler(e); float h=e.getAxisValue(MotionEvent.AXIS_HAT_X),v=e.getAxisValue(MotionEvent.AXIS_HAT_Y);
+            anel.ler(e); desenho.ler(e); float h=e.getAxisValue(MotionEvent.AXIS_HAT_X),v=e.getAxisValue(MotionEvent.AXIS_HAT_Y);
             lado(h<-.5f,KeyEvent.KEYCODE_DPAD_LEFT); lado(h>.5f,KeyEvent.KEYCODE_DPAD_RIGHT); lado(v<-.5f,KeyEvent.KEYCODE_DPAD_UP); lado(v>.5f,KeyEvent.KEYCODE_DPAD_DOWN);
             if(Math.abs(anel.x)+Math.abs(anel.y)+Math.abs(anel.z)+Math.abs(anel.rz)+Math.abs(h)+Math.abs(v)>.5f)tocou();
         }
         return super.dispatchGenericMotionEvent(e);
     }
-    private void lado(boolean sim,int k){if(sim)anel.apertar(k); else anel.soltar(k);}
+    private void lado(boolean sim,int k){for(Console c:new Console[]{anel,desenho})if(sim)c.apertar(k); else c.soltar(k);}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         int k=e.getKeyCode();
         if(anel!=null&&(KeyEvent.isGamepadButton(k)||e.isFromSource(InputDevice.SOURCE_GAMEPAD))){
-            if(e.getAction()==KeyEvent.ACTION_DOWN){anel.apertar(k); tocou();} else anel.soltar(k);
+            if(e.getAction()==KeyEvent.ACTION_DOWN){anel.apertar(k); desenho.apertar(k); tocou();} else {anel.soltar(k); desenho.soltar(k);}
         }
         if(k!=KeyEvent.KEYCODE_BUTTON_L1&&k!=KeyEvent.KEYCODE_BUTTON_R1)return super.dispatchKeyEvent(e);
         if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){
-            int passo=k==KeyEvent.KEYCODE_BUTTON_R1?1:3, n=(aba+passo)%4;
-            if(n==2)n=(n+passo)%4; // Controle abre outra tela: so pelo toque ou pelo foco
-            ir(n);
+            ir((aba+(k==KeyEvent.KEYCODE_BUTTON_R1?1:3))%4);
         }
         return true;
     }
     private void ir(int n){
-        if(n==2){ // o teste usa a tela inteira e todos os botoes; fica fora das abas
-            abrir(new Intent(this,Treino.class)); if(aba==2)aba=0; n=aba;
-        }
         aba=n;
         for(int i=0;i<4;i++){
             paginas[i].setVisibility(i==n?View.VISIBLE:View.GONE);
@@ -248,6 +243,19 @@ public final class Painel extends Activity {
         atalhoTeste(u,R.drawable.i_toque,Fala.t("Toque na tela","Touchscreen"),Fala.t("Acha áreas mortas","Finds dead areas"),Toque.class);
         atalhoTeste(w,R.drawable.i_volume,Fala.t("Som","Sound"),Fala.t("Atraso e os dois lados","Delay and both sides"),Som.class);
         atalhoTeste(w,R.drawable.i_bateria,Fala.t("Bateria","Battery"),Fala.t("Carga e teste do cabo","Charge and cable test"),Carga.class);
+    }
+    /** Uma aba como as outras: L1 e R1 passam por ela. O teste completo abre noutra tela, porque la eles sao botoes do teste. */
+    private void controle(LinearLayout p){
+        LinearLayout l=v.caixa(false); p.addView(l,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout c=cartao(l,1.75f); c.setGravity(Gravity.CENTER_HORIZONTAL);
+        desenho=new Console(this); desenho.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); c.addView(desenho,new LinearLayout.LayoutParams(-1,0,1));
+        TextView d=v.texto(c,Fala.t("Aperte um botão ou mova um analógico","Press a button or move a stick"),16,Visual.CINZA,false); d.setPadding(0,v.dp(8),0,v.dp(10));
+        Button b=v.botao(c,Visual.CLARO,Visual.FUNDO,46); v.rotulo(b,R.drawable.i_controle,Fala.t("Teste completo","Full test")); b.setPadding(v.dp(24),0,v.dp(24),0);
+        b.getLayoutParams().width=-2; b.setOnClickListener(x -> abrir(new Intent(this,Treino.class)));
+        LinearLayout e=v.caixa(true); l.addView(e,new LinearLayout.LayoutParams(0,-1,1));
+        atalhoTeste(linha(e),R.drawable.i_vibrar,Fala.t("Vibração","Rumble"),Fala.t("Gatilhos e movimento","Triggers and motion"),Testar.class);
+        atalhoTeste(linha(e),R.drawable.i_alvo,Fala.t("Calibrar","Calibrate"),Fala.t("Analógico torto ou com folga","Crooked or drifting sticks"),Calibrar.class);
+        atalhoTeste(linha(e),R.drawable.i_toque,Fala.t("Toque na tela","Touchscreen"),Fala.t("Acha áreas mortas","Finds dead areas"),Toque.class);
     }
     private LinearLayout linha(LinearLayout pai){LinearLayout l=v.caixa(false); pai.addView(l,new LinearLayout.LayoutParams(-1,0,1)); return l;}
     private void atalhoTeste(LinearLayout l,int icone,String nome,String detalhe,Class<?> c){Bloco b=new Bloco(l,icone,nome,x -> abrir(new Intent(this,c))); b.deitar(); b.mostrar(nome,detalhe,false);}
@@ -490,7 +498,7 @@ public final class Painel extends Activity {
 
     @Override public void onStart(){super.onStart();prefs.registerOnSharedPreferenceChangeListener(mudou);relogio.post(ciclo);}
     @Override public void onStop(){
-        anel.soltarTudo(); relogio.removeCallbacks(ciclo); prefs.unregisterOnSharedPreferenceChangeListener(mudou); super.onStop();
+        anel.soltarTudo(); desenho.soltarTudo(); desenho.recomecar(); relogio.removeCallbacks(ciclo); prefs.unregisterOnSharedPreferenceChangeListener(mudou); super.onStop();
     }
     private static String hora(long t){return new SimpleDateFormat("HH:mm",Locale.ROOT).format(new Date(t));}
     private static String duracao(long min){return min<60?min+" min":min/60+" h"+(min%60==0?"":(min%60<10?" 0":" ")+min%60);}
