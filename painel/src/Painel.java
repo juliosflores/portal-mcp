@@ -536,7 +536,7 @@ public final class Painel extends Activity {
         anel.soltarTudo(); desenho.soltarTudo(); desenho.recomecar(); relogio.removeCallbacks(ciclo); prefs.unregisterOnSharedPreferenceChangeListener(mudou); super.onStop();
     }
     private static String hora(long t){return new SimpleDateFormat("HH:mm",Locale.ROOT).format(new Date(t));}
-    private static String duracao(long min){return min<60?min+" min":min/60+" h"+(min%60==0?"":(min%60<10?" 0":" ")+min%60);}
+    private static String duracao(long min){return (min<60?min+" min":min/60+" h"+(min%60==0?"":(min%60<10?" 0":" ")+min%60)).replace(' ','\u00a0');} // nao quebra a linha no meio do tempo
     private static String gb(double bytes){return String.format(Fala.pt()?Locale.GERMANY:Locale.ROOT,"%.1f GB",bytes/1e9);}
 
     private void atualizar(){
