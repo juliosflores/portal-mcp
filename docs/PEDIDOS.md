@@ -24,12 +24,13 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Botões de cima mais bonitos | visto |
 | Tela de vibração mais bonita | visto parado; falta ver tremendo |
 | App em outros idiomas, russo também | feito, 10 idiomas |
-| Lugar para trocar o idioma no app | feito; falta ver no Portal |
+| Lugar para trocar o idioma no app | visto: foi para inglês e voltou |
 | Bluetooth: fone, atraso do som | feito; falta testar com um fone |
+| Som só de um lado não sai só de um lado | em investigação: o Android manda os dois separados; teste "É estéreo?" vai dizer se o alto-falante junta |
 | Melhorias do MCP por pesquisa | 8 da primeira rodada e 7 da segunda feitas; ver "Do MCP" |
 | Driver Turnip no projeto, para o pessoal baixar | feito: `extras/turnip`; falta testar num jogo |
 | Procurar pedidos em fóruns de vários países | feito em parte, ver abaixo |
-| Página do GitHub mais bonita, com tudo o que o app faz | em andamento |
+| Página do GitHub mais bonita, com tudo o que o app faz | feita; sobe junto com a 1.0 |
 | Versão 1.0 no GitHub, com instalador em destaque | falta; só depois de ver as telas |
 | Post no GBAtemp para as pessoas conhecerem e mandarem ideias | texto pronto; falta o dono aprovar |
 

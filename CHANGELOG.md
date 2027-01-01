@@ -22,8 +22,10 @@
 - MCP: `estado` mostra a saúde da bateria e `pronto_para_jogar` diz se o problema parece ser a rede ou o aparelho.
 - Driver Turnip do autor do Q-HEN em `extras/turnip`, com o passo a passo para o PPSSPP.
 - O teste do controle guarda um giro por dia e, depois de uma semana, mostra como os analógicos estavam.
-- Botão de idioma no topo: dez idiomas ou o mesmo do Portal. Ainda não visto no Portal.
+- Botão de idioma no topo: dez idiomas ou o mesmo do Portal. Testado no Portal em inglês e português.
 - Tela Bateria e cabo: watts entrando ou saindo agora, média, gráfico e quantas vezes o carregador caiu. Ainda não vista no Portal.
+- Teste de som: cada lado toca um som mais fácil de localizar, com a luz do mesmo lado, e "É estéreo?" mostra se o aparelho junta os dois.
+- Tocar no desenho do Portal com a porcentagem abre Bateria e cabo.
 - Opção, desligada de fábrica, para segurar apps que abrem sozinhos quando o Portal acorda. Ainda não testada no Portal.
 - Vibração e gatilhos: a tela agora usa o desenho do Portal. Ele treme com a vibração, os gatilhos enchem e a telinha vira um nível.
 - Aba escolhida em azul, brilho embaixo do desenho do Portal, desenho de toque no lugar do relógio e itens de "Antes de jogar" com espaço entre eles.

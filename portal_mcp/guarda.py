@@ -69,6 +69,8 @@ MIDIA = {
         ("anterior", "previous"), ("voltar", "rewind"), ("avancar", "fast-forward"),
     )
 }  # fmt: skip
+# Os dois lados do som: o modo mono da acessibilidade, o equilibrio e por onde o som sai.
+SOM = ("settings get system master_mono", "settings get system master_balance", "dumpsys media.audio_flinger")
 SAIDAS_DO_APP = "dumpsys activity exit-info "
 ERROS = "logcat -b crash -d -t 400"
 CONTROLES = "dumpsys input | grep -F vendor=0x054c || true"
@@ -112,6 +114,7 @@ _LEITURA = {
     ERROS,
     ROTEADOR,
     BLUETOOTH,
+    *SOM,
 }
 _ACAO = {
     *TEMPO_TELA.values(),

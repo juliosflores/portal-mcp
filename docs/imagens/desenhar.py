@@ -86,7 +86,7 @@ def inicio(altura: int, filme_ligado: bool = True) -> str:
         f'<div class="bt cl" style="width:212px">{icone("certo", 22, "#05070c")}See the checklist</div></div>'
         '<canvas class="portal" data-modo="bateria" width="948" height="471" style="width:316px;height:157px"></canvas></div>'
         f'<div class="c g">{deitado("jogar", "Play", "Brightness 100%, screen 30 min")}'
-        f'{deitado("filme", "Movie", "On. Tap to restore" if filme_ligado else "Saves battery for video", filme_ligado)}{deitado("folha", "Save power", "Brightness 30%, screen 1 min")}</div></div>'
+        f'{deitado("filme", "Movie", "On. Tap to restore" if filme_ligado else "Brightness 50%, screen 1 h", filme_ligado)}{deitado("folha", "Save power", "Brightness 30%, screen 1 min")}</div></div>'
         f'<div class="f">{quadro("wifi", "Wi-Fi", "Great", "5 GHz  ·  channel 40", True)}{quadro("rede", "Tailscale", "Off", "Hold to open the app")}'
         f'{quadro("lua", "Sleep timer", "Pauses at 22:15", "Tap for more time", True)}{quadro("bluetooth", "Bluetooth", "No headphones", "Tap to connect")}</div>'
         f'<div class="k c" style="width:112px;margin:6px;padding:10px 6px 8px;align-items:center;border-radius:18px;font-size:13px;gap:6px">{icone("pc", 44)}Debugging</div></div>'

@@ -4,6 +4,8 @@
 
 Um app que testa e ajusta um PlayStation Portal que **já roda Android (Q-HEN)**. Se você quiser, um servidor no PC deixa o Claude operar o Portal por você.
 
+[![Downloads](https://img.shields.io/github/downloads/juliosflores/portal-mcp/total?label=downloads&color=0070d1)](https://github.com/juliosflores/portal-mcp/releases)
+
 **[⬇ Baixar](https://github.com/juliosflores/portal-mcp/releases/latest)** · [English](README.md) · [Mudanças](CHANGELOG.md) · [Ideias e problemas](https://github.com/juliosflores/portal-mcp/issues/new/choose)
 
 Ele não instala Android, não desbloqueia nada e não mexe nas partições do sistema. Projeto pessoal, sem garantia. Sem ligação com a Sony nem com o autor do Q-HEN.

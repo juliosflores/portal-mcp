@@ -207,6 +207,8 @@ public final class Painel extends Activity {
         detalhes=v.botao(fala,Visual.CLARO,Visual.FUNDO,46); v.rotulo(detalhes,R.drawable.i_certo,Fala.t("Ver a checagem","See the checklist")); detalhes.setPadding(v.dp(24),0,v.dp(24),0);
         detalhes.getLayoutParams().width=-2; detalhes.setOnClickListener(x -> ir(1));
         anel=new Medidor(this); heroi.addView(anel,new LinearLayout.LayoutParams(v.dp(316),v.dp(157)));
+        // A porcentagem e onde o dono procura a bateria.
+        anel.setOnClickListener(x -> abrir(new Intent(this,Carga.class)));
         LinearLayout lado=v.caixa(true); cima.addView(lado,new LinearLayout.LayoutParams(0,-1,1));
         for(int i=0;i<3;i++){
             final int n=i; LinearLayout l=v.caixa(false); lado.addView(l,new LinearLayout.LayoutParams(-1,0,1));
@@ -515,7 +517,7 @@ public final class Painel extends Activity {
             modos[i].mostrar((String)MODOS[i][0],Fala.t("Brilho ","Brightness ")+q+Fala.t("%, tela ","%, screen ")+duracao(m),b==q*255/100&&min==m);
         }
         boolean filme=Filme.ligado(this);
-        modos[1].mostrar((String)MODOS[1][0],filme?Fala.t("Ligado. Toque para voltar","On. Tap to restore"):Fala.t("Economiza bateria no vídeo","Saves battery for video"),filme);
+        modos[1].mostrar((String)MODOS[1][0],filme?Fala.t("Ligado. Toque para voltar","On. Tap to restore"):Fala.t("Brilho ","Brightness ")+Filme.brilho(this)+Fala.t("%, tela ","%, screen ")+duracao(60),filme);
         v.rotulo(carga,R.drawable.i_sino,getSharedPreferences("bateria",0).getBoolean("aviso80",false)?Fala.t("Alerta de 80%: ligado","80% alert: on"):Fala.t("Alerta de 80%: desligado","80% alert: off"));
         if(!volume.isPressed()){
             int n=audio.getStreamVolume(AudioManager.STREAM_MUSIC); volume.setProgress(n); vVolume.setText(n*100/volume.getMax()+"%");

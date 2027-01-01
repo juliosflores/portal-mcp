@@ -103,3 +103,11 @@ def test_copia_com_data_usa_pasta_nova(adb, tmp_path):  # noqa: F811
     erro, _ = usar(Portal(), "buscar_arquivo", caminho="/sdcard/PSP/SAVEDATA", pasta_no_pc=str(tmp_path), com_data=True)
     destino = next(a[2] for a in adb.feito if a[0] == "pull")
     assert not erro and destino.endswith("SAVEDATA") and len(list(tmp_path.iterdir())) == 1 and str(tmp_path / "SAVEDATA") != destino
+
+
+def test_som_so_le():
+    for comando in guarda.SOM:
+        guarda.conferir(("shell", comando))
+    for comando in ("settings put system master_mono 1", "dumpsys media.audio_flinger; id", "dumpsys media.audio_policy"):
+        with pytest.raises(guarda.Bloqueado):
+            guarda.conferir(("shell", comando))
