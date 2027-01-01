@@ -20,9 +20,9 @@ from android_pilot.device import DeviceError
 from portal_mcp.portal import RAIZ, achar_adb
 
 # O app publicado. Trocar os tres juntos a cada versao nova.
-APK_NOME = "Portal-MCP-0.6.0.apk"
-APK_URL = f"https://github.com/juliosflores/portal-mcp/releases/download/v0.7.0/{APK_NOME}"
-APK_SHA256 = "cbed575faaf8fd5abf62cf7a2730609b95463d067be941eac67ee3642c07c353"
+APK_NOME = "Portal-MCP-0.7.0.apk"
+APK_URL = f"https://github.com/juliosflores/portal-mcp/releases/download/v0.8.0/{APK_NOME}"
+APK_SHA256 = "ff5453efeb06b3ca679d25e6a8ccf5a9383d1ca3b591ec0b5e28854c5b8f1422"
 ADB_WINGET = ("winget", "install", "--id", "Google.PlatformTools", "-e", "--source", "winget")
 SKILL = RAIZ / ".claude" / "skills" / "usar-portal" / "SKILL.md"
 

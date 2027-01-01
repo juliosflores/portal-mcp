@@ -4,13 +4,13 @@
 
 Controle um PlayStation Portal com Android e Q-HEN pelo Claude Code. O servidor MCP roda no PC e usa ADB para ler a tela, abrir apps, enviar arquivos e consultar informações de vídeo. O projeto não instala Android nem Q-HEN.
 
-## Downloads da prévia 0.7.0
+## Downloads da prévia 0.8.0
 
-[Servidor e monitor para Windows](https://github.com/juliosflores/portal-mcp/releases/download/v0.7.0/portal-mcp-0.7.0.zip) · [APK opcional 0.6.0](https://github.com/juliosflores/portal-mcp/releases/download/v0.7.0/Portal-MCP-0.6.0.apk) · [Hashes SHA-256](https://github.com/juliosflores/portal-mcp/releases/download/v0.7.0/SHA256-0.7.0.txt)
+[Servidor, monitor e instalador para Windows](https://github.com/juliosflores/portal-mcp/releases/download/v0.8.0/portal-mcp-0.8.0.zip) · [APK 0.7.0](https://github.com/juliosflores/portal-mcp/releases/download/v0.8.0/Portal-MCP-0.7.0.apk) · [Hashes SHA-256](https://github.com/juliosflores/portal-mcp/releases/download/v0.8.0/SHA256-0.8.0.txt)
 
-O APK é uma versão de teste assinada pelo projeto. Confira o SHA-256 antes de instalar. No PowerShell, use `Get-FileHash .\Portal-MCP-0.6.0.apk` e compare o resultado com o arquivo de hashes.
+O `Instalar.cmd` baixa o APK e confere o SHA-256 sozinho. Para conferir à mão, use `Get-FileHash .\Portal-MCP-0.7.0.apk` no PowerShell e compare com o arquivo de hashes.
 
-O ZIP inclui o servidor, o monitor de Windows e os fontes do APK. O APK 0.6.0 atualiza o anterior por cima. A tela inicial e o teste do controle foram abertos num Portal; as abas Jogar e Atividade ainda não foram conferidas. O painel 0.3.1 continua compatível.
+O APK é uma versão de teste assinada pelo projeto e atualiza o anterior por cima. A tela inicial, o teste do controle e a calibração dos analógicos foram usados num Portal; as abas Jogar e Atividade ainda não foram conferidas.
 
 ## Instalar com o Claude
 
@@ -18,7 +18,7 @@ Cole no Claude Code, no Windows:
 
 > Leia https://github.com/juliosflores/portal-mcp/blob/main/INSTALAR.md e instale o Portal MCP para mim.
 
-Sem o Claude: baixe o [projeto](https://github.com/juliosflores/portal-mcp/archive/refs/heads/main.zip), extraia numa pasta permanente e dê dois cliques em `Instalar.cmd`. Ele prepara o PC, cadastra o Portal e instala o app, perguntando antes. O ZIP da prévia 0.7.0 ainda não traz o instalador.
+Sem o Claude: baixe o [ZIP](https://github.com/juliosflores/portal-mcp/releases/download/v0.8.0/portal-mcp-0.8.0.zip), extraia numa pasta permanente e dê dois cliques em `Instalar.cmd`. Ele prepara o PC, cadastra o Portal e instala o app, perguntando antes.
 
 ## Instalação manual no Windows
 
@@ -98,7 +98,7 @@ O painel exibe X/Y e Z/RZ recebidos. O MCP envia apenas X/Y, correspondentes ao 
 
 A leitura não mede a taxa original de um arquivo, a taxa do servidor de streaming ou a latência do controle. O Android pode não apresentar estatísticas úteis em certas camadas.
 
-## Limites da proteção na versão 0.7.0
+## Limites da proteção na versão 0.8.0
 
 O MCP bloqueia toques, gestos, digitação e teclas de ação em todo o app Configurações do Android. Em outros apps, procura sinais de restauração e atualização na janela, nos identificadores e nos textos em português e inglês. Nos apps YouTube, Crunchyroll, Netflix e Prime Video, os textos não contam, porque títulos podem ter qualquer palavra; janela e identificadores continuam valendo. `controle` e `analogico` com `app_esperado` de um app baixado conferem só a janela em foco, sem ler os textos. A entrada também é recusada se a janela mudar durante a leitura ou se a verificação falhar. Sem app de destino, HOME, BACK, WAKEUP e SLEEP continuam disponíveis. A pausa do painel também bloqueia essas teclas.
 

@@ -1,13 +1,14 @@
 # Mudancas
 
-## Depois da 0.7.0
+## 0.8.0
 - `Instalar.cmd`: prepara o PC (ADB, registro no Claude, skill) e o Portal (cadastro e app). Pode rodar de novo. A parte do PC
   foi testada numa pasta limpa. `INSTALAR.md` é o roteiro para o Claude seguir a partir do GitHub.
-- APK 0.7.0 (fontes): tela Calibrar, com centro e alcance dos analógicos do DualSense interno. Provisória, sem comando para
+- APK 0.7.0: tela Calibrar, com centro e alcance dos analógicos do DualSense interno. Provisória, sem comando para
   gravar. Comandos do projeto dualshock-tools (MIT). Usada num Portal: o centro melhorou
-  (sobra de 5 a 7% para 1% e de 4 a 5% para 2%); o giro ainda não foi medido depois.
+  (sobra de 5 a 7% para 1% e de 4 a 5% para 2%); o erro do giro foi de 15% para 6% e de 9% para 5%.
+  Falta conferir se reiniciar desfaz.
 - `diagnostico` mostra o modelo do controle Sony (no Portal testado, 054c:0ce6, o mesmo do DualSense).
-- APK 0.6.1 (fontes): teste de giro com a leitura crua de cada analógico. Mostra o contorno da volta, o erro médio, o lado
+- Teste de giro com a leitura crua de cada analógico. Mostra o contorno da volta, o erro médio, o lado
   mais curto e quanto sobra com ele solto. Antes o mostrador suavizava e pulava leituras. Conferido no Portal com a mão.
 
 ## 0.7.0

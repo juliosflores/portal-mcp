@@ -473,7 +473,7 @@ class TestNovidades:
 
     def test_diagnostico(self, adb):
         erro, texto = usar(Portal(), "diagnostico")
-        assert not erro and "0.7.0" in texto and "ausente" in texto and "abcd1234" not in texto
+        assert not erro and "0.8.0" in texto and "ausente" in texto and "abcd1234" not in texto
 
     def test_diagnostico_mostra_so_o_modelo_do_controle(self, adb):
         antigo = adb.responde
