@@ -183,9 +183,28 @@ public final class Treino extends Activity {
         e.putInt("ligada", agora).remove("giro0").remove("giro1").apply();
     }
     private String antes() {
-        if (notas(this).getInt("ligada", -1) != ligada(this)) return "";
+        if (notas(this).getInt("ligada", -1) != ligada(this)) return passado();
         int e = notas(this).getInt("antes0", -1), d = notas(this).getInt("antes1", -1);
-        return e < 0 || d < 0 ? "" : Fala.t("\nAntes de calibrar: esquerdo ","\nBefore calibration: left ") + e + Fala.t("%, direito ","%, right ") + d + "%";
+        return e < 0 || d < 0 ? passado() : Fala.t("\nAntes de calibrar: esquerdo ","\nBefore calibration: left ") + e + Fala.t("%, direito ","%, right ") + d + "%";
+    }
+    /** O giro mais antigo guardado, para ver se o analogico piorou com o tempo. So aparece depois de uma semana. */
+    private String passado() {
+        String[] q = notas(this).getString("historico", "").split(";")[0].split(",");
+        if (q.length != 3) return "";
+        try {
+            java.time.LocalDate dia = java.time.LocalDate.ofEpochDay(Long.parseLong(q[0]));
+            if (dia.isAfter(java.time.LocalDate.now().minusDays(7))) return "";
+            return Fala.t("\nTeste de ","\nTest from ") + dia.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.SHORT))
+                + Fala.t(": esquerdo ",": left ") + q[1] + Fala.t("%, direito ","%, right ") + q[2] + "%";
+        } catch (NumberFormatException | java.time.DateTimeException e) { return ""; }
+    }
+    /** Um giro por dia, ate 60; o primeiro nunca sai, porque e a comparacao. */
+    private static String guardar(String historico, long dia, int e, int d) {
+        List<String> l = new ArrayList<>();
+        for (String s : historico.split(";")) if (!s.isEmpty() && !s.startsWith(dia + ",")) l.add(s);
+        l.add(dia + "," + e + "," + d);
+        if (l.size() > 60) l.remove(1);
+        return String.join(";", l);
     }
     private String convite() {
         int quando = notas(this).getInt("ligada", -1);
@@ -194,7 +213,8 @@ public final class Treino extends Activity {
     @Override protected void onPause() {
         if (console.erro(0) >= 0 && console.erro(1) >= 0) {
             android.content.SharedPreferences.Editor n = notas(this).edit()
-                .putInt("giro0", console.erro(0)).putInt("giro1", console.erro(1)).putInt("giroLigada", ligada(this));
+                .putInt("giro0", console.erro(0)).putInt("giro1", console.erro(1)).putInt("giroLigada", ligada(this))
+                .putString("historico", guardar(notas(this).getString("historico", ""), java.time.LocalDate.now().toEpochDay(), console.erro(0), console.erro(1)));
             // Ja conferiu depois de reiniciar: o aviso cumpriu o papel.
             if (notas(this).getInt("ligada", -1) != ligada(this)) n.remove("ligada").remove("antes0").remove("antes1");
             n.apply();

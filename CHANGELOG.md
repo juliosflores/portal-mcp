@@ -21,6 +21,7 @@
   confere o espaço; `buscar_arquivo` guarda cópias com data. Ainda não testados no Portal.
 - MCP: `estado` mostra a saúde da bateria e `pronto_para_jogar` diz se o problema parece ser a rede ou o aparelho.
 - Driver Turnip do autor do Q-HEN em `extras/turnip`, com o passo a passo para o PPSSPP.
+- O teste do controle guarda um giro por dia e, depois de uma semana, mostra como os analógicos estavam.
 - Botão de idioma no topo: dez idiomas ou o mesmo do Portal. Ainda não visto no Portal.
 - Tela Bateria e cabo: watts entrando ou saindo agora, média, gráfico e quantas vezes o carregador caiu. Ainda não vista no Portal.
 - Opção, desligada de fábrica, para nenhum app abrir sozinho quando o Portal acorda. Ainda não testada no Portal.
