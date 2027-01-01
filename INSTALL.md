@@ -4,17 +4,21 @@ For people: open Claude Code on Windows and paste this.
 
 > Read https://github.com/juliosflores/portal-mcp/blob/main/INSTALL.md and install Portal MCP for me.
 
+Without Claude: download the project, extract it to a folder that will stay put and double-click `Instalar.cmd`.
+A window with buttons gets what is missing, finds the Portal on the cable and installs the app. Claude is optional.
+If Windows blocks the file, do not turn off the protection: copy the APK to the Portal and open it there.
+
 ## Before you start
 - Windows 10 or 11 and Claude Code.
 - A PlayStation Portal that **already runs** Android with Q-HEN. This project installs neither.
 - A USB-C cable, with USB debugging turned on in the Portal.
 
 ## Steps for Claude
-1. Tell the owner what will be installed and wait for a yes: this folder, `uv` (astral-sh.uv) and ADB (Google.PlatformTools)
-   through winget if missing, the `portal` entry in Claude Code, the `usar-portal` skill, and the Portal MCP app (about 1 MB).
+1. Tell the owner what will be installed and wait for a yes: this folder, `uv` (16 MB, Astral's GitHub) and ADB (8 MB, from Google,
+   [terms](https://developer.android.com/studio/terms)) if missing, checked by SHA-256 and kept in `ferramentas/`, the `portal` entry in Claude Code, the `usar-portal` skill, and the Portal MCP app (about 1 MB).
 2. Ask for a permanent folder. If the project is already there, update it without deleting `serie.txt`, `tailscale.txt` or
    `painel/saida`. To download: `git clone https://github.com/juliosflores/portal-mcp`, or the ZIP from the latest release.
-3. If `uv` is missing: `winget install --id astral-sh.uv -e --source winget`.
+3. Do not run `Instalar.cmd` without options: that opens the window, which is for people. Use the commands below.
 4. In the project folder, set up the PC:
    ```powershell
    .\Instalar.cmd --so-windows --sim

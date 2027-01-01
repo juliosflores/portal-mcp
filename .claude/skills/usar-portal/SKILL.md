@@ -26,3 +26,8 @@ description: Operar o PlayStation Portal do dono pelo MCP "portal" - ver a tela,
 19. Devolver o Portal no app em que estava.
 
 Nunca: root, fastboot, gravar sistema, atualizar pela Sony, adb direto para contornar a trava.
+
+Dicas do MCP 1.0:
+- Resposta com "Nao repita": a acao foi enviada e so a leitura falhou. Conferir com `screenshot`, sem mandar de novo.
+- Letra pequena na foto: `screenshot(regiao=[x1,y1,x2,y2])`. Para tocar, usar as coordenadas da foto inteira.
+- Pasta cheia: `ver_pasta(pasta, buscar="nome")`.

@@ -29,6 +29,25 @@ def candidato_usb(lista: str) -> str:
     return prontos[0]
 
 
+def situacao_usb(lista: str) -> str:
+    """O que falta para cadastrar: pronto, dois, permitir, offline, outro ou vazio. Nunca devolve a serie."""
+    try:
+        candidato_usb(lista)
+        return "pronto"
+    except ValueError:
+        cabo = [
+            c for c in map(str.split, lista.splitlines()) if len(c) > 1 and not re.match(r"adb-|[\d.]+:|List$|\*", c[0])
+        ]
+    estados = [c[1] for c in cabo]
+    if sum(c[1] == "device" and "model:PlayStation_Portal" in c for c in cabo) > 1:
+        return "dois"
+    # Sem permissao o ADB nao diz o modelo: pode ser o Portal ou um celular.
+    return next(
+        (s for e, s in (("unauthorized", "permitir"), ("offline", "offline"), ("device", "outro")) if e in estados),
+        "vazio",
+    )
+
+
 def vincular(destino: Path) -> None:
     if destino.exists() or os.environ.get("PORTAL_SERIE"):
         raise ValueError("Já existe um cadastro. Use o diagnóstico sem --vincular. Nada foi substituído.")

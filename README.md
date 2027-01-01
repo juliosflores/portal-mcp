@@ -32,7 +32,7 @@ It does not install Android, unlock anything or touch system partitions. Persona
 
 > Read https://github.com/juliosflores/portal-mcp/blob/main/INSTALL.md and install Portal MCP for me.
 
-**Without Claude:** download the ZIP from the [latest release](https://github.com/juliosflores/portal-mcp/releases/latest), extract it to a permanent folder and double-click `Instalar.cmd`. It explains each step and asks first.
+**Without Claude:** download the ZIP from the [latest release](https://github.com/juliosflores/portal-mcp/releases/latest), extract it to a permanent folder and double-click `Instalar.cmd`. A window with buttons gets what is missing, finds your Portal and installs the app.
 
 **Just the app:** copy the APK from the same page to the Portal and open it there. Android 13 or newer. SHA-256 hashes are in the release.
 
@@ -52,7 +52,7 @@ These checks lower the risk; they do not remove it. There is no public way to re
 
 Used on one Portal (Q-HEN, Android 15). Checked there: controller test, calibration, rumble and triggers, network test, screen recording, file transfer, Tailscale.
 In that unit, average circularity error went from 15% to 6% (left) and from 9% to 5% (right) after calibration.
-Not checked yet: whether a restart undoes the calibration, button input inside a real game, Bluetooth headphones, and the installer on a PC without `uv` and ADB. The full list is in [`docs/PENDENCIAS.md`](docs/PENDENCIAS.md).
+Not checked yet: whether a restart undoes the calibration, button input inside a real game, Bluetooth headphones, and the installer with a Portal that was never registered. The full list is in [`docs/PENDENCIAS.md`](docs/PENDENCIAS.md).
 
 If you try it on another Portal, [tell me what happened](https://github.com/juliosflores/portal-mcp/issues/new/choose), good or bad.
 

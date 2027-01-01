@@ -17,6 +17,8 @@
 - Teste do controle: L1, L2, R1 e R2 redesenhados, com a forma de um gatilho de verdade. O L2 e o R2 enchem conforme o aperto e mostram a
   porcentagem. O teste de texto abre o teclado ao tocar, conta os caracteres e tem botão de limpar.
 - Seta de voltar no canto esquerdo das telas de teste e botões do topo arredondados, com o desenho em azul.
+- Instalador com janela: dois cliques no `Instalar.cmd`, botões e uma frase para cada problema (cabo que só carrega, permissão, outro aparelho).
+  Baixa o `uv` e o ADB sozinho, confere o SHA-256 e guarda na pasta do projeto. Para se houver outro ADB de versão diferente aberto.
 - MCP: ação que deu certo não volta mais como erro quando só a leitura da tela falha, para a IA não repetir o toque. Toda ferramenta diz
   se só lê ou se mexe, e as instruções do servidor explicam o Portal (antes eram genéricas). `screenshot(regiao=...)` amplia um pedaço,
   `ver_pasta` filtra e limita, e erros de botão e de app listam o que vale.

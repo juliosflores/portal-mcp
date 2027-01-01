@@ -8,9 +8,11 @@ import io
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import urllib.request
+import zipfile
 from pathlib import Path
 
 from mcp import Client, StdioServerParameters
@@ -24,7 +26,11 @@ from portal_mcp.portal import RAIZ, achar_adb
 APK_NOME = "Portal-MCP-1.0.0.apk"
 APK_URL = f"https://github.com/juliosflores/portal-mcp/releases/download/v1.0.0/{APK_NOME}"
 APK_SHA256 = "ff5453efeb06b3ca679d25e6a8ccf5a9383d1ca3b591ec0b5e28854c5b8f1422"
-ADB_WINGET = ("winget", "install", "--id", "Google.PlatformTools", "-e", "--source", "winget")
+# Versao fixa, direto do Google: o hash so vale para ela.
+ADB_URL = "https://dl.google.com/android/repository/platform-tools_r37.0.4-win.zip"
+ADB_SHA256 = "03970b47fa3fa4115287c1ed1a47226bbee4d7af467abf42b31ddcdbac02722a"
+ADB_TERMOS = "https://developer.android.com/studio/terms"
+ADB_PROTOCOLO = 41
 PORTUGUES = sys.platform == "win32" and ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x16
 SKILL = RAIZ / ".claude" / "skills" / "usar-portal" / "SKILL.md"
 
@@ -46,28 +52,72 @@ def perguntar(texto: str, sim: bool) -> bool:
         return False
 
 
+def baixar(url: str, sha256: str) -> bytes | None:
+    """O arquivo, ou None com o motivo na tela. Diferente do publicado nao passa."""
+    try:
+        with urllib.request.urlopen(url, timeout=60) as resposta:
+            dados = resposta.read(40_000_000)
+    except OSError:
+        print(
+            fala(
+                "[falta] Não consegui baixar. Confira a internet.", "[missing] Download failed. Check your connection."
+            )
+        )
+        return None
+    if hashlib.sha256(dados).hexdigest() != sha256:
+        print(
+            fala(
+                "[falta] O arquivo baixado não confere com o publicado. Joguei fora.",
+                "[missing] The downloaded file does not match the published one. I threw it away.",
+            )
+        )
+        return None
+    return dados
+
+
+def outro_adb() -> bool:
+    """Ja ha um servidor ADB de versao diferente? O nosso derrubaria o dele sem avisar."""
+    try:
+        with socket.create_connection(("127.0.0.1", 5037), timeout=0.5) as s:
+            s.settimeout(2)
+            s.sendall(b"000chost:version")
+            return s.makefile("rb").read(12) != b"OKAY0004" + b"%04x" % ADB_PROTOCOLO
+    except (ConnectionRefusedError, TimeoutError):
+        return False  # ninguem na porta
+    except OSError:
+        return True
+
+
+def adb_pronto() -> bool:
+    return bool(achar_adb() or shutil.which("adb"))
+
+
 def preparar_adb(sim: bool) -> bool:
-    if achar_adb() or shutil.which("adb"):
+    if outro_adb():
+        print(
+            fala(
+                "[falta] Outro programa de Android está aberto com um ADB diferente. Feche-o e tente de novo.",
+                "[missing] Another Android program is running a different ADB. Close it and try again.",
+            )
+        )
+        return False
+    if adb_pronto():
         print(fala("[ok] ADB encontrado.", "[ok] ADB found."))
         return True
     print(
         fala(
-            "Falta o ADB, a ferramenta do Google que conversa com o Portal (Google.PlatformTools, pelo winget).",
-            "ADB is missing. It is the Google tool that talks to the Portal (Google.PlatformTools, from winget).",
+            f"Falta o ADB, a ferramenta do Google que conversa com o Portal (8 MB, dl.google.com). Termos: {ADB_TERMOS}",
+            f"ADB is missing. It is the Google tool that talks to the Portal (8 MB, dl.google.com). Terms: {ADB_TERMOS}",
         )
     )
-    if not perguntar(fala("Instalar o ADB?", "Install ADB?"), sim):
+    if not perguntar(fala("Aceitar os termos e baixar?", "Accept the terms and download?"), sim):
         return False
-    if subprocess.run(ADB_WINGET, check=False).returncode or not achar_adb():
-        print(
-            fala(
-                "[falta] O ADB não ficou pronto. Rode de novo ou instale à mão: ",
-                "[missing] ADB is not ready. Run this again or install it by hand: ",
-            )
-            + " ".join(ADB_WINGET)
-        )
+    dados = baixar(ADB_URL, ADB_SHA256)
+    if not dados:
         return False
-    print(fala("[ok] ADB instalado.", "[ok] ADB installed."))
+    with zipfile.ZipFile(io.BytesIO(dados)) as z:
+        z.extractall(RAIZ / "ferramentas")
+    print(fala("[ok] ADB pronto, dentro desta pasta.", "[ok] ADB ready, inside this folder."))
     return True
 
 
@@ -201,23 +251,8 @@ def achar_apk(sim: bool) -> Path | None:
     )
     if not perguntar(fala("Baixar?", "Download it?"), sim):
         return None
-    try:
-        with urllib.request.urlopen(APK_URL, timeout=60) as resposta:
-            dados = resposta.read(20_000_000)
-    except OSError:
-        print(
-            fala(
-                "[falta] Não consegui baixar. Confira a internet.", "[missing] Download failed. Check your connection."
-            )
-        )
-        return None
-    if hashlib.sha256(dados).hexdigest() != APK_SHA256:
-        print(
-            fala(
-                "[falta] O arquivo baixado não confere com o publicado. Joguei fora.",
-                "[missing] The downloaded file does not match the published one. I threw it away.",
-            )
-        )
+    dados = baixar(APK_URL, APK_SHA256)
+    if not dados:
         return None
     apk.parent.mkdir(exist_ok=True)
     apk.write_bytes(dados)

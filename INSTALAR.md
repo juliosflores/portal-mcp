@@ -7,6 +7,8 @@ Para pessoas: abra o Claude Code no Windows e cole isto.
 > Leia https://github.com/juliosflores/portal-mcp/blob/main/INSTALAR.md e instale o Portal MCP para mim.
 
 Sem o Claude: baixe o projeto, extraia numa pasta que não vai sair do lugar e dê dois cliques em `Instalar.cmd`.
+Abre uma janela com botões: ela baixa o que falta, acha o Portal no cabo e instala o app. O Claude é opcional.
+Se o Windows bloquear o arquivo, não desligue a proteção: copie o APK para o Portal e abra por lá.
 
 ## O que precisa antes
 - Windows 10 ou 11 e o Claude Code.
@@ -14,13 +16,13 @@ Sem o Claude: baixe o projeto, extraia numa pasta que não vai sair do lugar e d
 - Um cabo USB-C, com a depuração USB ligada no Portal.
 
 ## Passos para o Claude
-1. Conte ao dono o que será instalado e espere o sim: esta pasta, o `uv` (astral-sh.uv) e o ADB (Google.PlatformTools) pelo
-   winget se faltarem, o registro `portal` no Claude Code, a skill `usar-portal` e o app Portal MCP (cerca de 1 MB) no Portal.
+1. Conte ao dono o que será instalado e espere o sim: esta pasta, o `uv` (16 MB, GitHub da Astral) e o ADB (8 MB, site do Google,
+   [termos](https://developer.android.com/studio/terms)) se faltarem, conferidos por SHA-256 e guardados em `ferramentas/`, o registro `portal` no Claude Code, a skill `usar-portal` e o app Portal MCP (cerca de 1 MB) no Portal.
 2. Pergunte em que pasta permanente deixar. Se ela já tiver o projeto, atualize sem apagar `serie.txt`, `tailscale.txt` nem
    `painel/saida`. Para baixar:
    `git clone https://github.com/juliosflores/portal-mcp`, ou o
    [ZIP](https://github.com/juliosflores/portal-mcp/archive/refs/heads/main.zip).
-3. Sem `uv`: `winget install --id astral-sh.uv -e --source winget`.
+3. Não abra o `Instalar.cmd` sem opções: ele mostra a janela, que é para pessoas. Use os comandos abaixo.
 4. Na pasta do projeto, a parte do PC:
    ```powershell
    .\Instalar.cmd --so-windows --sim

@@ -68,11 +68,14 @@ def _prazo(args: tuple[str, ...]) -> float:
 
 
 def achar_adb() -> str | None:
-    """ADB_PATH, depois o instalado pelo winget. None deixa a base procurar no PATH."""
+    """ADB_PATH, o do winget, o baixado pelo instalador. None deixa a base procurar no PATH."""
     if caminho := os.environ.get("ADB_PATH"):
         return caminho
     base = os.environ.get("LOCALAPPDATA", "")
-    return next(iter(glob.glob(base + r"\Microsoft\WinGet\Packages\Google.PlatformTools*\platform-tools\adb.exe")), None)
+    if do_winget := glob.glob(base + r"\Microsoft\WinGet\Packages\Google.PlatformTools*\platform-tools\adb.exe"):
+        return do_winget[0]
+    baixado = RAIZ / "ferramentas" / "platform-tools" / "adb.exe"
+    return str(baixado) if baixado.is_file() else None
 
 
 class Portal(AdbDevice):

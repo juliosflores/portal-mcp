@@ -20,7 +20,7 @@ Cole no Claude Code, no Windows:
 
 > Leia https://github.com/juliosflores/portal-mcp/blob/main/INSTALAR.md e instale o Portal MCP para mim.
 
-Sem o Claude: baixe o [ZIP](https://github.com/juliosflores/portal-mcp/releases/download/v1.0.0/portal-mcp-1.0.0.zip), extraia numa pasta permanente e dê dois cliques em `Instalar.cmd`. Ele prepara o PC, cadastra o Portal e instala o app, perguntando antes.
+Sem o Claude: baixe o [ZIP](https://github.com/juliosflores/portal-mcp/releases/download/v1.0.0/portal-mcp-1.0.0.zip), extraia numa pasta permanente e dê dois cliques em `Instalar.cmd`. Uma janela com botões baixa o que falta, acha o Portal no cabo e instala o app.
 
 ## Instalação manual no Windows
 

@@ -26,6 +26,7 @@ base (Apache-2.0); `portal_mcp/` e o nosso. O MCP roda no PC; o painel Android Ã
 - **Texto novo no app vai com `Fala.t("portugues","ingles")`** e uma linha em cada `painel/idiomas/XX.txt`; `testes/test_idiomas.py`
   cobra. Nunca traduzir o que e chave, preferencia ou resposta do `Canal`.
 - **README.md e INSTALL.md sao em ingles** (o publico e de fora); README.pt-BR.md e INSTALAR.md acompanham.
+- **`janela_instalar.py` e so tela**: o trabalho fica em `instalar.py`, com a mesma trava.
 - **`Instalar.cmd` usa o MCP para por o APK**, nunca `adb install`: senao pularia a janela do dono.
 - **Nao repetir acao que falhou no meio**: pode ter acontecido. Olhar a tela antes.
 - Nao usar `adb kill-server` nem `root`: derruba as outras sessoes e a conexao sem fio.

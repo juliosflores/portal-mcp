@@ -89,3 +89,31 @@ def test_app_nao_instalado_termina_em_falta(pc, monkeypatch, tmp_path):
     monkeypatch.setattr(instalar, "achar_apk", lambda _: tmp_path / "a.apk")
     monkeypatch.setattr(instalar, "_mandar", recusado)
     assert instalar.main(["--so-portal", "--sim"]) == 1
+
+
+def test_adb_adulterado_e_recusado(pc, monkeypatch, tmp_path):
+    monkeypatch.setattr(instalar, "RAIZ", tmp_path)
+    monkeypatch.setattr(instalar, "outro_adb", lambda: False)
+    monkeypatch.setattr(instalar, "adb_pronto", lambda: False)
+    monkeypatch.setattr(instalar.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(b"outro arquivo"))
+    assert not instalar.preparar_adb(True)
+    assert not (tmp_path / "ferramentas").exists()
+
+
+@pytest.mark.parametrize(("resposta", "outro"), [(b"OKAY00040029", False), (b"OKAY00040028", True), (b"HTTP/1.1 400", True)])
+def test_para_se_ha_um_adb_de_outra_versao(monkeypatch, resposta, outro):
+    import contextlib
+
+    pedidos = []
+    falso = SimpleNamespace(settimeout=lambda _: None, sendall=pedidos.append, makefile=lambda _: io.BytesIO(resposta))
+    monkeypatch.setattr(instalar.socket, "create_connection", lambda *a, **k: contextlib.nullcontext(falso))
+    assert instalar.outro_adb() is outro
+    assert pedidos == [b"000chost:version"]  # so pergunta a versao; nunca manda fechar
+
+
+def test_sem_adb_aberto_segue(monkeypatch):
+    def recusa(*a, **k):
+        raise ConnectionRefusedError
+
+    monkeypatch.setattr(instalar.socket, "create_connection", recusa)
+    assert not instalar.outro_adb()

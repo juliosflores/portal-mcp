@@ -50,3 +50,21 @@ def test_serie_confere_antes_de_gravar(tmp_path, monkeypatch, capsys, identico):
             configurar.vincular(destino)
         assert not destino.exists()
     assert "TESTE123" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("lista", "falta"),
+    [
+        ("List of devices attached\n", "vazio"),
+        ("* daemon started successfully\nList of devices attached\n", "vazio"),
+        ("192.168.0.2:5555 device model:PlayStation_Portal", "vazio"),
+        ("abc unauthorized usb:1-1 transport_id:3", "permitir"),
+        ("abc offline transport_id:3", "offline"),
+        ("abc device model:Celular", "outro"),
+        ("abc device model:Celular\nTESTE123 unauthorized", "permitir"),
+        (USB + "\n" + USB.replace("123", "456"), "dois"),
+        ("abc device model:Celular\n" + USB, "pronto"),
+    ],
+)
+def test_diz_o_que_falta_no_cabo(lista, falta):
+    assert configurar.situacao_usb(lista) == falta
