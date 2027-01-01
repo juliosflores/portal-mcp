@@ -51,7 +51,7 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Jogar fora de casa não conecta | [EOL](https://www.elotrolado.net/hilo_playstation-portal_2478808_s8600), [Clien](https://www.clien.net/service/board/park/19032001), cerca de 8 pessoas | feito: tela "Fora de casa", na aba Jogar; falta ver no Portal e testar na rua |
 | Quanto tempo a bateria ainda dura | [DTF](https://dtf.ru/playstation/5243156-obzor-playstation-portal-gemepad-s-ekranom), [Hatena](https://babblegum.hatenablog.com/entry/2026/06/18/144820) | feito: "Antes de jogar" mostra quanto ainda dura |
 | O analógico piorou com o tempo? | [EOL](https://www.elotrolado.net/hilo_playstation-portal_2478808_s8800), [DTF](https://dtf.ru/flood/2516076-moi-vyvody-o-ps-portal) | feito: guarda um giro por dia e compara com o primeiro; falta ver depois de uma semana |
-| PS5 ligado, em repouso ou fora da rede | [EOL](https://www.elotrolado.net/hilo_playstation-portal_2478808_s8600), [DTF](https://dtf.ru/flood/2516076-moi-vyvody-o-ps-portal) | feito no MCP: `ps5_na_rede`; em 01/01 nenhum PS5 respondeu, falta testar com ele ligado. Acordar fica com o app de Remote Play |
+| PS5 ligado, em repouso ou fora da rede | [EOL](https://www.elotrolado.net/hilo_playstation-portal_2478808_s8600), [DTF](https://dtf.ru/flood/2516076-moi-vyvody-o-ps-portal) | visto: `ps5_na_rede` achou o PS5 ligado; falta ver em repouso. Acordar fica com o app de Remote Play |
 | Liga sozinho no carregador e fica ligado | [ResetEra](https://www.resetera.com/threads/playstation-portal-has-a-pretty-obnoxious-design-flaw.1498813/), 2 pessoas | falta estudar: apagar a tela exige permissão forte |
 | Mais qualidade de imagem no Remote Play | [Bilibili](https://www.bilibili.com/video/BV1QXHx6EETf/), [portal-boost](https://github.com/Talgold3/portal-boost/issues) | não aqui: já há projetos próprios para isso |
 | Fone Bluetooth com atraso | [Reddit](https://old.reddit.com/r/PlaystationPortal/comments/1t1r8iy/) | feito: tela Som; falta testar com fone |
@@ -73,14 +73,14 @@ Situação: **feito** (no código e testado no PC), **visto** (feito e conferido
 | Melhoria | Situação |
 |---|---|
 | Dizer por que um app fechou (memória, travamento, erro) | visto: `por_que_fechou` |
-| Pausar e pular vídeo sem ler a tela | feito: `midia`; falta testar com um vídeo |
-| Arrastar de um ponto a outro | feito: `arrastar`; falta testar no Portal |
+| Pausar e pular vídeo sem ler a tela | visto: `midia` pausou e continuou o YouTube; falta pular |
+| Arrastar de um ponto a outro | visto: `arrastar` |
 | Mandar pasta inteira, conferindo o espaço | testado no Portal: a pasta foi e voltou idêntica |
 | Cópia dos saves com data | a cópia com data funcionou com uma pasta; falta testar com um save de verdade |
 | Saúde da bateria | visto em `estado` |
 | Nunca desligar o pacote que trava no logo | feito: teste garante a recusa |
 | Analógico direito | falta: exige criar um controle virtual, que o jogo pode ver como jogador 2 |
-| Abrir um vídeo direto | feito: `abrir_link`, só YouTube, Crunchyroll e Netflix; falta testar no Portal |
+| Abrir um vídeo direto | visto com o YouTube: `abrir_link`; falta Crunchyroll e Netflix |
 | Criar pasta, mover e renomear | visto: `criar_pasta` e `mover_arquivo` |
 | Tamanho de cada app | não dá por enquanto: o Android do Portal não entregou a conta (`dumpsys diskstats` veio sem os apps em 01/01/2027) |
 

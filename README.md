@@ -203,6 +203,7 @@ Everything was tried on **one** Portal, with Q-HEN and Android 15.
 - Stick calibration. Average circle error went from 15% to 6% on the left and from 9% to 5% on the right.
 - The three trigger effects, the keyboard test, the touch test and turning on Movie mode.
 - The language button (Portuguese to English and back) and the battery screen without the charger.
+- Opening a YouTube link, pausing and resuming it, dragging on the screen, and finding a PS5 that was on.
 - The server by cable and Wi-Fi: status, ready-to-play check, why an app closed, taps, typing, sending files and whole folders, dated backups, installing apps, USB Hub, Tailscale, brightness and screen timeout.
 
 **Not checked yet**
@@ -213,7 +214,7 @@ Everything was tried on **one** Portal, with Q-HEN and Android 15.
 - The other languages on screen, the battery screen while charging, 80% alert, stick history and the option that stops apps on wake.
 - Anything with Bluetooth headphones, including the sound test.
 - Button presses sent by Claude inside a real game, and restarting through Claude.
-- Pause and skip (`midia`), dragging (`arrastar`), opening a link (`abrir_link`), and an answer from a real PS5 (`ps5_na_rede`).
+- Skipping (`midia`), links to Crunchyroll and Netflix (`abrir_link`), and a PS5 in rest mode (`ps5_na_rede`).
 - The "Play away from home" steps, on the screen and away from home.
 - The Turnip driver in a game.
 - The installer with a Portal that was never registered, and on a PC that never had Python.

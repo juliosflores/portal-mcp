@@ -188,6 +188,7 @@ Tudo foi usado em **um** Portal, com Q-HEN e Android 15.
 - A calibração. O erro médio do giro foi de 15% para 6% no esquerdo e de 9% para 5% no direito.
 - Os três efeitos de gatilho, o teste de teclado, o teste do toque e ligar o modo Filme.
 - O botão de idioma (do português para o inglês e de volta) e a tela Bateria sem o carregador.
+- Abrir um link do YouTube, pausar e continuar, arrastar na tela e achar um PS5 ligado.
 - O servidor por cabo e Wi-Fi: situação, checagem antes de jogar, por que um app fechou, toques, texto, mandar arquivo e pasta inteira, cópia com data, instalar apps, USB Hub, Tailscale, brilho e tempo de tela.
 
 **Ainda não conferido**
@@ -198,7 +199,7 @@ Tudo foi usado em **um** Portal, com Q-HEN e Android 15.
 - Os outros idiomas na tela, a Bateria carregando, aviso de 80%, histórico dos analógicos e a opção que barra apps ao acordar.
 - Tudo com fone Bluetooth, inclusive o teste de som.
 - Botões enviados pelo Claude num jogo de verdade, e reiniciar pelo Claude.
-- Pausar e pular (`midia`), arrastar (`arrastar`), abrir um link (`abrir_link`) e a resposta de um PS5 de verdade (`ps5_na_rede`).
+- Pular (`midia`), links do Crunchyroll e da Netflix (`abrir_link`) e um PS5 em repouso (`ps5_na_rede`).
 - Os passos de "Jogar fora de casa", na tela e longe de casa.
 - O driver Turnip num jogo.
 - O instalador com um Portal nunca cadastrado, e num PC que nunca teve Python.

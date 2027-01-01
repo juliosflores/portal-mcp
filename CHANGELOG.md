@@ -18,7 +18,7 @@
   porcentagem. O teste de texto abre o teclado ao tocar, conta os caracteres e tem botão de limpar.
 - MCP: `por_que_fechou` diz o motivo de cada fechamento de um app. Testado no Portal.
 - MCP: `midia` pausa e pula sem ler a tela; `arrastar` leva o dedo de um ponto a outro; `enviar_arquivo` aceita pasta inteira e
-  confere o espaço; `buscar_arquivo` guarda cópias com data. Ainda não testados no Portal.
+  confere o espaço; `buscar_arquivo` guarda cópias com data. Testados no Portal, menos pular.
 - MCP: `estado` mostra a saúde da bateria e `pronto_para_jogar` diz se o problema parece ser a rede ou o aparelho.
 - Instalador com visual novo: o Portal desenhado mostra a etapa, com cabo quando precisa, quatro passos no topo e instruções em cartões.
   Corrigidos 12 defeitos, como a janela preta que piscava e mensagens que não diziam o que fazer. Não testado com cabo nem em PC sem Python.
@@ -28,7 +28,7 @@
 - Tela Bateria e cabo: watts entrando ou saindo agora, média, gráfico e quantas vezes o carregador caiu. Ainda não vista no Portal.
 - Teste de som: cada lado toca um som mais fácil de localizar, com a luz do mesmo lado, e "É estéreo?" mostra se o aparelho junta os dois.
 - MCP: `criar_pasta` e `mover_arquivo`, testados no Portal. `ps5_na_rede` diz se o PS5 está ligado ou em repouso e `abrir_link` abre um
-  vídeo direto; os dois ainda sem teste de verdade.
+  vídeo direto. Testados com um PS5 ligado e com o YouTube.
 - Guia curto para trocar ○ e ✕ em `docs/botoes.md`.
 - Jogar fora de casa: seis passos que mostram onde parou. O app confere internet, app de Remote Play e Tailscale; o que fica no PS5 e em
   casa você marca. Não testado fora de casa.
