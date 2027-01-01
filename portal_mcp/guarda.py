@@ -57,6 +57,11 @@ TAILSCALE = {
     liga: f"am broadcast -a com.tailscale.ipn.{acao}_VPN -n com.tailscale.ipn/.IPNReceiver"
     for liga, acao in ((True, "CONNECT"), (False, "DISCONNECT"))
 }
+VOLUME = "cmd media_session volume --stream 3 "
+BRILHO = "settings put system screen_brightness "
+BRILHO_MANUAL = "settings put system screen_brightness_mode 0"
+ERROS = "logcat -b crash -d -t 400"
+ROTEADOR = "ip route show table all"
 REDE_TAILSCALE = "ip -4 addr show"
 _FAIXA_TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 _LEITURA = {
@@ -79,10 +84,17 @@ _LEITURA = {
     "settings get system screen_off_timeout",
     "settings get global stay_on_while_plugged_in",
     REDE_TAILSCALE,
+    VOLUME + "--get",
+    "settings get system screen_brightness",
+    ERROS,
+    ROTEADOR,
 }
 _ACAO = {
     *TEMPO_TELA.values(),
     *TAILSCALE.values(),
+    BRILHO_MANUAL,
+    *(f"{BRILHO}{n}" for n in range(5, 256)),
+    *(f"{VOLUME}--set {n}" for n in range(0, 26)),
     "cmd statusbar expand-settings",
     "cmd statusbar collapse",
     "settings put global adb_wifi_enabled 1",
@@ -152,6 +164,59 @@ _JANELA = _PACOTE + r"/[A-Za-z0-9_.$]+"
 _NOME_CAMADA = re.compile(rf"(?:{_JANELA}|SurfaceView\[{_JANELA}\](?:\(BLAST\))?)#[0-9]{{1,12}}")
 
 
+_TESTE_REDE = re.compile(r"(?:ping -c 10 -i 0\.2 -W 1|ip route get) (\d+\.\d+\.\d+\.\d+)")
+
+
+def da_casa(ip: str) -> str:
+    """So endereco de rede local ou do Tailscale: o teste nunca fala com a internet."""
+    try:
+        certo = ipaddress.IPv4Address(ip)
+        if any(certo in ipaddress.ip_network(r) for r in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10")):
+            return str(certo)
+    except ValueError:
+        pass
+    raise Bloqueado("O teste de rede so aceita IP da sua rede local ou do Tailscale.")
+
+
+def sequencia(passos: list[tuple[list[str], int, int]]) -> str:
+    """Varios botoes em ordem num so envio. Cada passo: botoes, duracao e espera depois, em ms."""
+    if not 2 <= len(passos) <= 6:
+        raise Bloqueado("Use de 2 a 6 passos.")
+    partes, total = [], 0
+    for i, (botoes, ms, espera) in enumerate(passos):
+        if type(ms) is not int or type(espera) is not int or not 20 <= espera <= 1000:
+            raise Bloqueado("Espera entre 20 e 1000 ms.")
+        partes.append(controle(botoes, ms))
+        total += ms
+        if i < len(passos) - 1:
+            partes.append(f"sleep {espera / 1000:.3f}")
+            total += espera
+    if total > 4000:
+        raise Bloqueado("A sequencia inteira pode durar ate 4 segundos.")
+    return " && ".join(partes)
+
+
+def eh_sequencia(args: tuple[str, ...]) -> bool:
+    return so_controle(args) and args[1].startswith(JOGO) and " && " in args[1]
+
+
+def _conferir_sequencia(comando: str) -> None:
+    """Refaz a sequencia a partir do texto; so passa se der identica."""
+    partes = comando.split(" && ")
+    passos = []
+    for i in range(0, len(partes), 2):
+        _shell(partes[i])
+        _, _, _, _, ms, *teclas = partes[i].split()
+        espera = 20
+        if i + 1 < len(partes):
+            if not (m := re.fullmatch(r"sleep ([01])\.([0-9]{3})", partes[i + 1])):
+                raise Bloqueado("Sequencia invalida.")
+            espera = int(m[1] + m[2])
+        passos.append(([t.split("_", 2)[2] for t in teclas], int(ms), espera))
+    if sequencia(passos) != comando:
+        raise Bloqueado("Sequencia invalida.")
+
+
 def latencia(nome: str) -> str:
     if len(nome) > 300 or not _NOME_CAMADA.fullmatch(nome):
         raise Bloqueado("Nome de camada incompatível com a consulta de quadros.")
@@ -201,6 +266,8 @@ def _shell(comando: str) -> None:
         except ValueError:
             pass
         raise Bloqueado("Texto inválido para o painel.")
+    if comando.startswith(JOGO) and " && " in comando:
+        return _conferir_sequencia(comando)
     if comando.startswith(JOGO):
         modo = r"(?:keyevent --duration|keycombination -t)"
         m = re.fullmatch(JOGO + rf"({modo}) ([1-9][0-9]{{0,3}}) ({BOTAO}(?: {BOTAO}){{0,3}})", comando)
@@ -209,6 +276,9 @@ def _shell(comando: str) -> None:
             if len(set(botoes)) == len(botoes) and (len(botoes) == 1) == m[1].startswith("keyevent"):
                 return
         raise Bloqueado("Use de 1 a 4 botões diferentes por 20 a 2000 ms.")
+    if m := _TESTE_REDE.fullmatch(comando):
+        if da_casa(m[1]) == m[1]:
+            return
     if comando in _LEITURA or comando in _ACAO or any(p.fullmatch(comando) for p in _PADROES):
         return
     # Com texto livre dentro: confere refazendo o comando com as aspas certas, que tem que dar identico.

@@ -17,6 +17,10 @@ base (Apache-2.0); `portal_mcp/` e o nosso. O MCP roda no PC; o painel Android ร
   nos testes. So app que apenas mostra video entra em `_SO_VIDEO`; navegador nao, porque abre pagina de roteador.
 - **Atalho dos jogos** (`_jogo_direto`): so botao e analogico, app baixado e declarado em `app_esperado`. Toque, tecla e texto
   sempre leem a tela. App que mexe no sistema (Q-HEN, Magisk) entra em `_MEXE_NO_SISTEMA`.
+- **Sequencia de botoes**: so pelo atalho dos jogos. A tela e conferida uma vez, entao fora de um jogo o 2o botao cairia noutra tela.
+- **`testar_rede` so aceita IP da casa ou do Tailscale.** Nunca vira teste para a internet.
+- **`erros_recentes` nao mostra a mensagem do erro**: pode trazer dado pessoal do app.
+- **O APK nao pede INTERNET de proposito.** Nada sai do Portal por ele; recurso que precise de rede fica no MCP.
 - **Nao repetir acao que falhou no meio**: pode ter acontecido. Olhar a tela antes.
 - Nao usar `adb kill-server` nem `root`: derruba as outras sessoes e a conexao sem fio.
 - Avisar o dono antes de tomar a tela: ele pode estar vendo video.
@@ -28,6 +32,7 @@ base (Apache-2.0); `portal_mcp/` e o nosso. O MCP roda no PC; o painel Android ร
 .venv/Scripts/python -m pytest -q          # adb de mentira, nao toca em aparelho
 ruff check .
 .venv/Scripts/python testes/chamar.py <pasta-fotos> estado video screenshot     # Portal DE VERDADE
+powershell -ExecutionPolicy Bypass -File painel/montar.ps1 -Ferramentas <pasta>   # app do Portal; arte em painel/arte/preparar.ps1
 bash apk-teste/montar.sh                   # app de treino: tamanhos de video conhecidos, botoes, campo de texto
 ```
 O monitor sรณ usa estado, diagnostico, video e quadros. Verifique a interface sem aparelho com `.venv/Scripts/python monitor.py --demo`.
@@ -35,7 +40,7 @@ O monitor sรณ usa estado, diagnostico, video e quadros. Verifique a interface se
 Depois de mudar o codigo, abrir uma sessao nova do Claude: a antiga continua com o MCP velho.
 
 ## Ambiente
-`uv sync --frozen --no-build`. Registrado com `claude mcp add -s user portal`. Fora do git: `.venv/`, `recebidos/`, `serie.txt`,
+`uv sync --frozen --no-build`. Registrado com `claude mcp add -s user portal`. Fora do git: `.venv/`, `recebidos/`, `serie.txt`, `tailscale.txt`,
 `apk-teste/saida/` (APK e a chave de teste). Atualizar biblioteca = conferir de novo em osv.dev (a base vinha com Pillow e PyJWT furados).
 
 ## Limites conhecidos

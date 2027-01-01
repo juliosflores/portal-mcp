@@ -1,6 +1,16 @@
 # Mudancas
 
-## Depois da 0.5.0 (sem pacote novo)
+## 0.6.0
+- `tailscale` liga e desliga a VPN já instalada, e `reconectar(via="tailscale")` acha o Portal fora de casa. Conferido no Portal.
+- `tempo_de_tela`: de 1 a 60 min sem uso até apagar. Não mexe na senha. Conferido no Portal.
+- `brilho`, `testar_rede` (atraso até o roteador ou o PS5) e `erros_recentes` (apps que fecharam). Conferidos no Portal.
+- `volume`: a leitura funciona. No Portal testado o Android aceita a mudança e a ignora; a ferramenta avisa em vez de fingir.
+- `sequencia`: de 2 a 6 botões num envio só, em jogo declarado. Testada só com ADB simulado.
+- APK 0.5.0 refeito: ícone e fundo novos, bateria, Wi-Fi, brilho, volume, tempo de tela, Tailscale, hora de dormir, atalhos,
+  acesso por 1 hora, últimos pedidos e botão nos ajustes rápidos. Compila e assina. **Ainda não foi aberto num Portal.**
+- O APK 0.3.1 continua compatível.
+
+## Depois da 0.5.0
 - Conferido no Portal por Wi-Fi: botão com `app_esperado` em 0,64 a 0,89 s, contra 3,25 s sem ele. O treino recebeu L1 + X
   (106 ms para 100 pedidos) e o analógico em 60%.
 - Tela bloqueada aparece com esse nome em `estado` e nos avisos, em vez de "NotificationShade".

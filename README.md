@@ -1,14 +1,16 @@
+<img src="painel/arte/icone-pequeno.png" width="96" alt="">
+
 # portal-mcp
 
 Controle um PlayStation Portal com Android e Q-HEN pelo Claude Code. O servidor MCP roda no PC e usa ADB para ler a tela, abrir apps, enviar arquivos e consultar informações de vídeo. O projeto não instala Android nem Q-HEN.
 
-## Downloads da prévia 0.5.0
+## Downloads da prévia 0.6.0
 
-[Servidor e monitor para Windows](https://github.com/juliosflores/portal-mcp/releases/download/v0.5.0/portal-mcp-0.5.0.zip) · [APK opcional 0.3.1](https://github.com/juliosflores/portal-mcp/releases/download/v0.4.0/Portal-MCP-0.3.1.apk) · [Hashes SHA-256](https://github.com/juliosflores/portal-mcp/releases/download/v0.5.0/SHA256-0.5.0.txt)
+[Servidor e monitor para Windows](https://github.com/juliosflores/portal-mcp/releases/download/v0.6.0/portal-mcp-0.6.0.zip) · [APK opcional 0.3.1](https://github.com/juliosflores/portal-mcp/releases/download/v0.4.0/Portal-MCP-0.3.1.apk) · [Hashes SHA-256](https://github.com/juliosflores/portal-mcp/releases/download/v0.6.0/SHA256-0.6.0.txt)
 
 O APK é uma versão de teste assinada pelo projeto. Confira o SHA-256 antes de instalar. No PowerShell, use `Get-FileHash .\Portal-MCP-0.3.1.apk` e compare o resultado com o arquivo de hashes.
 
-O ZIP inclui o servidor, o monitor de Windows e os fontes do APK. O painel 0.3.1 continua compatível. Quem já tem o painel não precisa reinstalá-lo.
+O ZIP inclui o servidor, o monitor de Windows e os fontes do APK. O painel 0.3.1 continua compatível. Quem já tem o painel não precisa reinstalá-lo. O APK 0.5.0, com o visual novo, está nos fontes e sai como download depois do teste no aparelho.
 
 ## Instalação no Windows
 
@@ -68,6 +70,10 @@ O painel Android é necessário para colar Unicode e abrir a tela de treino. A c
 
 O toque por referência usa uma leitura nova para localizar e validar a ação. No treino por Wi-Fi, duas chamadas por versão deram média de 5,56 s na 0.3.1 e 3,20 s na 0.4.0. O resultado depende do aparelho e da tela.
 
+### Usar fora de casa
+
+Com o Tailscale instalado e com a conta aberta no Portal e no PC, peça uma vez, em casa, para ligar o Tailscale. O MCP anota o endereço em `tailscale.txt`, fora do Git. Fora de casa, `reconectar(via="tailscale")` usa esse endereço. A Depuração por Wi-Fi do Android desliga ao trocar de rede e volta com outra porta: nesse caso, leia a porta na tela do Portal e use `reconectar(via="tailscale", porta=...)`.
+
 ### Como interpretar o treino
 
 O painel exibe X/Y e Z/RZ recebidos. O MCP envia apenas X/Y, correspondentes ao analógico esquerdo. O tempo no app mede o intervalo entre eventos, enquanto o tempo total da chamada inclui a verificação da tela. Em dois testes por versão no Wi-Fi, o botão A de 150 ms levou em média 5,69 s na 0.2.1 e 3,32 s na 0.3.1. Essas medições não garantem desempenho em jogos. O retorno ao centro pode demorar mais que o solicitado. Depois de falha ou desconexão, confira o estado antes de mandar outra ação.
@@ -84,7 +90,7 @@ O painel exibe X/Y e Z/RZ recebidos. O MCP envia apenas X/Y, correspondentes ao 
 
 A leitura não mede a taxa original de um arquivo, a taxa do servidor de streaming ou a latência do controle. O Android pode não apresentar estatísticas úteis em certas camadas.
 
-## Limites da proteção na versão 0.5.0
+## Limites da proteção na versão 0.6.0
 
 O MCP bloqueia toques, gestos, digitação e teclas de ação em todo o app Configurações do Android. Em outros apps, procura sinais de restauração e atualização na janela, nos identificadores e nos textos em português e inglês. Nos apps YouTube, Crunchyroll, Netflix e Prime Video, os textos não contam, porque títulos podem ter qualquer palavra; janela e identificadores continuam valendo. `controle` e `analogico` com `app_esperado` de um app baixado conferem só a janela em foco, sem ler os textos. A entrada também é recusada se a janela mudar durante a leitura ou se a verificação falhar. Sem app de destino, HOME, BACK, WAKEUP e SLEEP continuam disponíveis. A pausa do painel também bloqueia essas teclas.
 
@@ -104,6 +110,9 @@ Sem cabo: com a "Depuracao por Wi-Fi" ligada no Portal, na mesma rede, o Claude 
 |---|---|
 | Controle | `controle`, `analogico`, `treino`, `diagnostico` |
 | Tela | `snapshot`, `screenshot`, `tap`, `swipe`, `type`, `key` |
+| Jogos | `sequencia` (2 a 6 botões seguidos, em app baixado) |
+| Ajustes | `brilho`, `volume`, `tempo_de_tela`, `tailscale` |
+| Problemas | `testar_rede` (atraso na rede da casa), `erros_recentes` (apps que fecharam) |
 | Apresentação | `quadros` (FPS da camada e intervalos de apresentação) |
 | Situação | `estado` (bateria, temperatura, espaco, Wi-Fi, app), `video` (medidas da camada de vídeo) |
 | Apps | `apps`, `abrir_app`, `fechar_app`, `instalar_apk`*, `desinstalar_app`* |

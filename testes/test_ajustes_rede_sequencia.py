@@ -1,0 +1,153 @@
+"""Brilho, volume, teste de rede, erros e sequencia de botoes, com adb de mentira."""
+
+import pytest
+
+from android_pilot.device import DeviceError
+from portal_mcp import guarda, leitura
+from portal_mcp.portal import Portal
+from testes.test_jogo_direto import JOGO, _enviou, _leu_tela
+from testes.test_jogo_direto import jogo as jogo
+from testes.test_portal import adb as adb
+from testes.test_portal import usar
+
+PING = "10 packets transmitted, 10 received, 0% packet loss, time 1810ms\nrtt min/avg/max/mdev = 2.1/4.0/9.9/2.0 ms\n"
+QUEDA = """--------- beginning of crash
+01-01 01:18:45.503 10991 11098 E AndroidRuntime: FATAL EXCEPTION: ConnectivityThread
+01-01 01:18:45.503 10991 11098 E AndroidRuntime: Process: com.exemplo.app, PID: 10991
+01-01 01:18:45.503 10991 11098 E AndroidRuntime: java.lang.ClassCastException: fulano@exemplo.com
+01-01 01:18:45.503 10991 11098 E AndroidRuntime: \tat com.exemplo.app.X.y(Unknown Source:102)
+01-01 01:20:00.100   200   200 F DEBUG   : pid: 1, tid: 1, name: x  >>> com.exemplo.jogo <<<
+01-01 01:20:00.100   200   200 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0
+"""
+
+
+@pytest.fixture
+def ajustes(adb, monkeypatch):
+    original = adb.responde
+    adb.brilho, adb.volume, adb.rota, adb.ping = "255", 8, "wlan0", PING
+
+    def responde(serie, args):
+        c = args[1] if args[0] == "shell" else ""
+        if c == "settings get system screen_brightness":
+            return adb.brilho
+        if c.startswith(guarda.BRILHO):
+            adb.brilho = c.split()[-1]
+        elif c.startswith(guarda.VOLUME + "--set"):
+            adb.volume = int(c.split()[-1])
+        elif c == guarda.VOLUME + "--get":
+            return f"[V] volume is {adb.volume} in range [0..15]"
+        elif c == guarda.ROTEADOR:
+            return "default via 192.168.0.1 dev wlan0 table 1021 proto dhcp\n192.168.0.0/24 proto kernel"
+        elif c.startswith("ip route get"):
+            return f"{c.split()[-1]} dev {adb.rota} table 1021 src 192.168.0.18"
+        elif c.startswith("ping "):
+            if not adb.ping:
+                raise DeviceError("saiu com 1")
+            return adb.ping
+        elif c == guarda.ERROS:
+            return QUEDA
+        return original(serie, args)
+
+    monkeypatch.setattr(adb, "responde", responde)
+    return adb
+
+
+def test_brilho(ajustes):
+    assert usar(Portal(), "brilho", porcento=40) == (False, "Brilho em 40%") and ajustes.brilho == "102"
+    assert usar(Portal(), "brilho", porcento=0)[0] and ajustes.brilho == "102"
+
+
+def test_volume(ajustes):
+    assert usar(Portal(), "volume") == (False, "Volume em 53%")
+    assert not usar(Portal(), "volume", porcento=100)[0] and ajustes.volume == 15
+    assert usar(Portal(), "volume", porcento=101)[0]
+
+
+def test_rede_boa_e_sem_ip_na_resposta(ajustes):
+    erro, texto = usar(Portal(), "testar_rede")
+    assert not erro and "media 4 ms" in texto and "Bom" in texto and "192.168" not in texto and "Tailscale" not in texto
+
+
+def test_rede_pelo_tailscale_avisa(ajustes):
+    ajustes.rota = "tun1"
+    assert "passa pelo Tailscale" in usar(Portal(), "testar_rede", ip="192.168.0.7")[1]
+
+
+def test_rede_sem_resposta(ajustes):
+    ajustes.ping = ""
+    erro, texto = usar(Portal(), "testar_rede", ip="192.168.0.7")
+    assert not erro and "nao respondeu" in texto
+
+
+@pytest.mark.parametrize("ip", ["8.8.8.8", "192.168.0.1; reboot", "127.0.0.1", "casa", "::1"])
+def test_rede_so_na_casa(ajustes, ip):
+    assert usar(Portal(), "testar_rede", ip=ip)[0]
+    assert not any("ping" in str(a) for a in ajustes.feito)
+    with pytest.raises(guarda.Bloqueado):
+        guarda.conferir(("shell", f"ping -c 10 -i 0.2 -W 1 {ip}"))
+
+
+def test_erros_sem_a_mensagem(ajustes):
+    assert leitura.erros(QUEDA) == [
+        ("01-01 01:18", "com.exemplo.app", "ClassCastException"),
+        ("01-01 01:20", "com.exemplo.jogo", "SIGSEGV"),
+    ]
+    assert "fulano" not in usar(Portal(), "erros_recentes")[1]
+
+
+MENU = [{"botoes": ["DOWN"], "ms": 80}, {"botoes": ["L1", "A"], "espera": 200}, {"botoes": ["A"]}]
+
+
+def test_sequencia_sai_num_envio_so(jogo):
+    erro, texto = usar(Portal(), "sequencia", passos=MENU, app_esperado=JOGO)
+    assert (erro, texto) == (False, "Enviado: DOWN, L1+A, A")
+    assert len(_enviou(jogo)) == 1 and not _leu_tela(jogo)
+
+
+def test_sequencia_fora_de_jogo_e_recusada(jogo):
+    jogo.frente = "com.kyozx.portalhome"
+    assert usar(Portal(), "sequencia", passos=MENU, app_esperado="com.kyozx.portalhome")[0]
+    jogo.frente = "com.sony.aviso"
+    assert usar(Portal(), "sequencia", passos=MENU, app_esperado=JOGO)[0]
+    assert not _enviou(jogo)
+
+
+@pytest.mark.parametrize(
+    "passos",
+    [
+        MENU[:1],
+        MENU * 3,
+        [{"botoes": ["A"], "ms": 2000}] * 3,
+        [{"botoes": ["HOME"]}] * 2,
+        [{"botoes": ["A"], "espera": 5000}] * 2,
+        [{"botoes": "A"}] * 2,
+        [{"botoes": ["A"], "cmd": "reboot"}] * 2,
+    ],
+)
+def test_sequencia_invalida(jogo, passos):
+    assert usar(Portal(), "sequencia", passos=passos, app_esperado=JOGO)[0] and not _enviou(jogo)
+
+
+CERTA = guarda.sequencia([(["A"], 100, 120), (["B"], 100, 120)])
+
+
+@pytest.mark.parametrize(
+    "comando",
+    [
+        CERTA + " && reboot",
+        CERTA + " && sleep 0.100",
+        CERTA.replace("sleep 0.120", "sleep 9.120"),
+        CERTA.replace("sleep 0.120", "reboot"),
+        CERTA.replace("BUTTON_B", "POWER"),
+        CERTA.replace(" && ", "; "),
+        guarda.BRILHO + "0",
+        guarda.VOLUME + "--set 99",
+        "logcat -d",
+        "logcat -c",
+        "ip route add default via 192.168.0.1",
+    ],
+)
+def test_trava_recusa_variacoes(comando):
+    guarda.conferir(("shell", CERTA))
+    with pytest.raises(guarda.Bloqueado):
+        guarda.conferir(("shell", comando))

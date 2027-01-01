@@ -196,3 +196,37 @@ def relatorio_quadros(leituras: list[tuple[int, list[int]]], janela: bool, segun
         linhas.append("Poucos quadros novos para estimar FPS. A tela pode estar parada.")
     linhas.append("Mede apresentações da camada, sem identificar os FPS originais do jogo ou do arquivo.")
     return "\n".join(linhas)
+
+
+def volume(texto: str) -> tuple[int, int]:
+    """Nivel atual e maximo do volume de midia."""
+    if not (m := re.search(r"volume is (\d+) in range \[\d+\.\.(\d+)\]", texto)) or int(m[2]) == 0:
+        raise ValueError("volume nao informado")
+    return int(m[1]), int(m[2])
+
+
+def ping(texto: str) -> dict:
+    perda = re.search(r"([\d.]+)% packet loss", texto)
+    tempos = re.search(r"= ([\d.]+)/([\d.]+)/([\d.]+)/([\d.]+) ms", texto)
+    if not perda:
+        raise ValueError("teste de rede sem resposta")
+    r = {"perda": float(perda[1])}
+    if tempos:
+        r |= dict(zip(("minimo", "media", "maximo", "variacao"), map(float, tempos.groups()), strict=True))
+    return r
+
+
+def erros(texto: str) -> list[tuple[str, str, str]]:
+    """Hora, app e tipo do erro. A mensagem fica de fora: pode trazer dado pessoal."""
+    achados, app, hora = [], None, ""
+    for linha in texto.splitlines():
+        m = re.match(r"(\d\d-\d\d \d\d:\d\d):\S+\s+\d+\s+\d+ [A-Z] \S+\s*: (.*)", linha)
+        if not m:
+            continue
+        corpo = m[2].strip()
+        if p := re.match(r"Process: ([\w.:]+)", corpo) or re.search(r">>> ([\w./:-]+) <<<", corpo):
+            hora, app = m[1], p[1]
+        elif app and (t := re.match(r"(?:[a-z_]\w*\.)+([A-Z][\w$]*)|signal \d+ \((SIG\w+)\)", corpo)):
+            achados.append((hora, app, t[1] or t[2]))
+            app = None
+    return achados

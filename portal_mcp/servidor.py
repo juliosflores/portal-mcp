@@ -299,6 +299,93 @@ def criar(portal: Portal) -> MCPServer:
         era = f"{int(antes) // 60000} min" if antes.isdigit() else "desconhecido"
         return f"A tela apaga depois de {minutos} min sem uso (antes: {era})"
 
+    @ferramenta(MEXE)
+    def brilho(porcento: int) -> str:
+        """Portal: brilho da tela de 2 a 100%. Abaixar economiza bateria."""
+        if not 2 <= porcento <= 100:
+            raise ValueError("use de 2 a 100")
+        alvo = max(5, round(porcento * 255 / 100))
+        portal.shell(guarda.BRILHO_MANUAL)
+        portal.shell(f"{guarda.BRILHO}{alvo}")
+        if portal.shell("settings get system screen_brightness").strip() != str(alvo):
+            raise DeviceError("o Android nao aceitou o novo brilho")
+        return f"Brilho em {porcento}%"
+
+    @ferramenta(MEXE)
+    def volume(porcento: int | None = None) -> str:
+        """Portal: le o volume de videos e jogos, ou tenta mudar (0 a 100%). Em alguns Q-HEN so os botoes fisicos mudam."""
+        atual, maximo = leitura.volume(portal.shell(guarda.VOLUME + "--get"))
+        if porcento is None:
+            return f"Volume em {round(atual * 100 / maximo)}%"
+        if not 0 <= porcento <= 100:
+            raise ValueError("use de 0 a 100")
+        alvo = round(porcento * maximo / 100)
+        portal.shell(f"{guarda.VOLUME}--set {alvo}")
+        if not portal._esperar(lambda: leitura.volume(portal.shell(guarda.VOLUME + "--get"))[0] == alvo, 3):
+            raise DeviceError("o Android aceitou o pedido mas nao mudou o volume; peca ao dono para usar os botoes do Portal")
+        return f"Volume em {round(alvo * 100 / maximo)}% (antes: {round(atual * 100 / maximo)}%)"
+
+    @ferramenta(LE)
+    def testar_rede(ip: str | None = None) -> str:
+        """Portal: mede o atraso ate o roteador ou ate um IP da casa (ex.: o PS5), e avisa se passa pelo Tailscale.
+
+        Use antes de culpar o streaming. So aceita IP da rede local ou do Tailscale; nao fala com a internet.
+        """
+        if ip is None:
+            m = re.search(r"^default via (\d+\.\d+\.\d+\.\d+) dev wlan\d", portal.shell(guarda.ROTEADOR), re.M)
+            if not m:
+                raise DeviceError("nao achei o roteador; o Portal esta no Wi-Fi?")
+            ip, nome = m[1], "roteador"
+        else:
+            nome = "IP informado"
+        ip = guarda.da_casa(ip)
+        rota = portal.shell(f"ip route get {ip}")
+        try:
+            r = leitura.ping(portal.shell(f"ping -c 10 -i 0.2 -W 1 {ip}"))
+        except DeviceError:  # o ping sai com erro quando ninguem responde
+            r = {"perda": 100.0}
+        linhas = []
+        if "media" in r:
+            linhas.append(f"Ate o {nome}: media {r['media']:.0f} ms, pior {r['maximo']:.0f} ms, variacao {r['variacao']:.0f} ms, perda {r['perda']:.0f}%")
+            ruim = r["perda"] > 0 or r["media"] > 20 or r["variacao"] > 15
+            linhas.append("Streaming pode engasgar." if ruim else "Bom para streaming.")
+        else:
+            linhas.append(f"O {nome} nao respondeu. Alguns aparelhos ignoram este teste.")
+        if re.search(r" dev tun\d+ ", rota):
+            linhas.append(
+                "Este caminho passa pelo Tailscale. Se engasgar em casa, compare com tailscale(ligado=false)."
+            )
+        return "\n".join(linhas)
+
+    @ferramenta(LE)
+    def erros_recentes() -> str:
+        """Portal: apps que fecharam com erro desde que ele ligou. Mostra hora, app e tipo, sem o conteudo da mensagem."""
+        achados = leitura.erros(portal.shell(guarda.ERROS))
+        if not achados:
+            return "Nenhum app fechou com erro"
+        conta: dict[tuple[str, str], list[str]] = {}
+        for hora, app, tipo in achados:
+            conta.setdefault((app, tipo), []).append(hora)
+        return "\n".join(f"{NOMES.get(a, a)}: {t}, {len(h)}x, ultimo em {h[-1]}" for (a, t), h in conta.items())
+
+    @ferramenta(MEXE)
+    def sequencia(passos: list[dict], app_esperado: str) -> str:
+        """Jogo: 2 a 6 botoes em ordem num so envio, sem demora entre eles (menus, combos). Ate 4 s no total.
+
+        passos: [{"botoes": ["DOWN"], "ms": 80, "espera": 120}, {"botoes": ["A"]}]. ms e espera sao opcionais.
+        So em app baixado, com o pacote exato em app_esperado. Confira a tela depois.
+        """
+        lidos = []
+        for p in passos:
+            if not isinstance(p.get("botoes"), list) or set(p) - {"botoes", "ms", "espera"}:
+                raise ValueError("cada passo leva 'botoes' e, se quiser, 'ms' e 'espera'")
+            lidos.append((p["botoes"], p.get("ms", 100), p.get("espera", 120)))
+        with portal.alvo(app_esperado):
+            saida = portal.shell(guarda.sequencia(lidos))
+        if saida.strip():
+            raise DeviceError("O Android nao confirmou a sequencia. Confira a tela antes de repetir.")
+        return "Enviado: " + ", ".join("+".join(b) for b, _, _ in lidos)
+
     @ferramenta(SERIO)
     def ligar_depuracao_wifi() -> str:
         """Portal: liga a 'Depuracao por Wi-Fi' usando o cabo, para depois trabalhar sem ele. Precisa do sim do dono e da janela do Windows."""

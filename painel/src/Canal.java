@@ -7,7 +7,6 @@ import android.os.*;
 import java.util.Map;
 
 public final class Canal extends ContentProvider {
-    static final String PREF = "painel";
     private static final Map<String,String> TIPOS = Map.of(
         "texto","Texto Unicode", "ler","Consulta", "tela","Controle da tela", "apps","Aplicativos",
         "arquivo","Transferência", "sistema","Sistema", "teste","Teste de conexão");
@@ -20,8 +19,8 @@ public final class Canal extends ContentProvider {
         int uid = Binder.getCallingUid();
         // ActivityThread entrega o dump na thread principal com o UID do app.
         if (uid != android.os.Process.myUid() && uid != 1000 && uid != 2000) return;
-        SharedPreferences p = getContext().getSharedPreferences(PREF, 0);
-        boolean pausa = p.getBoolean("pausa", false);
+        SharedPreferences p = getContext().getSharedPreferences(Acesso.PREF, 0);
+        boolean pausa = Acesso.pausado(p);
         String tipo = "teste";
         if (args != null && args.length >= 2 && "portal".equals(args[args.length - 2])) {
             tipo = args[args.length - 1];
@@ -32,20 +31,19 @@ public final class Canal extends ContentProvider {
     }
 
     private void registrar(SharedPreferences p, String metodo, boolean pausa) {
-        p.edit().putLong("quando", System.currentTimeMillis())
-            .putString("tipo", TIPOS.get(metodo)).putBoolean("recusado", pausa).apply();
+        Acesso.registrar(p, TIPOS.get(metodo), pausa);
     }
 
     @Override public Bundle call(String metodo, String arg, Bundle extras) {
         if (Binder.getCallingUid() != 2000 || !TIPOS.containsKey(metodo))
             throw new SecurityException("Pedido não autorizado");
-        SharedPreferences p = getContext().getSharedPreferences(PREF, 0);
+        SharedPreferences p = getContext().getSharedPreferences(Acesso.PREF, 0);
         if ("teste".equals(metodo)) {
             Bundle versao = new Bundle();
-            versao.putString("portal", p.getBoolean("pausa", false) ? "PAUSA" : "OK_0.4.0");
+            versao.putString("portal", Acesso.pausado(p) ? "PAUSA" : "OK_0.5.0");
             return versao;
         }
-        boolean pausa = p.getBoolean("pausa", false);
+        boolean pausa = Acesso.pausado(p);
         registrar(p, metodo, pausa);
         if (!pausa && "texto".equals(metodo)) {
             if (arg == null || arg.length() > 4096 || !arg.matches("[a-zA-Z0-9+/]+={0,2}"))

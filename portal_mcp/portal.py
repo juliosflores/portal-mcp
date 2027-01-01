@@ -284,7 +284,11 @@ class Portal(AdbDevice):
                     else:
                         antes, pacote = guarda.foco(self.shell("dumpsys window"))
                         self._conferir_destino(antes, pacote)
-                        xml = None if self._jogo_direto(args, pacote) else self.shell(guarda.LER_TELA)
+                        direto = self._jogo_direto(args, pacote)
+                        if guarda.eh_sequencia(args) and not direto:
+                            # A tela e conferida uma vez so: fora de um jogo, o 2o botao ja cairia em outra tela.
+                            raise guarda.Bloqueado("Sequencia so em app baixado e com app_esperado. Aqui use controle, um por vez.")
+                        xml = None if direto else self.shell(guarda.LER_TELA)
                     campo = colar or args[1].startswith(("input text ", "input keyevent KEYCODE_MOVE_END"))
                     if self._digitando and args[1] == "input keyevent KEYCODE_ENTER":
                         campo = True

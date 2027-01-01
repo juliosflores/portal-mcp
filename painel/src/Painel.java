@@ -1,132 +1,302 @@
 package org.portalmcp.painel;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.os.Bundle;
+import android.content.*;
+import android.content.pm.*;
+import android.graphics.drawable.Drawable;
+import android.media.AudioManager;
+import android.net.*;
+import android.net.wifi.*;
+import android.os.*;
+import android.provider.Settings;
+import android.text.TextUtils;
 import android.view.*;
 import android.widget.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
 public final class Painel extends Activity {
-    static final int FUNDO=0xff091424, CARTAO=0xff142840, VERDE=0xff55e3cb, AMBAR=0xffffc36d,
-        CLARO=0xfff4f9ff, CINZA=0xffb3c8df;
-    SharedPreferences prefs;
-    TextView estado, pedido, horario;
-    Button botao, tela, vpn;
-    static final int CURTO = 60_000, LONGO = 1_800_000;
-    final SharedPreferences.OnSharedPreferenceChangeListener mudou = (p,k) -> atualizar();
+    private static final int[] TEMPOS={1,5,15,30,60}, SONO={0,30,60,90};
+    private static final String VPN="com.tailscale.ipn";
+    private final Handler relogio=new Handler(Looper.getMainLooper());
+    private final Runnable ciclo=new Runnable(){public void run(){atualizar();relogio.postDelayed(this,3000);}};
+    private final SharedPreferences.OnSharedPreferenceChangeListener mudou=(p,k) -> atualizar();
+    private Visual v;
+    private SharedPreferences prefs;
+    private AudioManager audio;
+    private TextView estado, explica, resumo;
+    private Button pausar, prazo;
+    private LinearLayout pedidos, apps;
+    private Bloco bateria, tela, vpn, wifi, sono;
+    private SeekBar brilho, volume;
+    private TextView vBrilho, vVolume;
+    private boolean vpnMudando;
 
-    int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-    GradientDrawable caixa(int cor){
-        GradientDrawable d=new GradientDrawable();
-        d.setColor(cor); d.setCornerRadius(dp(18)); return d;
-    }
-    TextView texto(LinearLayout pai,String valor,int tamanho,int cor,boolean forte){
-        TextView t=new TextView(this);
-        t.setText(valor); t.setTextSize(tamanho); t.setTextColor(cor);
-        if(forte)t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0,dp(4),0,dp(4)); pai.addView(t); return t;
-    }
-    LinearLayout bloco(LinearLayout pai){
-        LinearLayout b=new LinearLayout(this); b.setOrientation(LinearLayout.VERTICAL);
-        b.setPadding(dp(24),dp(20),dp(24),dp(20)); b.setBackground(caixa(CARTAO));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
-        lp.setMargins(dp(6),dp(12),dp(6),dp(12)); pai.addView(b,lp); return b;
-    }
-    @Override public void onCreate(Bundle saved){
-        super.onCreate(saved);
-        prefs=getSharedPreferences(Canal.PREF,0);
-        getWindow().setStatusBarColor(FUNDO); getWindow().setNavigationBarColor(FUNDO);
-        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(FUNDO);
-        LinearLayout raiz=new LinearLayout(this); raiz.setOrientation(LinearLayout.VERTICAL);
-        raiz.setGravity(Gravity.CENTER_VERTICAL); raiz.setPadding(dp(36),dp(24),dp(36),dp(24));
-        scroll.addView(raiz); setContentView(scroll);
-        texto(raiz,"Portal MCP",30,CLARO,true);
-        texto(raiz,"Controle pelo PC   /   0.4.0",15,CINZA,false);
-        LinearLayout linha=new LinearLayout(this); raiz.addView(linha,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout a=bloco(linha), b=bloco(linha);
-        texto(a,"ACESSO DO MCP",13,CINZA,true);
-        estado=texto(a,"",28,VERDE,true);
-        botao=new Button(this); botao.setAllCaps(false); botao.setTextSize(17); botao.setTextColor(FUNDO);
-        a.addView(botao,new LinearLayout.LayoutParams(-1,dp(56)));
-        botao.setOnClickListener(v -> {
-            boolean alvo=!prefs.getBoolean("pausa",false);
-            if(!prefs.edit().putBoolean("pausa",alvo).commit())
-                Toast.makeText(this,"Falha ao salvar. Confira antes de sair.",Toast.LENGTH_LONG).show();
-            atualizar();
-        });
-        texto(b,"ÚLTIMO PEDIDO",13,CINZA,true);
-        pedido=texto(b,"",22,CLARO,true); horario=texto(b,"",16,CINZA,false);
-        texto(raiz,"A pausa bloqueia novos pedidos do MCP. Não interrompe ações em andamento nem desliga o ADB.",15,CINZA,false);
-        Button treino = new Button(this);
-        treino.setText("Treino de botões, analógicos e texto"); treino.setAllCaps(false); treino.setTextColor(CLARO);
-        treino.setBackground(caixa(CARTAO));
-        treino.setOnClickListener(v -> startActivity(new android.content.Intent(this,Treino.class)));
-        raiz.addView(treino,new LinearLayout.LayoutParams(-1,dp(48)));
-        LinearLayout extras=new LinearLayout(this); raiz.addView(extras,new LinearLayout.LayoutParams(-1,-2));
-        tela=extra(extras); tela.setOnClickListener(v -> mudarTela());
-        vpn=extra(extras); vpn.setOnClickListener(v -> mudarVpn());
-        texto(raiz,"Ações sensíveis também exigem sua confirmação no Windows.",15,CINZA,false);
-    }
-    Button extra(LinearLayout pai){
-        Button b=new Button(this); b.setAllCaps(false); b.setTextSize(16); b.setTextColor(CLARO); b.setBackground(caixa(CARTAO));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);
-        lp.setMargins(dp(6),dp(10),dp(6),dp(4)); pai.addView(b,lp); return b;
-    }
-    int tempo(){ return android.provider.Settings.System.getInt(getContentResolver(),
-        android.provider.Settings.System.SCREEN_OFF_TIMEOUT, CURTO); }
-    void mudarTela(){
-        if(!android.provider.Settings.System.canWrite(this)){
-            Toast.makeText(this,"Permita uma vez e volte para cá.",Toast.LENGTH_LONG).show();
-            startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS,
-                android.net.Uri.parse("package:"+getPackageName())));
-            return;
+    /** Um quadro da grade: icone, titulo, valor grande e detalhe. */
+    private final class Bloco {
+        final LinearLayout raiz; final ImageView icone; final TextView valor, detalhe; final String nome;
+        Bloco(LinearLayout pai,int id,String nome,View.OnClickListener acao){
+            this.nome=nome;
+            raiz=v.caixa(true); raiz.setPadding(v.dp(18),v.dp(14),v.dp(14),v.dp(12)); raiz.setMinimumHeight(v.dp(112));
+            raiz.setGravity(Gravity.CENTER_VERTICAL);
+            raiz.setFocusable(true); raiz.setClickable(true); raiz.setOnClickListener(acao);
+            LinearLayout topo=v.caixa(false); topo.setGravity(Gravity.CENTER_VERTICAL); raiz.addView(topo);
+            icone=v.icone(topo,id,Visual.VERDE,34);
+            TextView t=v.texto(topo,nome,16,Visual.CINZA,false); t.setPadding(v.dp(10),0,0,0);
+            valor=v.texto(raiz,"",27,Visual.CLARO,true); valor.setMaxLines(1); valor.setEllipsize(TextUtils.TruncateAt.END);
+            valor.setPadding(0,v.dp(6),0,0);
+            detalhe=v.texto(raiz,"",15,Visual.CINZA,false); detalhe.setMaxLines(1); detalhe.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
+            lp.setMargins(v.dp(6),v.dp(6),v.dp(6),v.dp(6)); pai.addView(raiz,lp);
         }
-        if(!android.provider.Settings.System.putInt(getContentResolver(),
-            android.provider.Settings.System.SCREEN_OFF_TIMEOUT, tempo()>=LONGO?CURTO:LONGO))
-            Toast.makeText(this,"O Android recusou a mudança.",Toast.LENGTH_LONG).show();
+        Boolean antes;
+        void mostrar(String a,String b,boolean ativo){
+            valor.setText(a); detalhe.setText(b);
+            raiz.setContentDescription(nome+": "+a+". "+b);
+            // Trocar o fundo a cada ciclo apagaria o efeito do toque.
+            if(antes==null||antes!=ativo)raiz.setBackground(v.tocavel(ativo?Visual.CARTAO_ATIVO:Visual.CARTAO,22));
+            antes=ativo;
+        }
+    }
+
+    @Override public void onCreate(Bundle salvo){
+        super.onCreate(salvo);
+        v=new Visual(this); prefs=getSharedPreferences(Acesso.PREF,0); audio=getSystemService(AudioManager.class);
+        LinearLayout raiz=v.pagina();
+        topo(raiz);
+        LinearLayout meio=v.caixa(false); raiz.addView(meio,new LinearLayout.LayoutParams(-1,0,1));
+        acesso(meio);
+        LinearLayout lado=v.caixa(true); meio.addView(lado,new LinearLayout.LayoutParams(0,-1,2.1f));
+        grade(lado); controles(lado);
+        HorizontalScrollView rolar=new HorizontalScrollView(this); rolar.setHorizontalScrollBarEnabled(false);
+        apps=v.caixa(false); rolar.addView(apps); raiz.addView(rolar,new LinearLayout.LayoutParams(-1,-2));
+        atalho("Depuração",getDrawable(R.drawable.i_pc),new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),true);
+        new Thread(this::listarApps).start();
+        pausar.requestFocus();
+    }
+    private void topo(LinearLayout raiz){
+        LinearLayout t=v.caixa(false); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(v.dp(6),0,v.dp(6),v.dp(6)); raiz.addView(t);
+        ImageView marca=new ImageView(this); marca.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        marca.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        t.addView(marca,new LinearLayout.LayoutParams(v.dp(46),v.dp(46)));
+        LinearLayout nomes=v.caixa(true); nomes.setPadding(v.dp(14),0,0,0); t.addView(nomes,new LinearLayout.LayoutParams(0,-2,1));
+        v.texto(nomes,"Portal MCP",23,Visual.CLARO,true);
+        v.texto(nomes,"O PC no comando, com a sua permissão",13,Visual.CINZA,false);
+        resumo=v.texto(t,"",14,Visual.CLARO,false); resumo.setBackground(v.forma(Visual.CARTAO,Visual.BORDA,1,16)); resumo.setPadding(v.dp(16),v.dp(6),v.dp(16),v.dp(6));
+    }
+    private void acesso(LinearLayout pai){
+        LinearLayout c=v.caixa(true); c.setBackground(v.cartao()); c.setPadding(v.dp(22),v.dp(18),v.dp(22),v.dp(14));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
+        lp.setMargins(v.dp(6),v.dp(6),v.dp(6),v.dp(6)); pai.addView(c,lp);
+        v.texto(c,"Acesso do PC",14,Visual.CINZA,false);
+        estado=v.texto(c,"",34,Visual.VERDE,true);
+        explica=v.texto(c,"",14,Visual.CINZA,false);
+        pausar=v.botao(c,Visual.VERDE,Visual.FUNDO,54);
+        pausar.setOnClickListener(x -> gravar(!Acesso.pausado(prefs),0));
+        prazo=v.botao(c,0x33000000,Visual.CLARO,44);
+        prazo.setOnClickListener(x -> gravar(false,
+            !Acesso.pausado(prefs)&&prefs.getLong("ate",0)>0?0:System.currentTimeMillis()+3_600_000L));
+        TextView h=v.texto(c,"Últimos pedidos",14,Visual.CINZA,false); h.setPadding(0,v.dp(14),0,v.dp(4));
+        pedidos=v.caixa(true); c.addView(pedidos);
+    }
+    private void gravar(boolean pausa,long ate){
+        if(!Acesso.mudar(prefs,pausa,ate))v.aviso("Falha ao salvar. Confira antes de sair.");
         atualizar();
     }
-    boolean vpnLigada(){
-        android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
-        for(android.net.Network n:cm.getAllNetworks()){
-            android.net.NetworkCapabilities c=cm.getNetworkCapabilities(n);
-            if(c!=null&&c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN))return true;
+    private void grade(LinearLayout pai){
+        LinearLayout a=v.caixa(false), b=v.caixa(false);
+        pai.addView(a,new LinearLayout.LayoutParams(-1,0,1)); pai.addView(b,new LinearLayout.LayoutParams(-1,0,1));
+        bateria=new Bloco(a,R.drawable.i_bateria,"Bateria",x -> abrir(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)));
+        tela=new Bloco(a,R.drawable.i_tela,"Tela apaga em",x -> mudarTela());
+        vpn=new Bloco(a,R.drawable.i_rede,"Tailscale",x -> mudarVpn());
+        vpn.raiz.setOnLongClickListener(x -> {abrirApp(VPN);return true;});
+        wifi=new Bloco(b,R.drawable.i_wifi,"Wi-Fi",x -> abrir(new Intent(Settings.ACTION_WIFI_SETTINGS)));
+        sono=new Bloco(b,R.drawable.i_lua,"Hora de dormir",x -> mudarSono());
+        new Bloco(b,R.drawable.i_controle,"Controle",x -> abrir(new Intent(this,Treino.class)))
+            .mostrar("Testar","Botões e analógicos",false);
+    }
+    private void controles(LinearLayout pai){
+        LinearLayout l=v.caixa(false); pai.addView(l,new LinearLayout.LayoutParams(-1,-2));
+        vBrilho=new TextView(this); vVolume=new TextView(this);
+        brilho=barra(l,R.drawable.i_brilho,"Brilho",vBrilho,255);
+        volume=barra(l,R.drawable.i_volume,"Volume",vVolume,audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        brilho.setMin(5);
+        brilho.setOnSeekBarChangeListener(new Mover(){void mudar(int n){
+            if(!podeAjustar())return;
+            Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS_MODE,0);
+            Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,n);
+            vBrilho.setText(n*100/255+"%");
+        }});
+        volume.setOnSeekBarChangeListener(new Mover(){
+            void mudar(int n){audio.setStreamVolume(AudioManager.STREAM_MUSIC,n,0); vVolume.setText(n*100/volume.getMax()+"%");}
+            @Override public void onStopTrackingTouch(SeekBar s){
+                if(audio.getStreamVolume(AudioManager.STREAM_MUSIC)!=s.getProgress())v.aviso("O volume deste Portal só muda nos botões.");
+                super.onStopTrackingTouch(s);
+            }
+        });
+    }
+    private abstract class Mover implements SeekBar.OnSeekBarChangeListener {
+        abstract void mudar(int n);
+        public void onProgressChanged(SeekBar s,int n,boolean dono){if(dono)mudar(n);}
+        public void onStartTrackingTouch(SeekBar s){}
+        public void onStopTrackingTouch(SeekBar s){atualizar();}
+    }
+    private SeekBar barra(LinearLayout pai,int id,String nome,TextView valor,int max){
+        LinearLayout c=v.caixa(false); c.setGravity(Gravity.CENTER_VERTICAL); c.setBackground(v.cartao());
+        c.setPadding(v.dp(18),v.dp(8),v.dp(16),v.dp(8)); c.setMinimumHeight(v.dp(58));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
+        lp.setMargins(v.dp(6),v.dp(6),v.dp(6),v.dp(6)); pai.addView(c,lp);
+        v.icone(c,id,Visual.VERDE,24);
+        SeekBar s=new SeekBar(this); s.setMax(max); s.setContentDescription(nome);
+        s.setProgressTintList(android.content.res.ColorStateList.valueOf(Visual.VERDE));
+        s.setThumbTintList(android.content.res.ColorStateList.valueOf(Visual.CLARO));
+        c.addView(s,new LinearLayout.LayoutParams(0,v.dp(44),1));
+        valor.setTextSize(15); valor.setTextColor(Visual.CLARO); valor.setGravity(Gravity.END); valor.setMinWidth(v.dp(46));
+        c.addView(valor); return s;
+    }
+
+    private void listarApps(){
+        PackageManager pm=getPackageManager();
+        List<ResolveInfo> achados=pm.queryIntentActivities(
+            new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),PackageManager.ResolveInfoFlags.of(0));
+        achados.removeIf(r -> r.activityInfo.packageName.equals(getPackageName())
+            || (r.activityInfo.applicationInfo.flags&ApplicationInfo.FLAG_SYSTEM)!=0);
+        achados.sort(new ResolveInfo.DisplayNameComparator(pm));
+        for(ResolveInfo r:achados){
+            Intent i=pm.getLaunchIntentForPackage(r.activityInfo.packageName);
+            if(i==null)continue;
+            String nome=r.loadLabel(pm).toString(); Drawable d=r.loadIcon(pm);
+            runOnUiThread(() -> {if(!isDestroyed())atalho(nome,d,i,false);});
+        }
+    }
+    private void atalho(String nome,Drawable d,Intent i,boolean desenho){
+        LinearLayout a=v.caixa(false); a.setGravity(Gravity.CENTER_VERTICAL); a.setPadding(v.dp(12),v.dp(8),v.dp(16),v.dp(8));
+        a.setMinimumHeight(v.dp(54));
+        a.setBackground(v.tocavel(Visual.CARTAO,18)); a.setFocusable(true); a.setClickable(true); a.setOnClickListener(x -> abrir(i));
+        ImageView im=new ImageView(this); im.setImageDrawable(d); if(desenho)im.setColorFilter(Visual.VERDE);
+        im.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        a.addView(im,new LinearLayout.LayoutParams(v.dp(34),v.dp(34)));
+        TextView t=v.texto(a,nome,14,Visual.CLARO,false); t.setPadding(v.dp(10),0,0,0); t.setMaxLines(1);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
+        lp.setMargins(v.dp(6),v.dp(6),v.dp(2),v.dp(2)); apps.addView(a,lp);
+    }
+    private void abrir(Intent i){
+        try{startActivity(i);}catch(ActivityNotFoundException|SecurityException e){v.aviso("O Portal não tem essa tela.");}
+    }
+    private void abrirApp(String pacote){
+        Intent i=getPackageManager().getLaunchIntentForPackage(pacote);
+        if(i==null)v.aviso("O Tailscale não está instalado."); else abrir(i);
+    }
+
+    private boolean podeAjustar(){
+        if(Settings.System.canWrite(this))return true;
+        v.aviso("Permita uma vez e volte para cá.");
+        abrir(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,Uri.parse("package:"+getPackageName())));
+        return false;
+    }
+    private int minutosTela(){
+        return Math.max(1,Settings.System.getInt(getContentResolver(),Settings.System.SCREEN_OFF_TIMEOUT,60_000)/60_000);
+    }
+    private static int proximo(int[] lista,int atual){
+        for(int n:lista)if(n>atual)return n;
+        return lista[0];
+    }
+    private void mudarTela(){
+        if(!podeAjustar())return;
+        if(!Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_OFF_TIMEOUT,proximo(TEMPOS,minutosTela())*60_000))
+            v.aviso("O Android recusou a mudança.");
+        atualizar();
+    }
+    private void mudarSono(){
+        int atual=Dormir.quando(prefs)==0?0:prefs.getInt("sono",0), novo=proximo(SONO,atual);
+        prefs.edit().putInt("sono",novo).apply(); Dormir.marcar(this,prefs,novo); atualizar();
+    }
+    private boolean vpnLigada(){
+        ConnectivityManager cm=getSystemService(ConnectivityManager.class);
+        for(Network n:cm.getAllNetworks()){
+            NetworkCapabilities c=cm.getNetworkCapabilities(n);
+            if(c!=null&&c.hasTransport(NetworkCapabilities.TRANSPORT_VPN))return true;
         }
         return false;
     }
     // O Tailscale oferece estes dois comandos para outros apps. Entrar na conta continua sendo nele.
-    void mudarVpn(){
+    private void mudarVpn(){
+        if(vpnMudando)return;
         boolean ligar=!vpnLigada();
-        if(getPackageManager().getLaunchIntentForPackage("com.tailscale.ipn")==null){
-            Toast.makeText(this,"O Tailscale não está instalado.",Toast.LENGTH_LONG).show(); return;
-        }
-        sendBroadcast(new android.content.Intent("com.tailscale.ipn."+(ligar?"CONNECT_VPN":"DISCONNECT_VPN"))
-            .setClassName("com.tailscale.ipn","com.tailscale.ipn.IPNReceiver"));
-        vpn.setText(ligar?"Ligando o Tailscale…":"Desligando o Tailscale…");
-        vpn.postDelayed(() -> {
+        if(getPackageManager().getLaunchIntentForPackage(VPN)==null){v.aviso("O Tailscale não está instalado.");return;}
+        sendBroadcast(new Intent(VPN+(ligar?".CONNECT_VPN":".DISCONNECT_VPN")).setClassName(VPN,VPN+".IPNReceiver"));
+        vpnMudando=true; vpn.mostrar(ligar?"Ligando…":"Desligando…","Aguarde",ligar);
+        relogio.postDelayed(() -> {
+            vpnMudando=false;
+            if(isDestroyed())return;
             atualizar();
-            if(vpnLigada()!=ligar)Toast.makeText(this,"Não mudou. Abra o Tailscale e confira a conta.",Toast.LENGTH_LONG).show();
-        },6000);
+            // Com o app parado o comando nao chega: abre o Tailscale, que liga sozinho.
+            if(vpnLigada()!=ligar){v.aviso("Abrindo o Tailscale para concluir.");abrirApp(VPN);}
+        },7000);
     }
-    @Override public void onStart(){super.onStart();prefs.registerOnSharedPreferenceChangeListener(mudou);atualizar();}
-    @Override public void onStop(){prefs.unregisterOnSharedPreferenceChangeListener(mudou);super.onStop();}
-    void atualizar(){
-        boolean pausa=prefs.getBoolean("pausa",false);
-        int cor=pausa?AMBAR:VERDE;
+
+    @Override public void onStart(){super.onStart();prefs.registerOnSharedPreferenceChangeListener(mudou);relogio.post(ciclo);}
+    @Override public void onStop(){
+        relogio.removeCallbacks(ciclo); prefs.unregisterOnSharedPreferenceChangeListener(mudou); super.onStop();
+    }
+    private static String hora(long t){return new SimpleDateFormat("HH:mm",Locale.ROOT).format(new Date(t));}
+    private static String duracao(long min){return min<60?min+" min":min/60+" h "+(min%60<10?"0":"")+min%60;}
+    private static String gb(double bytes){return String.format(Locale.GERMANY,"%.1f GB",bytes/1e9);}
+
+    private void atualizar(){
+        boolean pausa=Acesso.pausado(prefs); long ate=prefs.getLong("ate",0); int cor=pausa?Visual.AMBAR:Visual.VERDE;
+        if(!estado.getText().toString().equals(pausa?"Pausado":"Permitido"))pausar.setBackground(v.tocavel(cor,16));
         estado.setText(pausa?"Pausado":"Permitido"); estado.setTextColor(cor);
-        botao.setText(pausa?"Retomar acesso":"Pausar acesso"); botao.setBackground(caixa(cor));
-        int ms=tempo();
-        tela.setText(ms>=LONGO?"Tela acesa: "+ms/60000+" min":"Tela apaga em "+Math.max(1,ms/60000)+" min");
-        tela.setTextColor(ms>=LONGO?VERDE:CLARO);
-        boolean rede=vpnLigada();
-        vpn.setText(rede?"VPN ligada (Tailscale)":"Ligar Tailscale"); vpn.setTextColor(rede?VERDE:CLARO);
-        long t=prefs.getLong("quando",0);
-        pedido.setText(prefs.getString("tipo","Sem pedidos"));
-        horario.setText(t==0?"Aguardando o PC":new SimpleDateFormat("dd/MM  HH:mm:ss", Locale.ROOT).format(new Date(t))
-            +(prefs.getBoolean("recusado",false)?"  ·  Bloqueado":"  ·  Permitido"));
+        explica.setText(pausa?"O PC não faz novos pedidos.":ate>0?"Pausa sozinho às "+hora(ate)+".":"Instalar e reiniciar pedem confirmação no PC.");
+        pausar.setText(pausa?"Liberar acesso":"Pausar acesso");
+        prazo.setText(pausa?"Liberar só por 1 hora":ate>0?"Tirar o limite de tempo":"Pausar sozinho em 1 hora");
+        listarPedidos(); lerBateria(); lerWifi();
+        int min=minutosTela(); tela.mostrar(duracao(min),"Toque para mudar",min>=30);
+        if(!vpnMudando){boolean on=vpnLigada(); vpn.mostrar(on?"Ligado":"Desligado",on?"Funciona fora de casa":"Segure para abrir o app",on);}
+        long d=Dormir.quando(prefs);
+        sono.mostrar(d==0?"Desligada":"Pausa às "+hora(d),d==0?"Pausa o vídeo sozinho":"Toque para mais tempo",d>0);
+        if(!brilho.isPressed()){
+            int b=Settings.System.getInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,128);
+            brilho.setProgress(b); vBrilho.setText(b*100/255+"%");
+        }
+        if(!volume.isPressed()){
+            int n=audio.getStreamVolume(AudioManager.STREAM_MUSIC); volume.setProgress(n); vVolume.setText(n*100/volume.getMax()+"%");
+        }
+        android.app.ActivityManager.MemoryInfo m=new android.app.ActivityManager.MemoryInfo();
+        getSystemService(android.app.ActivityManager.class).getMemoryInfo(m);
+        resumo.setText("Memória livre "+gb(m.availMem)+"\nEspaço livre "+gb(getFilesDir().getUsableSpace()));
+    }
+    private void listarPedidos(){
+        pedidos.removeAllViews();
+        List<String[]> h=Acesso.historico(prefs);
+        if(h.isEmpty())v.texto(pedidos,"Nenhum ainda",15,Visual.CLARO,false);
+        for(String[] l:h.subList(0,Math.min(5,h.size()))){
+            TextView t=v.texto(pedidos,hora(Long.parseLong(l[0]))+"   "+l[1]+(l[3].equals("1")?"":"  ×"+l[3])+(l[2].equals("1")?"  bloqueado":""),
+                16,l[2].equals("1")?Visual.AMBAR:Visual.CLARO,false);
+            t.setMaxLines(1); t.setPadding(0,v.dp(2),0,v.dp(2));
+        }
+    }
+    private void lerBateria(){
+        Intent i=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if(i==null)return;
+        int nivel=i.getIntExtra("level",0)*100/Math.max(1,i.getIntExtra("scale",100));
+        boolean fonte=i.getIntExtra("plugged",0)!=0;
+        BatteryManager b=getSystemService(BatteryManager.class);
+        String resta="";
+        if(fonte){
+            long ms=b.computeChargeTimeRemaining();
+            resta=nivel>=100?"  ·  cheia":ms>0?"  ·  cheia em "+duracao(ms/60_000):"  ·  carregando";
+        }else{
+            // Estimativa pelo consumo deste instante; some quando o sensor nao informa.
+            long carga=b.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER), uso=Math.abs(b.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW));
+            if(carga>0&&uso>50_000&&uso<10_000_000)resta="  ·  cerca de "+duracao(carga*60/uso);
+        }
+        bateria.mostrar(nivel+"%",i.getIntExtra("temperature",0)/10+" °C"+resta,fonte);
+    }
+    @SuppressWarnings("deprecation") private void lerWifi(){
+        WifiInfo w=getSystemService(WifiManager.class).getConnectionInfo();
+        int s=w==null?-127:w.getRssi();
+        if(s<=-127||w.getLinkSpeed()<=0){wifi.mostrar("Sem Wi-Fi","Toque para conectar",false);return;}
+        wifi.mostrar(s>=-60?"Ótimo":s>=-70?"Bom":"Fraco",(w.getFrequency()>=4900?"5 GHz":"2,4 GHz")+"  ·  "+w.getLinkSpeed()+" Mbps",s>=-60);
     }
 }

@@ -14,7 +14,8 @@ public final class Treino extends Activity {
     private TextView resultado, anterior, leitura;
     private Eixos eixo;
     private int total;
-    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    private Visual v;
+    private int dp(int n) { return v.dp(n); }
 
     private TextView linha(LinearLayout raiz, String valor, int tamanho, int cor) {
         TextView texto = new TextView(this);
@@ -30,10 +31,7 @@ public final class Treino extends Activity {
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setGravity(Gravity.CENTER_VERTICAL);
         layout.setPadding(dp(22), dp(16), dp(22), dp(16));
-        android.graphics.drawable.GradientDrawable fundo = new android.graphics.drawable.GradientDrawable();
-        fundo.setColor(Painel.CARTAO);
-        fundo.setCornerRadius(dp(18));
-        layout.setBackground(fundo);
+        layout.setBackground(v.cartao());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,-1,1);
         lp.setMargins(dp(6),dp(8),dp(6),dp(8));
         pai.addView(layout,lp);
@@ -41,26 +39,18 @@ public final class Treino extends Activity {
     }
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(Painel.FUNDO);
-        getWindow().setNavigationBarColor(Painel.FUNDO);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Painel.FUNDO);
-        scroll.setFillViewport(true);
-        LinearLayout corpo = new LinearLayout(this);
-        corpo.setOrientation(LinearLayout.VERTICAL);
+        v = new Visual(this);
+        LinearLayout corpo = v.pagina();
         corpo.setGravity(Gravity.CENTER_VERTICAL);
-        corpo.setPadding(dp(30), dp(18), dp(30), dp(18));
-        scroll.addView(corpo);
-        setContentView(scroll);
-        linha(corpo, "PORTAL MCP    /    TREINO    0.4.0", 14, Painel.VERDE);
-        linha(corpo, "Teste de controle", 28, Painel.CLARO).setTypeface(Typeface.DEFAULT_BOLD);
+        linha(corpo, "Portal MCP", 14, Visual.VERDE);
+        linha(corpo, "Teste de controle", 28, Visual.CLARO).setTypeface(Typeface.DEFAULT_BOLD);
         LinearLayout lado = new LinearLayout(this);
         corpo.addView(lado, new LinearLayout.LayoutParams(-1,-2));
         LinearLayout a=coluna(lado), d=coluna(lado);
-        linha(a, "BOTÕES", 13, Painel.CINZA);
-        resultado = linha(a, "Aguardando o controle", 20, Painel.VERDE);
-        anterior = linha(a, "Nenhuma combinação anterior", 14, Painel.CINZA);
-        linha(a, "TEXTO", 13, Painel.CINZA);
+        linha(a, "Botões", 13, Visual.CINZA);
+        resultado = linha(a, "Aguardando o controle", 20, Visual.VERDE);
+        anterior = linha(a, "Nenhuma combinação anterior", 14, Visual.CINZA);
+        linha(a, "Texto", 13, Visual.CINZA);
         EditText campo = new EditText(this);
         campo.setSingleLine(true);
         campo.setHint("Digite ou cole uma frase");
@@ -70,11 +60,11 @@ public final class Treino extends Activity {
         campo.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         a.addView(campo, new LinearLayout.LayoutParams(-1, dp(58)));
         campo.requestFocus();
-        linha(d, "ANALÓGICOS    /    ESQUERDO E DIREITO", 13, Painel.CINZA);
+        linha(d, "Analógicos esquerdo e direito", 13, Visual.CINZA);
         eixo = new Eixos();
         d.addView(eixo, new LinearLayout.LayoutParams(-1,dp(135)));
-        leitura = linha(d, "Mova um analógico para começar", 16, Painel.VERDE);
-        linha(corpo, "Voltar encerra o treino. A duração é medida no app. O texto não é salvo.", 14, Painel.CINZA);
+        leitura = linha(d, "Mova um analógico para começar", 16, Visual.VERDE);
+        linha(corpo, "Voltar encerra o treino. A duração é medida no app. O texto não é salvo.", 14, Visual.CINZA);
     }
     private final class Eixos extends View {
         final Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -91,7 +81,7 @@ public final class Treino extends Activity {
             c.drawLine(cx-r,cy,cx+r,cy,tinta);
             c.drawLine(cx,cy-r,cx,cy+r,tinta);
             tinta.setStyle(Paint.Style.FILL);
-            tinta.setColor(Painel.VERDE);
+            tinta.setColor(Visual.VERDE);
             c.drawCircle(cx+r*u,cy+r*v,dp(8),tinta);
         }
         @Override protected void onDraw(Canvas c) {
