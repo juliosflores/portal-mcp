@@ -38,6 +38,14 @@ def test_rodar_de_novo_nao_registra_duas_vezes(pc):
     assert len(pc.chamadas) == 1
 
 
+def test_mesma_pasta_por_outro_caminho(tmp_path, monkeypatch):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a/iniciar.py").touch()
+    monkeypatch.setattr(instalar, "RAIZ", tmp_path / "a")
+    assert instalar._desta_pasta(f"  Args: {tmp_path}/a/../a/iniciar.py\n")
+    assert not instalar._desta_pasta(f"  Args: {tmp_path}/b/iniciar.py\n")
+
+
 def test_nao_troca_servidor_de_outra_pasta(pc, capsys):
     pc.get = (0, "Args: D:/outro/iniciar.py")
     assert instalar.main(["--so-windows", "--sim"]) == 1

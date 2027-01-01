@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -52,6 +53,15 @@ def preparar_adb(sim: bool) -> bool:
     return True
 
 
+def _desta_pasta(saida: str) -> bool:
+    """Compara o arquivo, e nao o texto: a mesma pasta pode ter dois caminhos (atalho de pasta do Windows)."""
+    m = re.search(r"^\s*Args:\s*(.+iniciar\.py)\s*$", saida, re.M)
+    try:
+        return bool(m) and os.path.samefile(m[1], RAIZ / "iniciar.py")
+    except OSError:
+        return False
+
+
 def registrar(sim: bool) -> bool:
     """Registra o servidor no Claude Code do usuario e copia a skill."""
     claude = shutil.which("claude")
@@ -60,7 +70,7 @@ def registrar(sim: bool) -> bool:
         return False
     python, iniciar = Path(sys.executable).as_posix(), (RAIZ / "iniciar.py").as_posix()
     atual = subprocess.run([claude, "mcp", "get", "portal"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
-    if atual.returncode == 0 and iniciar.casefold() in atual.stdout.replace("\\", "/").casefold():
+    if atual.returncode == 0 and _desta_pasta(atual.stdout):
         print("[ok] O Claude já conhece este servidor.")
     elif atual.returncode == 0:
         # Pode ser outra copia deste projeto, ou outro programa com o mesmo nome: quem decide e o dono.
