@@ -3,7 +3,9 @@
 - [x] APK 0.6.0 instalado; tela inicial e teste do controle conferidos no Portal.
 - [ ] No APK 0.6.0, ver as abas Jogar e Atividade (o MCP nao toca na tela principal) e tocar com a mao: L1/R1, foco, modos,
       brilho, hora de dormir, Tailscale e botao nos ajustes rapidos.
-- [ ] Apertar os botoes fisicos no teste do controle, com o USB Hub em DualSense (em USB-C eles ficam parados).
+- [x] Botoes fisicos no teste do controle: 12 de 16 responderam. Faltam Create, Options, L3 e R3.
+- [ ] Publicar o APK 0.6.1 na proxima versao (o download ainda e o 0.6.0).
+- [ ] Calibracao do analogico depois de trocar a peca: nenhuma ferramenta confirmada para o Portal (dualshock-tools nao o cita).
 - [ ] Ver se o grafico da bateria continua depois de reiniciar o Portal.
 - [ ] Volume: pelo adb fica preso. Ver com o dono se os botoes fisicos e a barra do app mudam.
 - [ ] `sequencia` num jogo de verdade (na tela de treino ja foi).

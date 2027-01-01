@@ -1,5 +1,9 @@
 # Mudancas
 
+## Depois da 0.7.0
+- APK 0.6.1 (fontes): teste de giro com a leitura crua de cada analógico. Mostra o contorno da volta, o erro médio, o lado
+  mais curto e quanto sobra com ele solto. Antes o mostrador suavizava e pulava leituras. Conferido no Portal com a mão.
+
 ## 0.7.0
 - `pronto_para_jogar`: uma checagem só de controles, bateria, calor, Wi-Fi, espaço, tempo de tela e rede. Conferida no Portal.
 - Monitor do Windows com os botões Rede, Erros e Jogar.

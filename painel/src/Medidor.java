@@ -53,12 +53,12 @@ final class Grafico extends View {
 /** O Portal desenhado (arte/portal.html). Botoes afundam e soltam uma onda, gatilhos enchem e analogicos inclinam. */
 class Console extends View {
     static final int[] BOTOES={android.view.KeyEvent.KEYCODE_BUTTON_A,android.view.KeyEvent.KEYCODE_BUTTON_B,android.view.KeyEvent.KEYCODE_BUTTON_X,android.view.KeyEvent.KEYCODE_BUTTON_Y,android.view.KeyEvent.KEYCODE_BUTTON_L1,android.view.KeyEvent.KEYCODE_BUTTON_R1,android.view.KeyEvent.KEYCODE_BUTTON_L2,android.view.KeyEvent.KEYCODE_BUTTON_R2,android.view.KeyEvent.KEYCODE_BUTTON_SELECT,android.view.KeyEvent.KEYCODE_BUTTON_START,android.view.KeyEvent.KEYCODE_BUTTON_THUMBL,android.view.KeyEvent.KEYCODE_BUTTON_THUMBR,android.view.KeyEvent.KEYCODE_DPAD_UP,android.view.KeyEvent.KEYCODE_DPAD_DOWN,android.view.KeyEvent.KEYCODE_DPAD_LEFT,android.view.KeyEvent.KEYCODE_DPAD_RIGHT};
-    private static final int RASTRO=26;
+    private static final int LADOS=72;
     final Paint t=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG); final RectF q=new RectF(); private final Path p=new Path();
     private final Bitmap base, tampa;
     final Set<Integer> acesos=new HashSet<>(), testados=new HashSet<>(); float x,y,z,rz,l2,r2;
     private final Map<Integer,Float> forcas=new HashMap<>(); private final Map<Integer,Long> ondas=new HashMap<>();
-    private final float[] eixo=new float[4]; private final float[][] rastro=new float[2][RASTRO*2]; private int ponta, sobra;
+    private final float[] eixo=new float[4]; private final float[][] volta=new float[2][LADOS];
     float u,cx,cy;
     Console(Context c){
         super(c); setContentDescription("Desenho do controle do Portal");
@@ -68,7 +68,13 @@ class Console extends View {
     void soltar(int k){if(acesos.remove(k))invalidate();}
     void soltarTudo(){acesos.clear();x=y=z=rz=l2=r2=0;invalidate();}
     void ler(MotionEvent e){
+        // O Android junta varias leituras num evento so. Sem as do meio, um giro rapido vira um poligono.
+        for(int i=0;i<e.getHistorySize();i++){
+            girar(0,e.getHistoricalAxisValue(MotionEvent.AXIS_X,i),e.getHistoricalAxisValue(MotionEvent.AXIS_Y,i));
+            girar(1,e.getHistoricalAxisValue(MotionEvent.AXIS_Z,i),e.getHistoricalAxisValue(MotionEvent.AXIS_RZ,i));
+        }
         x=e.getAxisValue(MotionEvent.AXIS_X); y=e.getAxisValue(MotionEvent.AXIS_Y); z=e.getAxisValue(MotionEvent.AXIS_Z); rz=e.getAxisValue(MotionEvent.AXIS_RZ);
+        girar(0,x,y); girar(1,z,rz);
         l2=Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER),e.getAxisValue(MotionEvent.AXIS_BRAKE));
         r2=Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER),e.getAxisValue(MotionEvent.AXIS_GAS));
         if(l2>.5f)testados.add(android.view.KeyEvent.KEYCODE_BUTTON_L2);
@@ -86,11 +92,8 @@ class Console extends View {
         }
         float[] alvo={x,y,z,rz};
         for(int n=0;n<4;n++){eixo[n]+=(alvo[n]-eixo[n])*.45f; if(Math.abs(alvo[n]-eixo[n])<.004f)eixo[n]=alvo[n]; else mexe=true;}
-        if(mexe)sobra=RASTRO; else if(sobra>0)sobra--;
-        ponta=(ponta+1)%RASTRO;
-        for(int n=0;n<2;n++){rastro[n][ponta*2]=eixo[n*2]; rastro[n][ponta*2+1]=eixo[n*2+1];}
         long agora=android.os.SystemClock.uptimeMillis(); ondas.values().removeIf(d -> agora-d>600);
-        return mexe||sobra>0||!ondas.isEmpty();
+        return mexe||!ondas.isEmpty();
     }
     private float forca(int k){Float f=forcas.get(k);return f==null?0:f;}
     private static int cor(int c,float a){return (Math.round(255*Math.max(0,Math.min(1,a)))<<24)|(c&0xffffff);}
@@ -154,22 +157,44 @@ class Console extends View {
         t.setStyle(Paint.Style.FILL); t.setColor(Color.WHITE); t.setTextAlign(Paint.Align.CENTER); t.setTextSize(1.9f*u); t.setTypeface(Typeface.DEFAULT_BOLD);
         c.drawText(nome,cx+s*47.5f*u,y0-22.5f*u,t);
     }
-    /** O que aparece na telinha: um mostrador para cada analogico. */
+    /** O que aparece na telinha: um mostrador para cada analogico, com a leitura crua e o contorno do giro. */
     void vidro(Canvas c){
         for(int n=0;n<2;n++){
-            float X=cx+(n==0?-27:27)*u,Y=cy+7*u,r=6.3f*u; float[] d=rastro[n]; float h=eixo[n*2],v=eixo[n*2+1],m=Math.min(1,(float)Math.hypot(h,v));
-            t.setStyle(Paint.Style.FILL); t.setColor(0x14ffffff); c.drawCircle(X,Y,r,t);
-            t.setStyle(Paint.Style.STROKE); t.setStrokeWidth(.18f*u); t.setColor(m>.04f?Visual.AZUL:0x40ffffff); c.drawCircle(X,Y,r,t);
+            float X=cx+(n==0?-26.3f:26.3f)*u,Y=cy+5.6f*u,r=6.3f*u; // r = 100%; a leitura pode passar dele nas diagonais
+            float h=n==0?x:z,v=n==0?y:rz,m=(float)Math.hypot(h,v); boolean fim=completo(n);
+            t.setStyle(Paint.Style.FILL); t.setColor(0x14ffffff); c.drawCircle(X,Y,r*1.18f,t);
+            t.setStyle(Paint.Style.STROKE); t.setStrokeWidth(.18f*u); t.setColor(0x88ffffff); c.drawCircle(X,Y,r,t);
             t.setColor(0x22ffffff); c.drawLine(X-r,Y,X+r,Y,t); c.drawLine(X,Y-r,X,Y+r,t); c.drawCircle(X,Y,r/2,t);
-            t.setStrokeWidth(.7f*u); t.setStrokeCap(Paint.Cap.ROUND);
-            for(int i=1;i<RASTRO;i++){
-                int a=(ponta+i)%RASTRO*2,b=(ponta+i+1)%RASTRO*2; if(d[a]==d[b]&&d[a+1]==d[b+1])continue;
-                t.setColor(cor(Visual.AZUL,.8f*i/RASTRO)); c.drawLine(X+d[a]*r,Y+d[a+1]*r,X+d[b]*r,Y+d[b+1]*r,t);
+            t.setColor(fim?0xff35d39a:Visual.AZUL); t.setStrokeWidth(.5f*u);
+            for(int i=0;i<LADOS;i++){
+                int j=(i+1)%LADOS; if(volta[n][i]==0||volta[n][j]==0)continue;
+                double A=Math.PI*2*i/LADOS,B=Math.PI*2*j/LADOS;
+                c.drawLine(X+(float)Math.cos(A)*volta[n][i]*r,Y+(float)Math.sin(A)*volta[n][i]*r,X+(float)Math.cos(B)*volta[n][j]*r,Y+(float)Math.sin(B)*volta[n][j]*r,t);
             }
-            t.setStrokeCap(Paint.Cap.BUTT); halo(c,X+h*r,Y+v*r,.9f*u,Visual.AZUL,m); t.setColor(Color.WHITE); c.drawCircle(X+h*r,Y+v*r,.9f*u,t);
-            t.setTypeface(Typeface.DEFAULT); t.setTextAlign(Paint.Align.CENTER); t.setTextSize(1.9f*u); t.setColor(Visual.CINZA);
-            c.drawText((n==0?"Esquerdo ":"Direito ")+Math.round(m*100)+"%",X,Y+r+2.5f*u,t);
+            halo(c,X+h*r,Y+v*r,.8f*u,Visual.AZUL,Math.min(1,m)); t.setColor(Color.WHITE); c.drawCircle(X+h*r,Y+v*r,.8f*u,t);
+            t.setTypeface(Typeface.DEFAULT); t.setTextAlign(Paint.Align.CENTER); t.setTextSize(2*u); t.setColor(Visual.CINZA);
+            c.drawText((n==0?"Esquerdo ":"Direito ")+Math.round(m*100)+"%",X,Y+r*1.18f+2.6f*u,t);
         }
+    }
+    private void girar(int n,float h,float v){
+        float m=(float)Math.hypot(h,v); if(m<.5f)return; // perto do centro o angulo nao diz nada
+        int i=Math.floorMod((int)Math.round(Math.atan2(v,h)*LADOS/(Math.PI*2)),LADOS);
+        volta[n][i]=Math.max(volta[n][i],m);
+    }
+    boolean completo(int n){int f=0;for(float m:volta[n])if(m==0)f++;return f<=2;}
+    void recomecar(){for(float[] l:volta)Arrays.fill(l,0);invalidate();}
+    /** Resumo do giro: distancia media do circulo ideal e o lado mais curto. Vazio enquanto a volta nao fecha. */
+    String giro(int n){
+        if(!completo(n))return "";
+        String[] nomes={"direita","baixo à direita","baixo","baixo à esquerda","esquerda","cima à esquerda","cima","cima à direita"};
+        float erro=0,menor=9; int q=0,lado=0;
+        for(float m:volta[n])if(m>0){erro+=Math.abs(m-1);q++;}
+        for(int d=0;d<8;d++){
+            float soma=0; int k=0;
+            for(int i=-2;i<=2;i++){float m=volta[n][Math.floorMod(d*LADOS/8+i,LADOS)]; if(m>0){soma+=m;k++;}}
+            if(k>0&&soma/k<menor){menor=soma/k;lado=d;}
+        }
+        return (n==0?"Esquerdo":"Direito")+": erro médio "+Math.round(erro*100/q)+"%, menor alcance em "+nomes[lado]+" ("+Math.round(menor*100)+"%)";
     }
     private void testado(Canvas c,float a,float b,int k){
         if(!testados.contains(k)||forca(k)>0)return;

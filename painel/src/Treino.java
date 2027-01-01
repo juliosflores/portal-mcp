@@ -11,10 +11,11 @@ public final class Treino extends Activity {
     private final LinkedHashSet<Integer> pressionados = new LinkedHashSet<>();
     private long inicio;
     private String grupo;
-    private TextView resultado, anterior, leitura, folga, dica;
+    private TextView resultado, anterior, leitura, folga, dica, giro;
     private Console console;
     private final Eixos eixo = new Eixos();
     private final Runnable parado = this::verFolga;
+    private static final String GIRE = "Gire cada analógico encostando na borda até fechar a volta. Toque no desenho para recomeçar.";
     private int total;
     private Visual v;
     private int dp(int n) { return v.dp(n); }
@@ -52,10 +53,16 @@ public final class Treino extends Activity {
             // Sem isto cada medida pediria outra, sem fim.
             if (ja.width == q[2] - q[0] && ja.height == q[3] - q[1] && ja.leftMargin == q[0] && ja.topMargin == q[1]) return;
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(q[2] - q[0], q[3] - q[1]);
+            int meio = (q[2] - q[0]) * 37 / 70; // entre os dois mostradores
+            leitura.setMaxWidth(meio);
+            folga.setMaxWidth(meio);
             lp.leftMargin = q[0];
             lp.topMargin = q[1];
             vidro.post(() -> vidro.setLayoutParams(lp));
         });
+        giro = centro(corpo, GIRE, 15, Visual.CLARO);
+        giro.getLayoutParams().width = -1;
+        console.setOnClickListener(x -> { console.recomecar(); giro.setText(GIRE); });
         EditText campo = new EditText(this);
         campo.setSingleLine(true);
         campo.setHint("Teste de texto: digite ou cole uma frase");
@@ -91,6 +98,8 @@ public final class Treino extends Activity {
             float z=e.getAxisValue(MotionEvent.AXIS_Z), rz=e.getAxisValue(MotionEvent.AXIS_RZ);
             console.ler(e);
             contar();
+            String s = console.giro(0), d = console.giro(1);
+            if (!(s + d).isEmpty()) giro.setText(s + (s.isEmpty() || d.isEmpty() ? "" : "     ") + d);
             float h=e.getAxisValue(MotionEvent.AXIS_HAT_X), v2=e.getAxisValue(MotionEvent.AXIS_HAT_Y);
             // So quando muda: o analogico nao pode soltar um direcional que veio como tecla.
             if (h!=hatX) direcional(hatX=h,KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT);
@@ -109,15 +118,13 @@ public final class Treino extends Activity {
             console.invalidate();
         }
     }
-    // Solto, o analogico tem que voltar ao zero. Parado perto do centro por 1,5 s e sinal de que esta puxando.
+    // Parado por 1,5 s perto do centro: mostra quanto cada um ficou fora do zero.
     private void verFolga() {
-        float e=Math.max(Math.abs(console.x),Math.abs(console.y)), d=Math.max(Math.abs(console.z),Math.abs(console.rz));
-        String s=puxa(e)?"Esquerdo parado em "+Math.round(e*100)+"%":"";
-        if (puxa(d)) s+=(s.isEmpty()?"Direito":" e direito")+" parado em "+Math.round(d*100)+"%";
-        folga.setText(s.isEmpty()?"":s+". Se você soltou, ele está puxando.");
-        folga.setTextColor(Visual.AMBAR);
+        float e=(float)Math.hypot(console.x,console.y), d=(float)Math.hypot(console.z,console.rz);
+        boolean solto=e<0.35f && d<0.35f;
+        folga.setText(solto?"Solto: esquerdo "+Math.round(e*100)+"%, direito "+Math.round(d*100)+"%":"");
+        folga.setTextColor(Math.max(e,d)>0.1f?Visual.AMBAR:Visual.CINZA);
     }
-    private static boolean puxa(float n) { return n>0.06f && n<0.35f; }
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
         if (console!=null && e.isFromSource(InputDevice.SOURCE_JOYSTICK) && e.getActionMasked()==MotionEvent.ACTION_MOVE) {
             eixo.mover(e);
