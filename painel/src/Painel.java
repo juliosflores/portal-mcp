@@ -32,7 +32,7 @@ public final class Painel extends Activity {
     private final LinearLayout[] paginas=new LinearLayout[4];
     private final TextView[] abas=new TextView[4];
     private final Bloco[] modos=new Bloco[3];
-    private final ImageView[] marcas=new ImageView[6];
+    private final ImageView[] marcas=new ImageView[6], assuntos=new ImageView[6];
     private final TextView[] itens=new TextView[6];
     private int aba; private Console desenho;
     private TextView hora, chamada, motivo, estado, explica, resumo;
@@ -228,14 +228,23 @@ public final class Painel extends Activity {
         v.pequeno(cima,R.drawable.i_jogar,Fora.jogoDentro(this)!=null?Fala.t("Jogar","Play"):Fala.t("Em casa","At home"),x -> jogarEmCasa());
         if(Fora.jogoDentro(this)!=null)v.pequeno(cima,R.drawable.i_controle,Fala.t("Consoles","Consoles"),x -> abrir(new Intent().setClassName(this,"com.metallic.chiaki.main.MainActivity")));
         v.pequeno(cima,R.drawable.i_sair_casa,Fala.t("Fora de casa","Away from home"),x -> abrir(new Intent(this,Fora.class)));
+        // Dois por fila, iguais aos da direita: o desenho diz o assunto e o canto diz se esta certo.
+        int[] desenhos={R.drawable.i_controle,R.drawable.i_bateria,R.drawable.i_calor,R.drawable.i_wifi,R.drawable.i_espaco,R.drawable.i_lua};
+        LinearLayout fila=null;
         for(int i=0;i<6;i++){
-            LinearLayout q=v.caixa(false); q.setGravity(Gravity.CENTER_VERTICAL); LinearLayout.LayoutParams vao=new LinearLayout.LayoutParams(-1,0,1); vao.topMargin=v.dp(6); c.addView(q,vao);
-            q.setMinimumHeight(v.dp(44)); marcas[i]=v.icone(q,R.drawable.i_certo,Visual.AZUL,28);
-            itens[i]=v.texto(q,"",16,Visual.CLARO,false); itens[i].setPadding(v.dp(14),0,0,0);
+            if(i%2==0){fila=v.caixa(false); LinearLayout.LayoutParams f=new LinearLayout.LayoutParams(-1,0,1); f.topMargin=v.dp(10); c.addView(fila,f);}
+            LinearLayout q=v.caixa(true); LinearLayout.LayoutParams vao=new LinearLayout.LayoutParams(0,-1,1); if(i%2==1)vao.leftMargin=v.dp(10); fila.addView(q,vao);
+            q.setPadding(v.dp(14),v.dp(12),v.dp(14),v.dp(10)); q.setMinimumHeight(v.dp(88));
+            LinearLayout topo=v.caixa(false); topo.setGravity(Gravity.CENTER_VERTICAL); q.addView(topo);
+            assuntos[i]=v.icone(topo,desenhos[i],Visual.AZUL,36); assuntos[i].setPadding(v.dp(7),v.dp(7),v.dp(7),v.dp(7));
+            topo.addView(new View(this),new LinearLayout.LayoutParams(0,1,1)); marcas[i]=v.icone(topo,R.drawable.i_certo,Visual.AZUL,22);
+            itens[i]=v.texto(q,"",16,Visual.CLARO,false); itens[i].setGravity(Gravity.CENTER_VERTICAL); itens[i].setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
+            // O aviso de problema e comprido: a letra encolhe em vez de ser cortada.
+            itens[i].setAutoSizeTextTypeUniformWithConfiguration(12,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             // Cada item abre o lugar onde se resolve. Temperatura nao tem tela propria.
-            Intent onde=i==0?new Intent(this,Treino.class):i==1?new Intent(Intent.ACTION_POWER_USAGE_SUMMARY):i==3?new Intent(Settings.ACTION_WIFI_SETTINGS):i==4?new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS):null;
-            if(onde!=null){q.setBackground(v.tocavel(0x08ffffff,12)); v.destaque(q); q.setOnClickListener(z -> abrir(onde));}
-            q.setPadding(v.dp(10),0,v.dp(10),0);
+            Intent onde=i==0?new Intent(this,Treino.class):i==1?new Intent(Intent.ACTION_POWER_USAGE_SUMMARY):i==3?new Intent(Settings.ACTION_WIFI_SETTINGS):i==4?new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS):i==5?new Intent(Settings.ACTION_DISPLAY_SETTINGS):null;
+            q.setBackground(v.tocavel(0x14ffffff,16));
+            if(onde!=null){v.destaque(q); q.setOnClickListener(z -> abrir(onde));}
         }
         LinearLayout d=v.caixa(true); l.addView(d,new LinearLayout.LayoutParams(0,-1,1));
         controles(d);
@@ -594,7 +603,8 @@ public final class Painel extends Activity {
         for(int n=0;n<6;n++){
             boolean mal=ruim[n]!=null, duvida=n==0&&naoSei;
             itens[n].setText(mal?ruim[n]:bom[n]); marcas[n].setImageResource(mal||duvida?R.drawable.i_alerta:R.drawable.i_certo);
-            marcas[n].setColorFilter(mal?Visual.AMBAR:duvida?Visual.CINZA:Visual.AZUL);
+            int cor=mal?Visual.AMBAR:duvida?Visual.CINZA:Visual.AZUL;
+            marcas[n].setColorFilter(cor); assuntos[n].setColorFilter(cor); assuntos[n].setBackground(v.forma(cor&0xffffff|0x26000000,0,0,18));
             if(mal){faltas++; if(primeira.isEmpty())primeira=ruim[n];}
         }
         chamada.setText(faltas==0?Fala.t("Pronto para jogar","Ready to play"):faltas==1?Fala.t("Falta 1 coisa","1 thing to fix"):Fala.t("Faltam ","")+faltas+Fala.t(" coisas"," things to fix"));
