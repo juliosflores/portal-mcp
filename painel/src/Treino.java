@@ -40,7 +40,9 @@ public final class Treino extends Activity {
 
         // O texto fica no vidro do Portal desenhado.
         FrameLayout palco = new FrameLayout(this);
-        corpo.addView(palco, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout.LayoutParams vao = new LinearLayout.LayoutParams(-1, 0, 1);
+        vao.topMargin = dp(18); // colado nos botoes de cima, o R2 parecia menor que o L2
+        corpo.addView(palco, vao);
         console = new Console(this);
         palco.addView(console, new FrameLayout.LayoutParams(-1, -1));
         palco.setMinimumHeight(dp(300));
