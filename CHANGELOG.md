@@ -1,5 +1,10 @@
 # Mudancas
 
+## Depois da 0.5.0 (sem pacote novo)
+- Conferido no Portal por Wi-Fi: botão com `app_esperado` em 0,64 a 0,89 s, contra 3,25 s sem ele. O treino recebeu L1 + X
+  (106 ms para 100 pedidos) e o analógico em 60%.
+- Tela bloqueada aparece com esse nome em `estado` e nos avisos, em vez de "NotificationShade".
+
 ## 0.5.0
 - Trava de restauração e atualização por palavras inteiras, com lista maior: "Redefinir tudo", "Inicializar", "Baixar e
   instalar", "Atualizar e reiniciar" e outras passavam. "Prof. Otávio" não é mais confundido com "FOTA".

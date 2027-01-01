@@ -32,6 +32,7 @@ PROP_USB = "sys.qhen.usb_device_mode"
 PROP_DESEMPENHO = "sys.qhen.perf_mode"
 LAUNCHER = "com.kyozx.portalhome"
 NOMES = {
+    "NotificationShade": "tela bloqueada ou painel de avisos aberto",
     guarda.PAINEL: "Portal MCP",
     "com.android.chrome": "Chrome",
     "com.android.settings": "Configuracoes",

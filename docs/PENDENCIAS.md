@@ -4,5 +4,6 @@
 - [x] Acentos via painel e colagem em EditText, conferidos no Portal.
 - [ ] Validar analógico esquerdo e botões digitais em jogos individuais. A tela de treino já confirmou duração e combinação.
 
-- [ ] Medir no Portal o botão com `app_esperado` (0.5.0) e testar num jogo.
+- [x] Botão com `app_esperado` medido na tela de treino: cerca de 0,7 s.
+- [ ] Testar botão num jogo de verdade.
 - [ ] Analógico direito. O painel mede Z/RZ, mas o MCP só envia X/Y.

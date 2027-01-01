@@ -148,6 +148,11 @@ def test_erro_no_eixo_nao_pode_ser_ocultado():
             guarda.conferir(("shell", movimento.replace(trecho, "")))
 
 
+def test_tela_bloqueada_explica_o_motivo():
+    with pytest.raises(guarda.Bloqueado, match="WAKEUP"):
+        guarda.foco("  mCurrentFocus=Window{33507b4 u0 NotificationShade}\n")
+
+
 def _tela(valor, pacote="com.app.x", campo="text", dono=None):
     from xml.sax.saxutils import quoteattr
 

@@ -323,6 +323,8 @@ def texto_de_risco(valor: str) -> bool:
 def foco(janelas: str) -> tuple[str, str]:
     """Uma unica janela identificavel. Mantenha o identificador para detectar transicoes."""
     ativos = re.findall(r"^\s*mCurrentFocus=(.*)$", janelas, re.M)
+    if len(ativos) == 1 and re.fullmatch(r"Window\{\S+ u\d+ NotificationShade\}\s*", ativos[0]):
+        raise Bloqueado("Tela bloqueada ou painel de avisos aberto. Use a tecla WAKEUP ou peca ao dono para destravar.")
     if len(ativos) != 1 or not (m := re.fullmatch(r"Window\{\S+ u\d+ (" + _PACOTE + r")/[^}]+\}\s*", ativos[0])):
         raise Bloqueado("Entrada bloqueada: janela desconhecida. Confira a tela ou use HOME.")
     if m[1] == PAINEL and ativos[0].split(" ", 2)[-1].strip() not in {TREINO + "}", f"{PAINEL}/{PAINEL}.Treino}}"}:
